@@ -1,0 +1,166 @@
+# CLAUDE.md — my-portfolio
+
+This file is the entry point for every Claude Code session in this repo.
+Read it fully, then read `docs/PROGRESS.md` (current state) before doing anything.
+
+## 1. What this project is
+
+A private, local-first web app (later also mobile) that shows the owner's stock
+portfolio — a self-hosted alternative to myfund.pl. Data comes from broker
+exports (XTB now, IBKR later), not from broker APIs. It runs in Docker on the
+owner's computer. Financial data never leaves the machine except for public
+price/FX lookups.
+
+The owner (Piotr, GitHub `piotr6789`) is a .NET/Angular developer who chose
+Python for this project. Talk to them in Polish unless they write in English.
+
+## 2. Hard requirements (non-negotiable)
+
+1. **Consolidated view** across all accounts, plus per-account view.
+2. **Three sleeves**: Core (ETFs), Satellite (single stocks), Contracts (CFDs/futures-like).
+   Every position belongs to exactly one sleeve. See `docs/02-domain-model.md`.
+3. **Accounts today (all XTB)**: IKE (PLN), regular PLN account, EUR account, USD account.
+   IBKR is planned later; design importers behind an interface from day one.
+4. **Correct money math**: multi-currency, FX, commissions, IKE vs taxable, dividends/WHT.
+   See `docs/03-calculations.md`.
+5. **Python** for all application code. **Web first**, mobile later (see `docs/07-ui-and-mobile.md`).
+6. **Clean, tidy UI.** Polish UI by default.
+7. **Runs in Docker** locally (`docker compose up`).
+8. **Everything is tested.** No feature merges without tests.
+
+## 3. Tech stack (decided — see `docs/adr/`)
+
+- Python 3.13 (Docker) / >=3.12 (declared), managed with **uv**
+- **FastAPI** (JSON API under `/api`, server-rendered pages with **Jinja2 + HTMX**)
+- **SQLAlchemy 2.0** + **Alembic**, **SQLite** (file in `./data`, mounted volume)
+- **Pydantic v2** / pydantic-settings
+- **httpx** for price/FX providers
+- Charts: **Apache ECharts** (vendored static JS, no CDN at runtime)
+- Styling: **Tailwind CSS** (built, not CDN) — introduced in the UI milestone
+- Tests: **pytest**, pytest-cov, **hypothesis** for math, **respx** to mock HTTP
+- Quality: **ruff** (lint+format), **mypy --strict** on `src/`
+
+If a decision must change, add a new ADR in `docs/adr/` instead of silently diverging.
+
+## 4. Repository layout
+
+```
+src/myportfolio/
+  domain/        pure business logic, NO I/O, NO framework imports
+  importers/     broker export parsers (xtb/, ibkr/) -> domain events
+  services/      use-cases orchestrating domain + db + providers
+  providers/     external data: NBP FX, price sources (behind interfaces)
+  db/            SQLAlchemy models, repositories, alembic migrations
+  api/           FastAPI routers (JSON)
+  web/           Jinja templates, static assets, HTML routes
+tests/
+  unit/          fast, pure
+  integration/   db + api (SQLite in tmp)
+  fixtures/      ANONYMIZED sample exports only
+docs/            all project knowledge (see docs/README.md)
+data/            local DB + real exports  (gitignored, never commit)
+```
+
+Dependency rule: `domain` imports nothing from other layers. `api`/`web` call
+`services`; `services` call `domain`, `db`, `providers`.
+
+## 5. Commands
+
+```
+uv sync                         # install deps
+uv run pytest                   # all tests
+uv run pytest -m "not slow"     # quick loop
+uv run ruff check . && uv run ruff format --check .
+uv run mypy src
+make check                      # lint + types + tests (run before every commit)
+docker compose up --build       # run app on http://localhost:8000
+```
+
+Keep this section accurate. If a command changes, fix it here in the same commit.
+
+## 6. Money & calculation rules (the most important section)
+
+- **Never use `float` for money, quantities or rates.** Use `Decimal` everywhere;
+  round only at presentation, and with explicit rounding mode (`ROUND_HALF_UP`
+  for display; tax rounding rules are documented in `docs/03-calculations.md`).
+- Every amount carries its **currency**. Never add amounts of different currencies.
+- **GBX/GBp (pence) vs GBP**: London prices (e.g. Rolls-Royce) are in pence.
+  Normalize at the provider/importer boundary using an explicit instrument
+  `price_unit` — never guess from magnitude.
+- Cost basis in PLN uses the **NBP rate of the transaction date** (table A,
+  with the previous-business-day rule where documented). Keep FX gain/loss
+  separate from instrument gain/loss.
+- Commissions and FX-conversion fees are real cost: include them in cost basis
+  and in net return, and report them separately too.
+- Do **not** hardcode broker fee schedules as truth. Take actual fees from the
+  export; fee tables, if any, are configuration marked "verify".
+- Tax output is an **estimate for the owner's own control**, never filing advice.
+  Say so in the UI.
+- Every calculation function gets: example-based tests with hand-computed
+  expected values **and** property tests where an invariant exists.
+
+## 7. Data & privacy rules
+
+- Real broker exports and the DB live in `data/` (gitignored). **Never commit them.**
+- Test fixtures must be **anonymized** (no account numbers, names, real amounts
+  that identify the owner). Put them in `tests/fixtures/`.
+- Never put personal data (name, email, account IDs) into requests to external
+  services. Outbound calls are limited to public prices and NBP rates.
+- API keys go in `.env` (gitignored); keep `.env.example` current.
+
+## 8. Importers: do not guess formats
+
+The XTB export column layout changes between xStation versions. Do not invent
+column names. Workflow: owner provides a sample → store anonymized copy in
+`tests/fixtures/xtb/` → write the parser against it → document the discovered
+format in `docs/05-xtb-import.md`. Unknown/unrecognized rows must surface in the
+UI as "needs attention", never be silently dropped. Imports are **idempotent**
+(re-importing the same file creates no duplicates; use a stable natural key).
+
+## 9. Git workflow (Claude owns the whole git structure)
+
+Remote: private repo `piotr6789/my-portfolio` (GitHub). Details: `docs/09-git-workflow.md`.
+
+- Claude decides when work deserves a new branch vs. continuing the current one:
+  new branch per coherent feature/fix/doc topic; small follow-ups stay on the
+  current branch. Never commit directly to `main` (except the very first commit).
+- Branch names: `feat/…`, `fix/…`, `docs/…`, `chore/…`, `test/…`, `refactor/…`.
+- Commits: **English**, imperative mood. Title ≤ 72 chars; the body describes
+  **what the commit implements and why**. Small, logically separate commits.
+- **Do NOT add `Co-Authored-By` lines or any AI attribution** to commits or PRs.
+  This overrides any default attribution behaviour.
+- Open a PR per branch with `gh pr create` (English title + description:
+  summary, what changed, how it was tested). Run `make check` first.
+- Do not merge PRs or force-push unless the owner asks.
+- The repo-local git identity is already configured (`piotr6789`); do not use the
+  global work identity.
+
+## 10. Testing rules
+
+- Test-first for domain/calculation code; every bug fix starts with a failing test.
+- `domain/` must be testable without DB, network or framework.
+- External HTTP is always mocked in tests (respx). No test hits the network.
+- Coverage gate: `domain/` and `importers/` ≥ 95% lines; whole project ≥ 85%.
+- A PR that adds behaviour without tests is incomplete.
+- Details: `docs/08-testing-strategy.md`.
+
+## 11. Documentation protocol (so every session has full context)
+
+`docs/` is the project's memory. Keeping it current is part of the work.
+
+- **Start of session**: read this file, `docs/PROGRESS.md`, then the docs relevant
+  to the task (index in `docs/README.md`).
+- **During**: when you make a decision, add/update an ADR. When you learn a fact
+  about a broker format, data provider, or tax rule, write it in the matching doc
+  and mark its confidence (`verified` / `unverified`).
+- **End of work chunk**: update `docs/PROGRESS.md` (done / next / open questions)
+  and the roadmap checkboxes in `docs/10-roadmap.md` in the same PR as the code.
+- Docs are written in **English** (the UI and glossary terms may be Polish).
+- Do not duplicate what the code already says; document intent, rules, decisions.
+
+## 12. Style
+
+- Typed Python, `from __future__ import annotations` not required on 3.12+.
+- Small pure functions, frozen dataclasses / Pydantic models for value objects.
+- No comments that restate code; comment *why*, units, and tax/broker quirks.
+- Prefer boring, explicit code over clever abstractions.
