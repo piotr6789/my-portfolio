@@ -134,6 +134,10 @@ Remote: private repo `piotr6789/my-portfolio` (GitHub). Details: `docs/09-git-wo
 - Do not merge PRs or force-push unless the owner asks.
 - The repo-local git identity is already configured (`piotr6789`); do not use the
   global work identity.
+- The global git credential helper (Git Credential Manager) is tied to the owner's
+  work org and opens an SSO prompt. This repo overrides it locally with
+  `credential.helper = !gh auth git-credential`. Never authorize the work org for
+  this project; if a push hangs, check `git config --local --get-all credential.helper`.
 
 ## 10. Testing rules
 
