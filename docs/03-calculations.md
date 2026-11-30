@@ -1,0 +1,87 @@
+# 03 — Calculations
+
+All math uses `Decimal`. Rounding only at the presentation edge unless a rule below
+says otherwise. Confidence tags: **[verified]** confirmed by source/test,
+**[unverified]** from memory/secondary sources — confirm before relying on it.
+
+## 1. Currency handling
+
+- Native amounts stay in native currency; PLN values derived via NBP rates.
+- NBP table A (average rates), `https://api.nbp.pl/api/exchangerates/rates/a/{code}/{date}/`.
+  No rate on weekends/holidays → use the **last published rate before the date**.
+- For tax (PIT-38): rate of the **last business day preceding** the income/cost
+  date. **[unverified]** — confirm exact legal wording before tax features ship.
+- For *economic* cost basis and display, use the same rule for consistency.
+
+## 2. Price units
+
+Instrument has `price_unit`. GBX → divide by 100 to get GBP. Normalization happens
+once at the provider/importer boundary. Property test: normalize∘denormalize = identity.
+
+## 3. Cost basis and P/L
+
+Per lot: `cost_native = qty * price + commission` (buy commission increases cost).
+`cost_pln = cost_native * fx(trade_date)` (for PLN instruments fx = 1).
+
+Unrealized P/L split for a lot, in PLN:
+- `instrument_pl_pln = (price_now - price_buy) * qty * fx_buy`  (price effect at buy-date FX)
+- `fx_pl_pln = price_now * qty * (fx_now - fx_buy)`            (currency effect)
+- `fees_pln` shown separately and deducted for net.
+- Identity (tested): `instrument_pl + fx_pl - fees == value_now_pln - cost_pln`
+  (with `cost_pln` including fees; adjust the identity in code to match definition).
+
+Realized P/L: FIFO lot consumption on sells, same split, sell commission deducted.
+
+## 4. Fees
+
+Source of truth = fees in the export (commission column / Fee operations / FX
+conversion rows). Never recompute from a published fee schedule.
+Report per account: commissions, FX-conversion cost, other fees, total, and as % of
+invested capital.
+XTB schedule facts (commission %, minimums, FX spread, free monthly turnover) are
+**[unverified]** — keep as optional config for *forecasting only*.
+
+## 5. Returns
+
+- **Absolute gain** = value + withdrawals − deposits (per account and total, PLN).
+- **XIRR** (money-weighted): cash flows = deposits (negative), withdrawals (positive),
+  terminal value (positive) in PLN, dated. Newton with bisection fallback; define
+  behavior for no-sign-change and tiny periods (return `None`, don't crash).
+- **TWR** (time-weighted): chain sub-period returns between external cash flows
+  using daily valuations; requires historical prices — available only once price
+  history exists, so it ships after XIRR.
+- Show native-currency return and PLN return separately (FX effect).
+- Benchmark comparison optional (open question #5).
+
+## 6. Dividends
+
+Record gross, withholding tax, net per payment (and currency). PLN value at the
+payment-date NBP rate. Yield on cost = trailing-12M gross dividends / cost basis.
+WHT rates (e.g. US 15% with valid W-8BEN, 30% otherwise; Poland additionally taxes
+the difference up to 19% on taxable accounts) are **[unverified]** — derive amounts
+from the export, treat statutory rates as tests-only reference until verified.
+Inside IKE no Polish top-up tax applies **[unverified]**.
+
+## 7. IKE
+
+- Track contributions per calendar year vs the yearly limit (limit is a dated config
+  value; **[unverified]** current number — set from an official source).
+- No capital-gains tax estimate inside IKE. Payout tax conditions (age/5-year rule)
+  are out of scope; show a neutral note only.
+
+## 8. Tax estimate (taxable accounts only, PIT-38)
+
+- Method: FIFO per instrument per account; revenue and costs converted to PLN with
+  the NBP rate of the day before each transaction **[unverified rule — verify]**.
+- Costs include commissions; netting gains and losses within the year; 19% rate.
+- Foreign dividend tax credit (WHT paid vs 19%) is an **estimate** only.
+- Output is labelled "estimate for self-control, not tax advice". Never auto-file.
+- Contracts/CFDs have their own treatment — specify when that sleeve is built.
+
+## 9. Test oracle approach
+
+For each formula: (1) hand-computed example in the test docstring, (2) property
+tests (e.g. Hypothesis: split a lot sale into two sells → same total realized P/L;
+XIRR of a single deposit and terminal value equals the closed-form annual rate),
+(3) a golden end-to-end fixture portfolio whose expected numbers are cross-checked
+by hand once against the XTB UI (see `08-testing-strategy.md`).
