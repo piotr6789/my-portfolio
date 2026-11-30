@@ -1,0 +1,47 @@
+# 07 — UI and mobile
+
+## Design principles
+
+- Clean and calm: lots of whitespace, one accent color, numbers right-aligned and
+  tabular (`font-variant-numeric: tabular-nums`).
+- Light + dark theme following the OS.
+- Polish formatting: `1 234,56 zł`, dates `30.11.2026`; colors for gain/loss are
+  accompanied by sign/arrow (not color alone).
+- Always show *as-of* date for prices and flag stale ones.
+- Responsive from day one (mobile-first CSS) so the web app already works on a phone
+  in the local network.
+
+## Screens (web, milestone order)
+
+1. **Dashboard**: total value (PLN), total gain, XIRR, sleeve split (donut),
+   value-over-time chart, top movers, "needs attention" banner.
+2. **Sleeves**: Core / Satellite / Contracts tabs with position tables.
+3. **Accounts**: per-account summary (IKE, PLN, EUR, USD), cash balances, fees paid.
+4. **Position detail**: lots, cost basis, P/L split (instrument vs FX), dividends.
+5. **Import**: upload file, preview, result summary, issues list.
+6. **Instruments**: mapping (provider symbols, sleeve, price unit) editor.
+7. **Dividends**, **Fees**, **Tax estimate** (taxable accounts; estimate disclaimer).
+8. **Settings**: API keys status, base currency display, targets.
+
+## Frontend tech
+
+Server-rendered Jinja2 + HTMX for interactivity, Tailwind for styling, ECharts for
+charts (vendored). Rationale: stays in Python, no SPA build chain, fast to iterate
+(`adr/0001`). The JSON API stays the stable contract for other clients.
+
+## Mobile — recommendation
+
+The owner asked which language is best for mobile. Recommendation, in order:
+
+1. **Phase 1 — responsive web + PWA** (installable, "Add to Home Screen"). Reuses
+   everything, zero extra codebase; fits a read-mostly dashboard used at home on the
+   same network. Needs HTTPS only if used outside LAN (use Tailscale rather than
+   exposing a port).
+2. **Phase 2 (only if native feel is needed) — Flutter (Dart)**. Best single codebase
+   for iOS+Android with polished UI and charts; consumes the existing `/api`.
+   Alternative: React Native (TypeScript) if the owner prefers the JS ecosystem
+   (closer to Angular/TS skills). Python-native mobile options (Kivy/BeeWare) are not
+   recommended for a polished UI.
+
+Decision deferred; the architecture only requires that business logic stays behind
+`/api` and `services`, which it does.
