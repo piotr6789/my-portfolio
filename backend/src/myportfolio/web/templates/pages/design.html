@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import pill, label_pill, ticker_badge, stat, position_row, segmented, progress, skeleton_rows %}
+{% from "components/charts.html" import donut_chart, area_chart, bar_chart %}
 {% block content %}
 <header class="page-header">
   <div>
@@ -62,6 +63,26 @@
       {{ progress(10, 3) }}
     </section>
   </div>
+
+  <div class="gallery-grid">
+    <section class="card gallery-section" id="donut" aria-labelledby="h-donut">
+      <h2 id="h-donut">Wykres kołowy</h2>
+      {% call donut_chart(donut_geo, donut_labels, "Struktura portfela: 25% WRLD, 23% TECH, 43% pozostałe") %}
+        {{ pill(positions[0].change, size="lg") }}
+        <span class="muted">od początku</span>
+      {% endcall %}
+    </section>
+
+    <section class="card gallery-section" id="bars" aria-labelledby="h-bars">
+      <h2 id="h-bars">Słupki: dywidendy miesięczne</h2>
+      {{ bar_chart(bars, months, 480, 160, "Dywidendy w kolejnych miesiącach roku", current=10) }}
+    </section>
+  </div>
+
+  <section class="card gallery-section" id="area" aria-labelledby="h-area">
+    <h2 id="h-area">Wykres wartości w czasie</h2>
+    {{ area_chart(area_geo, area_series, "gallery", "Wartość portfela w ciągu ostatnich 60 dni") }}
+  </section>
 
   <section class="card gallery-section" id="rows" aria-labelledby="h-rows">
     <h2 id="h-rows">Lista pozycji</h2>
