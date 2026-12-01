@@ -12,7 +12,7 @@ def test_major_unit_is_unchanged() -> None:
 
 
 def test_gbx_pence_to_pounds() -> None:
-    # Rolls-Royce style quote: 400 pence is 4 pounds, not 400 pounds.
+    # London-style quote: 400 pence is 4 pounds, not 400 pounds.
     assert to_major(Decimal("400"), PriceUnit.MINOR) == Decimal("4")
     assert to_major(Decimal("1234.5"), PriceUnit.MINOR) == Decimal("12.345")
 

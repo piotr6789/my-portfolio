@@ -18,7 +18,7 @@ Project knowledge base. `CLAUDE.md` (repo root) is the entry point; this is the 
 | [10-roadmap.md](10-roadmap.md) | Phased roadmap with checkboxes (UI-first, real data last) |
 | [11-monitoring.md](11-monitoring.md) | Free self-hosted monitoring and smoothness budgets |
 | [12-repository-structure.md](12-repository-structure.md) | Target production repo layout |
-| [design/README.md](design/README.md) | Visual direction, tokens, motion, icon policy (+ reference images) |
+| [design/README.md](design/README.md) | Visual direction, tokens, motion, icon policy |
 | [adr/](adr/) | Architecture decision records |
 
 Conventions: docs are English; Polish terms appear in the glossary. Mark uncertain

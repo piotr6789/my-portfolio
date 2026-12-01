@@ -29,7 +29,7 @@ abstraction (`openpyxl` for XLSX, `csv` for CSV).
 - [ ] Operation type catalogue (buy/sell, deposit, withdrawal, dividend, WHT, fee,
       FX conversion, interest, corporate actions, IKE specifics).
 - [ ] Which fields give commission, FX rate used by XTB, and trade ID (idempotency key).
-- [ ] How GBX instruments (Rolls-Royce) and EUR instruments (BESI) are represented.
+- [ ] How GBX-quoted (London) and EUR-quoted (Euronext) instruments are represented.
 - [ ] Whether Open Positions export includes market price + timestamp.
 - [ ] Account-level currency semantics for EUR/USD accounts (do USD stocks bought in the
       PLN account auto-convert? where is that fee booked?).

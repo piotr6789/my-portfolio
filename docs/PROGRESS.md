@@ -18,18 +18,23 @@
 
 - Web first, mobile later (PWA first; native decision after real data).
 - Production-grade repo structure; free self-hosted monitoring (`11-monitoring.md`).
-- Style inspired by the reference screenshots: tidy, airy, donut charts with weight chips,
+- Style inspired by third-party reference screenshots (not stored in the repo): tidy, airy, donut charts with weight chips,
   pill-shaped gain/loss, **few icons**. Top priority: clarity and smoothness, fluid loaders.
-- Contracts = **futures** (mainly GPW: FTPEZ26, FPKN26, FOPLZ26), not CFDs.
+- Contracts = **futures** (GPW), not CFDs.
 - Demo data: real tickers + one day of closing prices; futures prices generated (labelled demo).
 - Real XTB samples are NOT needed until Phase 7.
 
 ## Before making the repo public (checklist)
 
-- Remove `docs/design/reference/` (third-party screenshots) or replace with own mock-ups.
-- Review docs for personal portfolio details (held tickers, account structure) you do not want public.
-- Confirm LICENSE choice (currently all rights reserved) and remove the self-hosted runner workflow
-  trigger risk: keep deploy limited to `push` on `main`, require approval for fork PR workflows.
+- DONE: third-party screenshots removed from the tree; docs generalized (no held tickers/names).
+- **History is not clean**: the screenshots and earlier wording exist in git history and in
+  `refs/pull/*` (GitHub keeps PR refs even after force-pushes). For a public showcase, publish from a
+  **fresh repository** (squashed history of the final tree) instead of flipping this one public.
+- Confirm LICENSE choice (currently all rights reserved).
+- Self-hosted runner: `deploy.yml` runs only on `push` to `main`, never on PRs. Once public, also set
+  "Require approval for all outside collaborators" for workflows.
+- Branch protection for `main` is unavailable on a private free repo (GitHub returns 403). Once
+  public (or on Pro) run `scripts/protect-main.sh`.
 - Enable branch protection on `main` (require CI) and secret scanning.
 
 ## Next steps
@@ -41,8 +46,8 @@
 ## Open questions for the owner
 
 1. Free API keys for Twelve Data and EODHD (Phase 2).
-2. Which broker holds the GPW futures (needed for the importer in Phase 7)? Is `FPKN26` really
-   `FPKNZ26` (Dec 2026)? Any other series you trade or plan to?
+2. Which broker holds the GPW futures (needed for the importer in Phase 7)? Which series (kept
+   in a local, untracked file, not in the repo)?
 3. Target allocation (Core/Satellite %) shown as drift? Benchmark for returns? (optional)
 4. Account names mapping (IKE / PLN / EUR / USD) — names only.
 
@@ -59,5 +64,5 @@
 
 - 2026-11-30 — Project bootstrap: repo, git workflow, `CLAUDE.md`, docs set.
 - 2026-12-01 — Phase 0 implemented (see current state).
-- 2026-12-01 — Roadmap v2, design direction from references, monitoring and repo-structure docs,
+- 2026-12-01 — Roadmap v2, design direction, monitoring and repo-structure docs,
   futures instead of CFDs, ADR-0005.

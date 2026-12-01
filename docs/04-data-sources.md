@@ -34,7 +34,7 @@ non-commercial app the provider's terms of service are what matter.
 
 ## Symbol mapping
 
-XTB symbols differ from provider symbols (`AAPL.US`, `PKN.PL`, `RR.UK`?, `BESI.NL`?
+XTB symbols differ from provider symbols (`AAPL.US`, `PKN.PL`, and London/Amsterdam suffixes
 — **unverified**, read from real export). Maintain a mapping table
 `instrument ↔ provider_symbol (per provider)`. Unmapped → "needs attention" list in UI.
 UCITS ETFs can list on several exchanges/currencies: map each explicitly and verify.

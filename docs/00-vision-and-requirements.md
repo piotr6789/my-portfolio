@@ -11,11 +11,11 @@ the owner's real accounts (XTB IKE / PLN / EUR / USD, IBKR later).
 
 ## Context (from the planning conversation)
 
-- Owner holds positions only at XTB today; IBKR is planned.
-- Accounts: **IKE**, regular **PLN** account, **EUR** account, **USD** account.
-- Instruments held now: Nasdaq and NYSE stocks, plus BESI (Euronext Amsterdam, EUR)
-  and Rolls-Royce (LSE, GBX pence). GPW (Warsaw, PLN) stocks expected later.
-- Contracts are **GPW futures** (e.g. FTPEZ26, FPKN26, FOPLZ26), not CFDs.
+- One broker today (XTB); a second (IBKR) is planned.
+- Account kinds: **IKE**, regular **PLN** account, **EUR** account, **USD** account.
+- Instrument types: US stocks (Nasdaq/NYSE), European stocks (EUR), London stocks quoted in
+  GBX pence, Polish (GPW) stocks and ETFs.
+- Contracts are **GPW futures**, not CFDs.
 - Development order: UI + engine on demo data first, real data connected last (ADR-0005).
 - Positions are added/removed by **importing XTB exports**, not by an API
   (XTB has no usable public API; an unofficial MCP server exists but is not trusted).

@@ -1,9 +1,9 @@
 # Design direction
 
-Source of truth for the app's look and feel. Derived from the owner's reference
-screenshots in `reference/` (a social-investing app the owner likes). They are
-inspiration, not something to copy pixel for pixel. Tokens below are a **draft**
-to be finalized in roadmap Phase 1 (design system) and accepted by the owner.
+Source of truth for the app's look and feel. The direction was derived from third-party
+reference screenshots that are intentionally **not stored in this repository** (copyright);
+the style traits below are our own description of them, used as inspiration only. Tokens below
+are a **draft** to be finalized in roadmap Phase 1 (design system) and accepted by the owner.
 
 ## What the owner likes (and does not)
 
@@ -14,7 +14,7 @@ to be finalized in roadmap Phase 1 (design system) and accepted by the owner.
   ticker chips and color over icons. No emoji, no decorative illustrations.
 - **Top priority:** clarity and smoothness. No lag, no jank, loaders that feel fluid.
 
-## Observed style traits (from `reference/`)
+## Style traits (the target look)
 
 | Trait | Observation | Our rule |
 |---|---|---|
@@ -31,7 +31,7 @@ to be finalized in roadmap Phase 1 (design system) and accepted by the owner.
 
 ## Draft tokens (to be finalized)
 
-Colors (sampled by eye from references; verify contrast ≥ WCAG AA when finalizing):
+Colors (chosen by eye; verify contrast ≥ WCAG AA when finalizing):
 
 | Token | Light | Use |
 |---|---|---|
