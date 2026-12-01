@@ -138,6 +138,11 @@ make check       # lint + strict types + tests + coverage gates (what CI runs)
 make help        # list all commands
 ```
 
+Automatic deployment: with the self-hosted runner installed (see
+[ADR-0006](docs/adr/0006-automatic-deployment.md)), every merge to `main` rebuilds the image,
+replaces the container, waits for its healthcheck and removes the old image (`make deploy` runs the
+same script by hand).
+
 Operational endpoints: `GET /health` (liveness), `GET /ready` (readiness), `GET /metrics`
 (Prometheus).
 

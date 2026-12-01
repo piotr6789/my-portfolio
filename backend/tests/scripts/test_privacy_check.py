@@ -44,6 +44,12 @@ def test_forbidden_paths_are_rejected(tmp_path: Path, path: str) -> None:
     assert pc.scan(tmp_path, [write(tmp_path, path)])
 
 
+def test_local_denylist_file_can_never_be_committed(tmp_path: Path) -> None:
+    write(tmp_path, ".privacy-denylist.local", "secretcorp")
+    found = pc.scan(tmp_path, [".privacy-denylist.local"])
+    assert rules(found) == ["forbidden path (local data, secrets or database)"]
+
+
 def test_env_example_is_allowed(tmp_path: Path) -> None:
     assert pc.scan(tmp_path, [write(tmp_path, ".env.example", "A=1")]) == []
 
