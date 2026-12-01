@@ -14,6 +14,10 @@
       try {
         if (!localStorage.getItem("theme") && matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
       } catch (e) {}
+      try {
+        var forced = new URLSearchParams(location.search).get("theme"); /* ?theme=light|dark: preview only */
+        if (forced === "light" || forced === "dark") theme = forced;
+      } catch (e) {}
       document.documentElement.dataset.theme = theme;
     })();
   </script>
@@ -21,6 +25,7 @@
   <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
   <link rel="stylesheet" href="{{ asset('css/base.css') }}">
   <link rel="stylesheet" href="{{ asset('css/layout.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/components.css') }}">
   {% block head %}{% endblock %}
   <script src="{{ asset('vendor/htmx.min.js') }}" defer></script>
   <script src="{{ asset('js/app.js') }}" defer></script>
@@ -61,5 +66,6 @@
       {% endfor %}
     </nav>
   </div>
+  <div class="toast-region" role="status" aria-live="polite"></div>
 </body>
 </html>

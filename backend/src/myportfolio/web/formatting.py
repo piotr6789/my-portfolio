@@ -63,6 +63,11 @@ def format_date(value: date) -> str:
     return f"{value.day:02d}.{value.month:02d}.{value.year}"
 
 
+def badge_tone(ticker: str) -> int:
+    """Stable chart-series tone (1-6) for a ticker badge, derived from its characters."""
+    return sum(ord(char) for char in ticker.upper()) % 6 + 1
+
+
 def sign_class(value: Decimal | int | str) -> str:
     """CSS modifier for a result: ``gain``, ``loss`` or ``flat`` (after rounding to 2 places)."""
     rounded = _quantize(_decimal(value), 2)

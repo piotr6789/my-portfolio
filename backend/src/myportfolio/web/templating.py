@@ -25,6 +25,7 @@ def build_templates(version: str) -> Jinja2Templates:
         pct=formatting.format_percent,
         date=formatting.format_date,
         signclass=formatting.sign_class,
+        tone=formatting.badge_tone,
     )
     env.globals["asset"] = lambda path: f"/static/{path}?v={version}"
     env.globals["nav_items"] = NAV_ITEMS

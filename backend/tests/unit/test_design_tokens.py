@@ -80,10 +80,13 @@ def test_chart_series_are_distinguishable_from_each_other(
     assert len(set(series)) == 6
 
 
-def test_every_css_variable_used_is_defined() -> None:
+def test_every_css_variable_used_without_a_fallback_is_defined() -> None:
+    """A variable may only be used if some stylesheet declares it, or it carries a fallback."""
     css_dir = TOKENS.parent
-    defined = set(re.findall(r"(--[\w-]+)\s*:", TOKENS.read_text()))
+    defined: set[str] = set()
     used: set[str] = set()
     for path in css_dir.glob("*.css"):
-        used |= set(re.findall(r"var\((--[\w-]+)", path.read_text()))
+        css = path.read_text()
+        defined |= set(re.findall(r"(--[\w-]+)\s*:", css))
+        used |= set(re.findall(r"var\((--[\w-]+)\s*\)", css))
     assert used - defined == set()
