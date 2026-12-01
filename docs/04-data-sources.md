@@ -24,6 +24,28 @@ non-commercial app the provider's terms of service are what matter.
 | IBKR | Future | Prices from IBKR data when IBKR is integrated. |
 | Manual entry | Always | Per-instrument manual price override with date. |
 
+### Verified coverage (probe on 2026-12-01, free plans)
+
+One daily-close request per market, using the keys from the local `.env`:
+
+| Market | Provider | Result |
+|---|---|---|
+| US stocks and US-listed ETFs (NASDAQ, NYSE) | Twelve Data | **Works**. Latest bar was the previous trading day. |
+| Euronext Amsterdam, LSE, Warsaw (GPW) | Twelve Data | **Not available** on the free plan (HTTP 404). |
+| Warsaw stocks (`.WAR`) | EODHD | **Works**, prices in PLN. |
+| Euronext Amsterdam (`.AS`) | EODHD | **Works**, prices in EUR. |
+| London (`.LSE`) | EODHD | **Works**, prices are in **pence (GBX)**. |
+| XETRA ETFs (`.XETRA`) | EODHD | **Works**, prices in EUR. |
+| FX (USD, EUR, GBP, CHF to PLN) | NBP | Official, free, no key (table A). |
+
+Facts that shape the design: EODHD bills **failed calls too** and allows 20 per day, so clients enforce a
+call budget and the snapshot script caches every response locally. Twelve Data allows 8 requests per
+minute, so calls are spaced by a rate limiter. EODHD takes its token only as a query parameter, so request
+URLs are never logged (httpx request logging is silenced) and never appear in error messages.
+
+Licensing note: the committed demo snapshot contains provider prices. Check the providers' terms before
+publishing the repository (see the checklist in `PROGRESS.md`).
+
 ### Plan
 
 1. Build `PriceProvider` interface + `ManualPriceProvider` + `OpenPositionsExportProvider` first.

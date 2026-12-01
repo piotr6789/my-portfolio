@@ -35,6 +35,8 @@
   `refs/pull/*` (GitHub keeps PR refs even after force-pushes). For a public showcase, publish from a
   **fresh repository** (squashed history of the final tree) instead of flipping this one public.
 - Confirm LICENSE choice (currently all rights reserved).
+- The demo snapshot (Phase 2) contains provider prices; check Twelve Data and EODHD terms for
+  redistribution, or replace it with synthetic prices, before publishing.
 - Self-hosted runner: `deploy.yml` runs only on `push` to `main`, never on PRs. Once public, also set
   "Require approval for all outside collaborators" for workflows.
 - Branch protection for `main` is unavailable on a private free repo (GitHub returns 403). Once
