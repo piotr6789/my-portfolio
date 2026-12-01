@@ -27,8 +27,8 @@ Tick boxes in the PR that completes the item.
 - [x] Final tokens (light + dark, contrast-tested), self-hosted font, icon sprite, app shell
 - [x] Component gallery `/design` (cards, pills, segmented control, rows, skeletons, toasts…)
 - [x] Donut with weight chips, area chart, bar chart (inline SVG, ADR-0007) + animations
-- [ ] Dashboard prototype on static data
-- [ ] **Gate:** owner approves look and smoothness; confirm HTMX/Alpine vs React/Vite (ADR)
+- [x] Dashboard prototype on synthetic data (period switching, skeleton loaders, sleeves, holdings, dividends, accounts)
+- [ ] **Gate:** owner approves look and smoothness (run `make run`, open `/` and `/design`); HTMX stack confirmed or switched (ADR)
 
 ## Phase 2 — Demo dataset
 - [ ] `scripts/fetch_demo_snapshot.py`: one-day closing prices from a legal provider

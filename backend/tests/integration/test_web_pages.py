@@ -90,3 +90,10 @@ def test_static_requests_are_not_logged_at_info(
 
 def test_theme_can_be_previewed_with_a_query_parameter(client: TestClient) -> None:
     assert 'get("theme")' in client.get("/").text
+
+
+def test_motion_can_be_switched_off_with_a_query_parameter(client: TestClient) -> None:
+    html = client.get("/").text
+    assert 'get("motion") === "off"' in html
+    css = client.get("/static/css/base.css").text
+    assert ':root[data-motion="off"]' in css

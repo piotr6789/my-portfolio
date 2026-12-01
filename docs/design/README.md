@@ -78,6 +78,15 @@ One own simple line-icon family as an inline SVG sprite (`partials/icons.html`).
 (about a dozen): dashboard (grid), pie (sleeves), wallet (accounts), sliders (settings), sun/moon
 (theme), plus chevron, check, info, list, upload when needed. Everything else is text or chips. Adding an icon needs a reason.
 
+## Previewing the UI
+
+- `make run`, then open `/` (dashboard) and `/design` (component gallery).
+- `?theme=light|dark` forces a theme, `?motion=off` disables animations (stable screenshots),
+  `?period=1D|1W|1M|3M|1Y` selects the dashboard period.
+- The dashboard uses fictional, deterministic data and shows a "Dane przykładowe" label; its
+  htmx partial has a simulated latency (`MYPORTFOLIO_DEMO_LATENCY_MS`, default 350 ms) so the loaders
+  can be judged. Real data replaces this in later phases.
+
 ## Components to build first (Phase 1 gallery at `/design`)
 
 Card, Stat (label + value + delta pill), GainPill, SegmentedControl, TickerBadge,

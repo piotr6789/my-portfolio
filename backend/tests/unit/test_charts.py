@@ -173,6 +173,11 @@ class TestArea:
             assert lo - tolerance <= c1y <= hi + tolerance
             assert lo - tolerance <= c2y <= hi + tolerance
 
+    def test_extreme_and_subnormal_slopes_do_not_produce_nan(self) -> None:
+        # Regression: a subnormal step used to overflow the slope limiter and yield nan.
+        for c1x, c1y, c2x, c2y in monotone_segments([0.0, 1.0, 2.0], [-1.0, 0.0, 2.2e-309]):
+            assert all(math.isfinite(v) for v in (c1x, c1y, c2x, c2y))
+
     def test_monotone_data_gives_monotone_controls(self) -> None:
         xs = [0.0, 1.0, 2.0, 3.0]
         ys = [0.0, 1.0, 4.0, 5.0]
