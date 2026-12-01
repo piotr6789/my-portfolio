@@ -12,6 +12,7 @@ dist/
 
 # Local data - NEVER commit real broker exports or the database
 data/
+backups/
 *.sqlite
 *.sqlite3
 *.db

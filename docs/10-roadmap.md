@@ -8,20 +8,20 @@ Tick boxes in the PR that completes the item.
 ## Phase 0 — Engineering foundation
 - [x] Private repo, git workflow, `CLAUDE.md`, docs
 - [x] Roadmap, design direction, monitoring and repo-structure docs
-- [ ] Production repo structure (`backend/`, `frontend/`, `deploy/`, `scripts/`, `.github/`)
-- [ ] uv, ruff, mypy, pytest, pre-commit, Makefile
-- [ ] Dockerfile + docker-compose (+ `monitoring` profile stub)
-- [ ] CI (lint, types, tests+coverage, docker build), Dependabot, PR template
-- [ ] `/health`, `/ready`, JSON structured logs, `/metrics`, request IDs
-- [ ] `Money` / `Currency` value types with property tests
-- [ ] **Continuous deployment** (ADR-0006): merge to `main` automatically builds the image,
+- [x] Production repo structure (`backend/`, `frontend/`, `deploy/`, `scripts/`, `.github/`)
+- [x] uv, ruff, mypy, pytest, pre-commit, Makefile
+- [x] Dockerfile + docker-compose (+ `monitoring` profile with Prometheus and Grafana)
+- [x] CI (lint, types, tests+coverage, docker build + smoke test), security workflow, Dependabot, PR template
+- [x] `/health`, `/ready`, JSON structured logs, `/metrics`, request IDs
+- [x] `Money` / `Currency` / price unit value types with property tests
+- [~] **Continuous deployment** (ADR-0006) — workflow and script done; runner install pending (owner): merge to `main` automatically builds the image,
       replaces the running container, verifies health, then deletes the old image
-  - [ ] Self-hosted GitHub Actions runner on the owner's machine (launchd service, private repo only)
-  - [ ] `deploy.yml`: trigger on push to `main` only (never on PRs); build and tag image with commit SHA
-  - [ ] `docker compose up -d` with the new tag; wait for container healthcheck (`/ready`)
-  - [ ] On success: remove previous image(s) (keep only the running one); on failure: keep the old
+  - [ ] Install the self-hosted runner on the owner's machine (launchd service, label `myportfolio`) and verify the first real deploy
+  - [x] `deploy.yml`: trigger on push to `main` only (never on PRs); build and tag image with commit SHA
+  - [x] `docker compose up -d` with the new tag; wait for container healthcheck (`/ready`)
+  - [x] On success: remove previous image(s) (keep only the running one); on failure: keep the old
         container/image running (automatic rollback) and fail the workflow
-  - [ ] Pre-deploy backup of `data/` and DB migration step; deploy status visible in the PR/Actions
+  - [x] Pre-deploy backup of `data/` (DB migration step added with the database); deploy status visible in Actions
 
 ## Phase 1 — Design system and prototype (gate)
 - [ ] Final tokens from `design/README.md` (light + dark), self-hosted font, icon set

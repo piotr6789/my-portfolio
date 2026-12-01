@@ -4,10 +4,15 @@
 
 ## Current state (2026-12-01)
 
-- Repo created (private, `piotr6789/my-portfolio`). PR #1: foundation docs (open).
-- Roadmap v2 agreed in direction: **UI-first on demo data, real data last** (ADR-0005).
-- Design direction documented from the owner's reference screenshots (`docs/design/`).
-- No application code yet.
+- Repo created (private, `piotr6789/my-portfolio`). PR #1 (foundation docs) and #2 (roadmap, design,
+  monitoring) are open; PR #3 (Phase 0) is stacked on them.
+- **Phase 0 complete in code**: repo structure, uv/ruff/mypy/pytest, `Money`/`Currency`/price units,
+  structured logging, Prometheus metrics, request IDs, `/health` `/ready` `/metrics`, Docker image,
+  compose with monitoring profile, CI + security + deploy workflows, deploy script with rollback.
+- Pending owner action: install the self-hosted GitHub runner (label `myportfolio`) so deploys
+  run automatically; CI has not run on GitHub yet (first run happens with PR #3).
+- Known: `fastapi.testclient` prints a deprecation warning about `httpx`; a suggested `httpx2`
+  package was NOT installed (unverified). Revisit when FastAPI/Starlette documents the migration.
 
 ## Owner decisions so far
 
@@ -19,11 +24,18 @@
 - Demo data: real tickers + one day of closing prices; futures prices generated (labelled demo).
 - Real XTB samples are NOT needed until Phase 7.
 
+## Before making the repo public (checklist)
+
+- Remove `docs/design/reference/` (third-party screenshots) or replace with own mock-ups.
+- Review docs for personal portfolio details (held tickers, account structure) you do not want public.
+- Confirm LICENSE choice (currently all rights reserved) and remove the self-hosted runner workflow
+  trigger risk: keep deploy limited to `push` on `main`, require approval for fork PR workflows.
+- Enable branch protection on `main` (require CI) and secret scanning.
+
 ## Next steps
 
-1. Phase 0: repo structure, tooling, Docker, CI, health/logging/metrics, `Money` type.
-2. Phase 1: design system + dashboard prototype (gate: owner approval, HTMX vs React decision).
-3. Phase 2: demo snapshot — **needs the owner's free API keys** (Twelve Data for US,
+1. Phase 1: design system + dashboard prototype (gate: owner approval, HTMX vs React decision).
+2. Phase 2: demo snapshot — **needs the owner's free API keys** (Twelve Data for US,
    EODHD for Europe/GPW) placed in local `.env` (never committed).
 
 ## Open questions for the owner
@@ -46,5 +58,6 @@
 ## Session log
 
 - 2026-11-30 — Project bootstrap: repo, git workflow, `CLAUDE.md`, docs set.
+- 2026-12-01 — Phase 0 implemented (see current state).
 - 2026-12-01 — Roadmap v2, design direction from references, monitoring and repo-structure docs,
   futures instead of CFDs, ADR-0005.
