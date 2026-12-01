@@ -16,7 +16,7 @@ def test_dashboard_renders_the_main_sections(client: TestClient) -> None:
     html = client.get("/").text
     assert html.count("<h1>") == 1
     assert f"183{NBSP}000,00{NBSP}zł" in html
-    for heading in ("Struktura portfela", "Największe pozycje", "Dywidendy w 2026", "Konta"):
+    for heading in ("Struktura portfela", "Pozycje", "Dywidendy w 2026", "Konta"):
         assert heading in html
     for sleeve in ("Core", "Satellite", "Kontrakty"):
         assert f"<h3>{sleeve}</h3>" in html
@@ -101,3 +101,39 @@ def test_partial_honours_the_configured_simulated_latency(tmp_path: Path) -> Non
 def test_latency_must_not_be_negative(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="demo_latency_ms"):
         Settings(data_dir=tmp_path, demo_latency_ms=-1)
+
+
+def test_positions_list_shows_every_position_in_a_scrollable_region(client: TestClient) -> None:
+    html = client.get("/").text
+    region = re.search(
+        r'<div class="rows rows--scroll"([^>]*)>(.*?)</div>\s*</section>', html, re.S
+    )
+    assert region is not None
+    attributes, body = region.groups()
+    assert 'tabindex="0"' in attributes  # keyboard users can scroll it
+    assert 'role="region"' in attributes
+    assert "aria-label=" in attributes
+    tickers = re.findall(r'<div class="row-ticker">(\w+)</div>', body)
+    assert len(tickers) == 12
+    assert len(set(tickers)) == 12
+    assert tickers[0] == "WRLD"  # largest first
+
+
+def test_positions_heading_shows_the_count(client: TestClient) -> None:
+    assert re.search(r'Pozycje <span class="muted">12</span>', client.get("/").text)
+
+
+def test_scroll_list_has_a_height_cap_and_contains_overscroll(client: TestClient) -> None:
+    css = client.get("/static/css/components.css").text
+    block = css[css.index(".rows--scroll {") :]
+    assert "max-height: 27rem" in block
+    assert "overflow-y: auto" in block
+    assert "overscroll-behavior: contain" in block
+
+
+def test_positions_card_fills_its_grid_row_instead_of_growing(client: TestClient) -> None:
+    html = client.get("/").text
+    assert 'class="card card--fill"' in html
+    assert 'class="rows-fill"' in html
+    css = client.get("/static/css/components.css").text
+    assert ".rows-fill > .rows--scroll { position: absolute; inset: 0;" in css
