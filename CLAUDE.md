@@ -11,14 +11,14 @@ exports (XTB now, IBKR later), not from broker APIs. It runs in Docker on the
 owner's computer. Financial data never leaves the machine except for public
 price/FX lookups.
 
-The owner (Piotr, GitHub `piotr6789`) is a .NET/Angular developer who chose
+The owner (GitHub `piotr6789`) is a developer with a .NET/Angular background who chose
 Python for this project. Talk to them in Polish unless they write in English.
 
 ## 2. Hard requirements (non-negotiable)
 
 1. **Consolidated view** across all accounts, plus per-account view.
-2. **Three sleeves**: Core (ETFs), Satellite (single stocks), Contracts (**futures**; the owner
-   trades GPW stock/index futures such as FTPEZ26, FPKN26, FOPLZ26 — not CFDs).
+2. **Three sleeves**: Core (ETFs), Satellite (single stocks), Contracts (**futures** on the Warsaw
+   exchange, GPW; not CFDs).
    Every position belongs to exactly one sleeve. See `docs/02-domain-model.md`.
 3. **Accounts today (all XTB)**: IKE (PLN), regular PLN account, EUR account, USD account.
    IBKR is planned later; design importers behind an interface from day one.
@@ -91,7 +91,7 @@ Keep this section accurate. If a command changes, fix it here in the same commit
   round only at presentation, and with explicit rounding mode (`ROUND_HALF_UP`
   for display; tax rounding rules are documented in `docs/03-calculations.md`).
 - Every amount carries its **currency**. Never add amounts of different currencies.
-- **GBX/GBp (pence) vs GBP**: London prices (e.g. Rolls-Royce) are in pence.
+- **GBX/GBp (pence) vs GBP**: London prices are quoted in pence.
   Normalize at the provider/importer boundary using an explicit instrument
   `price_unit` — never guess from magnitude.
 - Cost basis in PLN uses the **NBP rate of the transaction date** (table A,
@@ -108,6 +108,12 @@ Keep this section accurate. If a command changes, fix it here in the same commit
 
 ## 7. Data & privacy rules
 
+- **Never put the owner's real holdings, amounts, account identifiers, names or employer into any
+  tracked file, commit message, PR title/description, issue or comment.** Use generic examples
+  (e.g. "a London stock quoted in GBX"). Owner-specific facts live only in untracked local files
+  (`data/`, `.env`, `.privacy-denylist.local`).
+- `make privacy-check` (`scripts/privacy_check.py`) enforces this in pre-commit and CI; run it before
+  every commit and PR. Add new sensitive terms to the local `.privacy-denylist.local`.
 - Real broker exports and the DB live in `data/` (gitignored). **Never commit them.**
 - Test fixtures must be **anonymized** (no account numbers, names, real amounts
   that identify the owner). Put them in `tests/fixtures/`.
@@ -138,7 +144,12 @@ Remote: private repo `piotr6789/my-portfolio` (GitHub). Details: `docs/09-git-wo
   This overrides any default attribution behaviour.
 - Open a PR per branch with `gh pr create` (English title + description:
   summary, what changed, how it was tested). Run `make check` first.
-- Do not merge PRs or force-push unless the owner asks.
+- The owner authorized (2026-12-01) Claude to **merge its own PRs once CI is green**, using merge
+  commits (keeps the granular history), and to manage the self-hosted runner and repo settings.
+  Never force-push or rewrite pushed history without explicit owner approval.
+- Branch protection is unavailable on this private free repo (GitHub 403); discipline replaces it:
+  never push to `main` directly, always PR + green CI. `scripts/protect-main.sh` enables protection
+  once the repo is public.
 - Merging to `main` auto-deploys the app to the owner's local Docker (ADR-0006, once built):
   never break `main`, and keep `/ready` and the container healthcheck accurate.
 - The repo-local git identity is already configured (`piotr6789`); do not use the
