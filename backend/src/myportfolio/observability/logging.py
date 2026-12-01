@@ -54,3 +54,7 @@ def configure_logging(level: str = "INFO", *, json_logs: bool = True) -> None:
 
     # Access logging is done by our middleware (with request id and duration).
     logging.getLogger("uvicorn.access").disabled = True
+    # httpx logs every request URL at INFO. Some providers take the API key in the query string,
+    # so these loggers must never emit below WARNING.
+    for noisy in ("httpx", "httpcore"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
