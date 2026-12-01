@@ -135,6 +135,8 @@ Remote: private repo `piotr6789/my-portfolio` (GitHub). Details: `docs/09-git-wo
 - Open a PR per branch with `gh pr create` (English title + description:
   summary, what changed, how it was tested). Run `make check` first.
 - Do not merge PRs or force-push unless the owner asks.
+- Merging to `main` auto-deploys the app to the owner's local Docker (ADR-0006, once built):
+  never break `main`, and keep `/ready` and the container healthcheck accurate.
 - The repo-local git identity is already configured (`piotr6789`); do not use the
   global work identity.
 - The global git credential helper (Git Credential Manager) is tied to the owner's

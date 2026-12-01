@@ -41,6 +41,7 @@
 - ADR-0003: Imports from broker exports; no broker APIs/credentials stored.
 - ADR-0004: Price sources behind an interface; NBP for FX.
 - ADR-0005: Demo-first development; real data last.
+- ADR-0006: Merge to `main` auto-deploys via self-hosted runner, health-gated, old image removed.
 
 ## Session log
 

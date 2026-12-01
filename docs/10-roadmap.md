@@ -14,6 +14,14 @@ Tick boxes in the PR that completes the item.
 - [ ] CI (lint, types, tests+coverage, docker build), Dependabot, PR template
 - [ ] `/health`, `/ready`, JSON structured logs, `/metrics`, request IDs
 - [ ] `Money` / `Currency` value types with property tests
+- [ ] **Continuous deployment** (ADR-0006): merge to `main` automatically builds the image,
+      replaces the running container, verifies health, then deletes the old image
+  - [ ] Self-hosted GitHub Actions runner on the owner's machine (launchd service, private repo only)
+  - [ ] `deploy.yml`: trigger on push to `main` only (never on PRs); build and tag image with commit SHA
+  - [ ] `docker compose up -d` with the new tag; wait for container healthcheck (`/ready`)
+  - [ ] On success: remove previous image(s) (keep only the running one); on failure: keep the old
+        container/image running (automatic rollback) and fail the workflow
+  - [ ] Pre-deploy backup of `data/` and DB migration step; deploy status visible in the PR/Actions
 
 ## Phase 1 — Design system and prototype (gate)
 - [ ] Final tokens from `design/README.md` (light + dark), self-hosted font, icon set
