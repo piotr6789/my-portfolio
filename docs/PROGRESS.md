@@ -4,9 +4,8 @@
 
 ## Current state (2026-12-01)
 
-> **Phase 1 is built and waiting for the owner's review** (the gate): run `make run` and open `/` and
-> `/design`, in light and dark, on desktop and a phone-width window. Feedback on look, smoothness and
-> density decides what changes before Phase 2.
+> **Phase 0 and Phase 1 are done and approved by the owner.** Next: Phase 2 (demo dataset), which needs
+> the owner's free Twelve Data and EODHD API keys in a local `.env`.
 
 
 - Repo created (private, `piotr6789/my-portfolio`). PR #1 (foundation docs) and #2 (roadmap, design,

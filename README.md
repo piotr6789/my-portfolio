@@ -40,8 +40,8 @@ last ([ADR-0005](docs/adr/0005-demo-first-development.md)).
 
 | Phase | Scope | State |
 |---|---|---|
-| 0. Engineering foundation | Repo structure, tooling, Docker, CI/CD, health, logs, metrics, `Money` type | Done |
-| 1. Design system | Tokens, component gallery, charts, dashboard prototype | Built, awaiting owner review |
+| 0. Engineering foundation | Repo structure, tooling, Docker, CI/CD with auto-deploy, health, logs, metrics, `Money` type | Done |
+| 1. Design system | Tokens, component gallery, charts, dashboard prototype | Done |
 | 2. Demo dataset | One-day price snapshot, synthetic accounts and ledger | Planned |
 | 3. Calculation engine | Lots/FIFO, FX, P/L split, futures, XIRR | Planned |
 | 4. Monitoring | Prometheus, Grafana, web vitals, Lighthouse budgets | Planned |
