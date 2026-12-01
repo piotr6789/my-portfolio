@@ -24,7 +24,7 @@ services:
   # ---- optional monitoring: docker compose --profile monitoring up -d (see docs/11-monitoring.md)
   prometheus:
     profiles: ["monitoring"]
-    image: prom/prometheus:v3.0.0
+    image: prom/prometheus:v3.16.0
     restart: unless-stopped
     ports:
       - "127.0.0.1:9090:9090"
