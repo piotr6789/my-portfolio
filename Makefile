@@ -7,7 +7,7 @@ export MYPORTFOLIO_GID ?= $(shell id -g)
 PYTHON3 ?= python3
 
 .PHONY: privacy-check help install lint format typecheck test test-quick coverage-domain check run \
-        docker-build docker-up docker-down monitoring-up deploy demo-snapshot hooks
+        docker-build docker-up docker-down monitoring-up deploy demo-snapshot demo-summary hooks
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -58,6 +58,9 @@ deploy: ## Health-gated deploy with rollback and old image cleanup (same script 
 
 demo-snapshot: ## Refresh the demo market snapshot (needs API keys in .env; mind the EODHD daily limit)
 	cd $(BACKEND) && uv run python ../scripts/fetch_demo_snapshot.py
+
+demo-summary: ## Print the synthetic demo ledger summary
+	cd $(BACKEND) && uv run python -m myportfolio.demo
 
 hooks: ## Install git pre-commit hooks
 	cd $(BACKEND) && uv run pre-commit install --config ../.pre-commit-config.yaml

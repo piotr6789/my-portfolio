@@ -19,7 +19,7 @@ services:
     environment:
       MYPORTFOLIO_ENV: ${MYPORTFOLIO_ENV:-prod}
       MYPORTFOLIO_LOG_LEVEL: ${MYPORTFOLIO_LOG_LEVEL:-INFO}
-      MYPORTFOLIO_DEMO_MODE: ${MYPORTFOLIO_DEMO_MODE:-false}
+      MYPORTFOLIO_DEMO_MODE: ${MYPORTFOLIO_DEMO_MODE:-true} # demo until real data exists (Phase 7)
 
   # ---- optional monitoring: docker compose --profile monitoring up -d (see docs/11-monitoring.md)
   prometheus:
