@@ -1,0 +1,21 @@
+{# Same grid as the real content so nothing shifts when data arrives. #}
+<div class="dashboard">
+  <div class="dashboard-top">
+    <div class="card">
+      <div class="hero-head">
+        <div style="display:grid;gap:.75rem"><span class="skeleton skeleton--line" style="width:7rem"></span><span class="skeleton" style="width:14rem;height:2.5rem"></span><span class="skeleton skeleton--line" style="width:10rem"></span></div>
+        <span class="skeleton" style="width:14rem;height:2.25rem;border-radius:999px"></span>
+      </div>
+      <div class="skeleton" style="height:14rem"></div>
+    </div>
+    <div class="card"><span class="skeleton skeleton--line" style="width:8rem"></span>
+      <div style="display:grid;place-items:center;padding:1.5rem 0"><span class="skeleton skeleton--circle" style="width:13rem;height:13rem"></span></div></div>
+  </div>
+  <div class="sleeves">
+    {% for _ in range(3) %}<div class="card" style="display:grid;gap:.75rem"><span class="skeleton skeleton--line" style="width:6rem"></span><span class="skeleton" style="width:9rem;height:1.75rem"></span><span class="skeleton skeleton--line" style="width:100%"></span></div>{% endfor %}
+  </div>
+  <div class="dashboard-bottom">
+    <div class="card"><span class="skeleton skeleton--line" style="width:9rem"></span><div class="rows" style="margin-top:1rem">{% for _ in range(6) %}<div class="row"><span class="skeleton skeleton--circle" style="width:2.5rem;height:2.5rem"></span><div style="display:grid;gap:.5rem"><span class="skeleton skeleton--line" style="width:4rem"></span><span class="skeleton skeleton--line" style="width:8rem"></span></div><span class="skeleton skeleton--line" style="width:5rem"></span><span class="skeleton skeleton--line" style="width:3.5rem"></span></div>{% endfor %}</div></div>
+    <div class="stack-col"><div class="card"><div class="skeleton" style="height:11rem"></div></div><div class="card"><div class="skeleton" style="height:9rem"></div></div></div>
+  </div>
+</div>
