@@ -21,8 +21,8 @@
 `base_currency` (PLN/EUR/USD), `external_id` (nullable, broker's account number —
 stored locally only), `opened_on`.
 
-Today (all XTB): IKE-PLN, Taxable-PLN, Taxable-EUR, Taxable-USD
-(**unverified**: exact set, confirm with owner).
+Account kinds in scope: IKE (PLN), taxable PLN, taxable EUR, taxable USD, and a futures account
+(exact set per broker is configuration, not code).
 
 An account holds **cash balances per currency** (derived from ledger).
 
@@ -42,14 +42,13 @@ Unmapped instruments appear in a "needs attention" list.
 |---|---|---|
 | **Core** | Long-term ETFs | `kind == etf` |
 | **Satellite** | Single stocks | `kind == stock` |
-| **Contracts** | Futures (GPW stock/index futures, e.g. FTPEZ26, FPKN26, FOPLZ26) | `kind == future` |
+| **Contracts** | Futures (GPW stock and index futures) | `kind == future` |
 
 A position belongs to exactly one sleeve (instrument-level assignment, override
 possible). Same instrument bought in different accounts is one instrument, separate
 *holdings* per account, aggregated for the consolidated view.
-**Verified by owner (2026-12-01)**: Contracts = futures, not CFDs. Owner mainly trades GPW
-futures; example series FTPEZ26, FPKN26, FOPLZ26 (`F` + underlying + month letter + year;
-`FPKN26` lacks the month letter — confirm). Contract specs (multiplier, tick size, expiry
+Contracts are **futures, not CFDs** (confirmed). Typical GPW stock-future series naming is `F` +
+underlying + month letter + year (**unverified**; confirm against the exchange list). Contract specs (multiplier, tick size, expiry
 months, margin) are **unverified** until checked against official GPW/broker data.
 
 ## 5. Ledger entries (source of truth)

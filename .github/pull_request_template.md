@@ -12,6 +12,6 @@
 
 ## Checklist
 - [ ] Tests added or updated
-- [ ] `make check` passes
+- [ ] `make check` passes (includes the privacy check)
 - [ ] Docs updated (`docs/PROGRESS.md`, `docs/10-roadmap.md`) where relevant
-- [ ] No real financial data, secrets or personal data included
+- [ ] No real financial data (tickers held, amounts, accounts), secrets or personal data in code, docs, tests, commit messages or this description

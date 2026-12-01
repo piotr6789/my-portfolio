@@ -25,3 +25,6 @@ imports/
 .DS_Store
 .idea/
 .vscode/
+
+# Local privacy denylist (real holdings/names), never committed
+.privacy-denylist.local

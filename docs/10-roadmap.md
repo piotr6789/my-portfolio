@@ -33,8 +33,8 @@ Tick boxes in the PR that completes the item.
 ## Phase 2 — Demo dataset
 - [ ] `scripts/fetch_demo_snapshot.py`: one-day closing prices from a legal provider
       (needs the owner's free API keys), stored as a committed JSON snapshot
-- [ ] Instruments: 8 ETFs, 8 GPW stocks, 8 US (Nasdaq/NYSE), 6 Europe (incl. BESI,
-      Rolls-Royce in GBX), 8 GPW futures (incl. FTPEZ26, FPKN26, FOPLZ26)
+- [ ] Instruments: 8 ETFs, 8 GPW stocks, 8 US (Nasdaq/NYSE), 6 Europe (incl. a
+      London stock quoted in GBX), 8 GPW futures
 - [ ] Synthetic accounts (IKE, PLN, EUR, USD, + futures account) and ledger, marked "demo"
 - [ ] Futures prices generated from the underlying snapshot (no free source), marked "demo"
 - [ ] Seed command + `DEMO_MODE` banner

@@ -1,8 +1,9 @@
 # 09 — Git workflow
 
 Remote: **private** GitHub repo `piotr6789/my-portfolio`. Claude owns the whole git
-structure: branches, commits, PRs. The owner reviews and merges (Claude does not merge
-or force-push unless asked).
+structure: branches, commits, PRs and, with the owner's standing authorization (2026-12-01),
+merging its own PRs with a merge commit once CI is green. Claude never force-pushes or rewrites
+pushed history without explicit approval.
 
 ## Branching
 
@@ -21,7 +22,9 @@ or force-push unless asked).
   why** (wrap ~72).
 - One logical change per commit; tests live in the same commit as the code they cover.
 - **No `Co-Authored-By` and no AI attribution lines** in commits or PR descriptions.
-- Never commit: `data/`, real broker exports, `.env`, databases.
+- Never commit: `data/`, real broker exports, `.env`, databases, or the owner's real holdings,
+  amounts, account identifiers and names (also not in commit messages or PR text).
+  `make privacy-check` and CI enforce this; the CI also rejects `Co-Authored-By` trailers.
 - Repo-local identity is set to `piotr6789` (not the global work identity).
 
 ## Pull requests
@@ -42,5 +45,5 @@ What this PR implements and why.
 Follow-ups, docs updated (PROGRESS.md / roadmap), dependencies on other PRs.
 ```
 
-Before opening: `make check` passes; `docs/PROGRESS.md` and `docs/10-roadmap.md`
+Before opening: `make check` passes (it includes the privacy check); `docs/PROGRESS.md` and `docs/10-roadmap.md`
 updated if state changed.
