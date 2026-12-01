@@ -14,9 +14,9 @@ Tick boxes in the PR that completes the item.
 - [x] CI (lint, types, tests+coverage, docker build + smoke test), security workflow, Dependabot, PR template
 - [x] `/health`, `/ready`, JSON structured logs, `/metrics`, request IDs
 - [x] `Money` / `Currency` / price unit value types with property tests
-- [~] **Continuous deployment** (ADR-0006) — workflow and script done; runner install pending (owner): merge to `main` automatically builds the image,
+- [x] **Continuous deployment** (ADR-0006): merge to `main` automatically builds the image,
       replaces the running container, verifies health, then deletes the old image
-  - [ ] Install the self-hosted runner on the owner's machine (launchd service, label `myportfolio`) and verify the first real deploy
+  - [x] Self-hosted runner installed on the owner's machine (launchd service, label `myportfolio`); first real deploys verified
   - [x] `deploy.yml`: trigger on push to `main` only (never on PRs); build and tag image with commit SHA
   - [x] `docker compose up -d` with the new tag; wait for container healthcheck (`/ready`)
   - [x] On success: remove previous image(s) (keep only the running one); on failure: keep the old
@@ -28,7 +28,7 @@ Tick boxes in the PR that completes the item.
 - [x] Component gallery `/design` (cards, pills, segmented control, rows, skeletons, toasts…)
 - [x] Donut with weight chips, area chart, bar chart (inline SVG, ADR-0007) + animations
 - [x] Dashboard prototype on synthetic data (period switching, skeleton loaders, sleeves, holdings, dividends, accounts)
-- [ ] **Gate:** owner approves look and smoothness (run `make run`, open `/` and `/design`); HTMX stack confirmed or switched (ADR)
+- [x] **Gate passed (2026-12-01):** owner approved the look; HTMX stack confirmed. Follow-up requested and done: all positions in a scrollable list
 
 ## Phase 2 — Demo dataset
 - [ ] `scripts/fetch_demo_snapshot.py`: one-day closing prices from a legal provider
