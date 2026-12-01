@@ -28,7 +28,7 @@ An account holds **cash balances per currency** (derived from ledger).
 
 ## 3. Instruments
 
-`Instrument`: `id`, `name`, `isin` (nullable), `kind` (`stock` | `etf` | `cfd` | `other`),
+`Instrument`: `id`, `name`, `isin` (nullable), `kind` (`stock` | `etf` | `future` | `other`),
 `currency` (trading currency), `price_unit` (`major` | `minor` e.g. GBX),
 `exchange`, `country`, `sleeve` (default derived from `kind`, overridable),
 `symbols`: map of `{broker_symbol, provider_symbol per provider}`.
@@ -42,12 +42,15 @@ Unmapped instruments appear in a "needs attention" list.
 |---|---|---|
 | **Core** | Long-term ETFs | `kind == etf` |
 | **Satellite** | Single stocks | `kind == stock` |
-| **Contracts** | CFD/derivative positions | `kind == cfd` |
+| **Contracts** | Futures (GPW stock/index futures, e.g. FTPEZ26, FPKN26, FOPLZ26) | `kind == future` |
 
 A position belongs to exactly one sleeve (instrument-level assignment, override
 possible). Same instrument bought in different accounts is one instrument, separate
 *holdings* per account, aggregated for the consolidated view.
-**Unverified**: "Contracts" = CFDs (see PROGRESS open question #2).
+**Verified by owner (2026-12-01)**: Contracts = futures, not CFDs. Owner mainly trades GPW
+futures; example series FTPEZ26, FPKN26, FOPLZ26 (`F` + underlying + month letter + year;
+`FPKN26` lacks the month letter — confirm). Contract specs (multiplier, tick size, expiry
+months, margin) are **unverified** until checked against official GPW/broker data.
 
 ## 5. Ledger entries (source of truth)
 
@@ -61,8 +64,9 @@ Immutable, normalized, each with `account_id`, `occurred_at`, `source_file`,
 - `FxConversion` (from/to amount+currency, fee) — account-internal currency exchange
 - `Interest` (on cash, if any)
 - `CorporateAction` (split, merger, spin-off — manual/assisted handling)
-- `CfdOpen` / `CfdClose` / `SwapCharge` (Contracts sleeve; margin, leverage, swap)
-  — modelled in a later milestone after owner confirms what is held.
+- Futures entries (Contracts sleeve): `FutureOpen` / `FutureClose` / `VariationMargin`
+  (daily mark-to-market settlement), `MarginDeposit`, expiry/roll handling. Instrument
+  carries `multiplier`, `tick_size`, `expiry`. Which broker/export carries them is TBD (Phase 7).
 
 Derived (never stored as truth): positions, lots, average cost, balances, returns.
 

@@ -76,7 +76,8 @@ Inside IKE no Polish top-up tax applies **[unverified]**.
 - Costs include commissions; netting gains and losses within the year; 19% rate.
 - Foreign dividend tax credit (WHT paid vs 19%) is an **estimate** only.
 - Output is labelled "estimate for self-control, not tax advice". Never auto-file.
-- Contracts/CFDs have their own treatment — specify when that sleeve is built.
+- Futures have their own treatment (daily settlement, no cost-basis lots) — specify when
+  that sleeve is built; confirm tax rules separately.
 
 ## 9. Test oracle approach
 
