@@ -14,6 +14,8 @@
   old image cleanup), logging, metrics, `Money`, privacy guard.
 - **Phase 1 done**: design tokens (light/dark), component gallery `/design`, SVG charts, dashboard
   prototype on synthetic data with htmx period switching, skeleton loaders and a scrollable positions list.
+- **Phase 2 in progress**: provider clients (Twelve Data, EODHD, NBP) and the demo market snapshot are
+  merged/ready; next are the synthetic accounts and ledger, the seed command and the demo banner.
 - Branch protection is unavailable on a private free repo; discipline and CI replace it.
 - Known: `fastapi.testclient` prints a deprecation warning about `httpx`; a suggested `httpx2`
   package was NOT installed (unverified). Revisit when FastAPI/Starlette documents the migration.

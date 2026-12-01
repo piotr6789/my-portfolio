@@ -46,6 +46,14 @@ URLs are never logged (httpx request logging is silenced) and never appear in er
 Licensing note: the committed demo snapshot contains provider prices. Check the providers' terms before
 publishing the repository (see the checklist in `PROGRESS.md`).
 
+### Demo snapshot
+
+`make demo-snapshot` (script `scripts/fetch_demo_snapshot.py`) builds `backend/src/myportfolio/demo/snapshot.json`:
+about a week of daily closes for the 37 demo instruments (as of the latest day every market has, 2026-11-27),
+NBP rates for USD, EUR and GBP, and synthetic futures. EODHD responses (including failures, which are
+billed) are cached under `data/cache/providers`, so a re-run never repeats a call. Keys are read from the
+git-ignored `.env`; nothing secret is printed or stored in the snapshot (a test checks that).
+
 ### Plan
 
 1. Build `PriceProvider` interface + `ManualPriceProvider` + `OpenPositionsExportProvider` first.

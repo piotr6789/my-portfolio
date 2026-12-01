@@ -31,12 +31,12 @@ Tick boxes in the PR that completes the item.
 - [x] **Gate passed (2026-12-01):** owner approved the look; HTMX stack confirmed. Follow-up requested and done: all positions in a scrollable list
 
 ## Phase 2 — Demo dataset
-- [ ] `scripts/fetch_demo_snapshot.py`: one-day closing prices from a legal provider
-      (needs the owner's free API keys), stored as a committed JSON snapshot
-- [ ] Instruments: 8 ETFs, 8 GPW stocks, 8 US (Nasdaq/NYSE), 6 Europe (incl. a
-      London stock quoted in GBX), 8 GPW futures
+- [x] `scripts/fetch_demo_snapshot.py` (`make demo-snapshot`): closing prices of 2026-11-27 from Twelve Data,
+      EODHD and NBP, cached locally, stored as a committed JSON snapshot (37 instruments, 23 KB)
+- [x] Instruments: 8 ETFs, 8 GPW stocks, 8 US (Nasdaq/NYSE), 5 Europe (incl. two London stocks
+      quoted in GBX), 8 GPW futures
 - [ ] Synthetic accounts (IKE, PLN, EUR, USD, + futures account) and ledger, marked "demo"
-- [ ] Futures prices generated from the underlying snapshot (no free source), marked "demo"
+- [x] Futures prices generated from the underlying snapshot (no free source), marked synthetic
 - [ ] Seed command + `DEMO_MODE` banner
 
 ## Phase 3 — Calculation engine (domain)
