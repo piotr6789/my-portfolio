@@ -69,6 +69,11 @@ Immutable, normalized, each with `account_id`, `occurred_at`, `source_file`,
 
 Derived (never stored as truth): positions, lots, average cost, balances, returns.
 
+> **Implemented** in `backend/src/myportfolio/domain/ledger.py`: `Deposit`, `Withdrawal`, `FxConversion`,
+> `Buy`, `Sell`, `Dividend`, `Fee`, `FutureTrade`, plus `cash_balances`, `first_negative_balance` and
+> `positions` replays. Prices are in the major currency unit (GBP, not pence). `FxConversion.sold` is debited
+> in full and includes its fee. The synthetic demo ledger (`demo/ledger.py`) exercises all of them.
+
 ## 6. Lots and cost basis
 
 Each `Buy` creates a **lot** `(instrument, account, qty, unit_cost_native,

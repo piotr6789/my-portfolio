@@ -14,8 +14,10 @@
   old image cleanup), logging, metrics, `Money`, privacy guard.
 - **Phase 1 done**: design tokens (light/dark), component gallery `/design`, SVG charts, dashboard
   prototype on synthetic data with htmx period switching, skeleton loaders and a scrollable positions list.
-- **Phase 2 in progress**: provider clients (Twelve Data, EODHD, NBP) and the demo market snapshot are
-  merged/ready; next are the synthetic accounts and ledger, the seed command and the demo banner.
+- **Phase 2 done**: provider clients (Twelve Data, EODHD, NBP), the committed market snapshot (as of
+  2026-11-27), the ledger model in `domain/ledger.py`, a deterministic synthetic ledger (5 accounts, 129
+  entries, 2025-02 to 2026-11), demo mode (Docker default) with a banner and `/api/demo/summary`.
+- **Next: Phase 3**, the calculation engine (lots/FIFO, FX, valuation, P/L split, futures, XIRR) on this ledger.
 - Branch protection is unavailable on a private free repo; discipline and CI replace it.
 - Known: `fastapi.testclient` prints a deprecation warning about `httpx`; a suggested `httpx2`
   package was NOT installed (unverified). Revisit when FastAPI/Starlette documents the migration.
@@ -47,9 +49,8 @@
 
 ## Next steps
 
-1. Phase 1: design system + dashboard prototype (gate: owner approval, HTMX vs React decision).
-2. Phase 2: demo snapshot — **needs the owner's free API keys** (Twelve Data for US,
-   EODHD for Europe/GPW) placed in local `.env` (never committed).
+1. Phase 3: calculation engine on the demo ledger (test-first; hand-computed expected values).
+2. Then Phase 4 monitoring, Phase 5 screens on real engine output.
 
 ## Open questions for the owner
 

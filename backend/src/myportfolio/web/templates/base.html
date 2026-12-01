@@ -60,6 +60,11 @@
         <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>MyPortfolio</a>
         {% include "partials/theme_toggle.html" %}
       </div>
+      {% if request.app.state.settings.demo_mode %}
+      <div class="demo-banner" role="note">
+        <strong>Tryb demo</strong> · dane przykładowe: ceny z {{ request.app.state.demo.snapshot.as_of|date }}, konta i transakcje wygenerowane
+      </div>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
 
