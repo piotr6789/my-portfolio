@@ -8,13 +8,13 @@
 > the owner's free Twelve Data and EODHD API keys in a local `.env`.
 
 
-- Repo created (private, `piotr6789/my-portfolio`). PR #1 (foundation docs) and #2 (roadmap, design,
-  monitoring) are open; PR #3 (Phase 0) is stacked on them.
-- **Phase 0 complete in code**: repo structure, uv/ruff/mypy/pytest, `Money`/`Currency`/price units,
-  structured logging, Prometheus metrics, request IDs, `/health` `/ready` `/metrics`, Docker image,
-  compose with monitoring profile, CI + security + deploy workflows, deploy script with rollback.
-- Pending owner action: install the self-hosted GitHub runner (label `myportfolio`) so deploys
-  run automatically; CI has not run on GitHub yet (first run happens with PR #3).
+- Repo `piotr6789/my-portfolio` (private). All work so far is merged to `main` through PRs with green CI
+  (#1-#17); merging to `main` auto-deploys to the owner's Docker via the self-hosted runner.
+- **Phase 0 done**: repo structure, tooling, Docker, CI + security + deploy workflows (health-gated, rollback,
+  old image cleanup), logging, metrics, `Money`, privacy guard.
+- **Phase 1 done**: design tokens (light/dark), component gallery `/design`, SVG charts, dashboard
+  prototype on synthetic data with htmx period switching, skeleton loaders and a scrollable positions list.
+- Branch protection is unavailable on a private free repo; discipline and CI replace it.
 - Known: `fastapi.testclient` prints a deprecation warning about `httpx`; a suggested `httpx2`
   package was NOT installed (unverified). Revisit when FastAPI/Starlette documents the migration.
 
