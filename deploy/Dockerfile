@@ -23,12 +23,14 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     MYPORTFOLIO_DATA_DIR=/app/data \
+    MYPORTFOLIO_STATIC_DIR=/app/static \
     MYPORTFOLIO_VERSION=${APP_VERSION}
 
 RUN useradd --system --uid 10001 --home-dir /app app \
     && mkdir -p /app/data && chown -R app:app /app/data
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
+COPY frontend/static /app/static
 
 USER app
 EXPOSE 8000

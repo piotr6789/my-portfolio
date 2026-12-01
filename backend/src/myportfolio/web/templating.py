@@ -1,0 +1,32 @@
+"""Jinja2 environment shared by all HTML routes."""
+
+from pathlib import Path
+
+from fastapi.templating import Jinja2Templates
+
+from myportfolio.web import formatting
+
+TEMPLATES_DIR = Path(__file__).parent / "templates"
+
+NAV_ITEMS = (
+    {"key": "dashboard", "label": "Pulpit", "href": "/", "icon": "i-grid"},
+    {"key": "sleeves", "label": "Portfele", "href": "/sleeves", "icon": "i-pie"},
+    {"key": "accounts", "label": "Konta", "href": "/accounts", "icon": "i-wallet"},
+    {"key": "settings", "label": "Ustawienia", "href": "/settings", "icon": "i-sliders"},
+)
+
+
+def build_templates(version: str) -> Jinja2Templates:
+    templates = Jinja2Templates(directory=TEMPLATES_DIR)
+    env = templates.env
+    env.filters.update(
+        num=formatting.format_number,
+        money=formatting.format_money,
+        pct=formatting.format_percent,
+        date=formatting.format_date,
+        signclass=formatting.sign_class,
+    )
+    env.globals["asset"] = lambda path: f"/static/{path}?v={version}"
+    env.globals["nav_items"] = NAV_ITEMS
+    env.globals["app_version"] = version
+    return templates

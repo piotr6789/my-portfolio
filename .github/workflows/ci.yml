@@ -70,6 +70,9 @@ jobs:
         run: |
           curl --fail --silent http://localhost:8000/health
           curl --fail --silent http://localhost:8000/ready
+          curl --fail --silent http://localhost:8000/ | grep -q 'lang="pl"'
+          curl --fail --silent -o /dev/null http://localhost:8000/static/css/tokens.css
+          curl --fail --silent -o /dev/null http://localhost:8000/static/fonts/plus-jakarta-sans-latin-wght-normal.woff2
           curl --fail --silent http://localhost:8000/metrics | grep -q myportfolio_build_info
       - name: Show logs on failure
         if: failure()

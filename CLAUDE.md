@@ -41,8 +41,9 @@ Python for this project. Talk to them in Polish unless they write in English.
 - **SQLAlchemy 2.0** + **Alembic**, **SQLite** (file in `./data`, mounted volume)
 - **Pydantic v2** / pydantic-settings
 - **httpx** for price/FX providers
-- Charts: **Apache ECharts** (vendored static JS, no CDN at runtime)
-- Styling: **Tailwind CSS** (built, not CDN) — introduced in the UI milestone
+- Charts: **hand-rolled inline SVG** generated server-side (pure, tested geometry in `web/charts.py`)
+- Styling: **plain CSS design system** (tokens in `frontend/static/css/tokens.css`, `light-dark()`);
+  no Node toolchain (ADR-0007). Vendored, integrity-checked JS only: htmx. Font self-hosted.
 - Tests: **pytest**, pytest-cov, **hypothesis** for math, **respx** to mock HTTP
 - Quality: **ruff** (lint+format), **mypy --strict** on `src/`
 
@@ -56,7 +57,7 @@ Production-style monorepo; full target tree in `docs/12-repository-structure.md`
 backend/src/myportfolio/   domain/ importers/ providers/ services/ db/ api/ web/
                            observability/ demo/   (domain = pure logic, no I/O)
 backend/tests/             unit/ integration/ golden/ perf/ fixtures/ (ANONYMIZED only)
-frontend/                  design tokens, Tailwind/JS sources, static assets
+frontend/                  design tokens, CSS, small JS, vendored htmx, fonts (served from frontend/static)
 deploy/                    Dockerfile, docker-compose.yml, monitoring/ (Prometheus, Grafana, Loki)
 scripts/                   demo snapshot fetch, seeding, backup
 docs/                      project knowledge base (docs/README.md)

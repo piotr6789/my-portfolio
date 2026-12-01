@@ -25,9 +25,9 @@
 
 ## Frontend tech
 
-Server-rendered Jinja2 + HTMX for interactivity, Tailwind for styling, ECharts for
-charts (vendored). Rationale: stays in Python, no SPA build chain, fast to iterate
-(`adr/0001`). The JSON API stays the stable contract for other clients.
+Server-rendered Jinja2 + HTMX for interactivity, a plain-CSS design system for styling and
+server-rendered inline SVG for charts. Rationale: stays in Python, no Node/SPA build chain, tiny
+payload, fast to iterate (`adr/0001`, `adr/0007`). The JSON API stays the stable contract for other clients.
 
 ## Mobile — recommendation
 

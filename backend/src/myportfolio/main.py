@@ -5,12 +5,16 @@ from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI
+from starlette.middleware.gzip import GZipMiddleware
 
 from myportfolio.api import health
 from myportfolio.config import Settings, get_settings
 from myportfolio.observability.logging import configure_logging
 from myportfolio.observability.metrics import Metrics
 from myportfolio.observability.middleware import ObservabilityMiddleware
+from myportfolio.web import routes as web_routes
+from myportfolio.web.static_files import VersionedStaticFiles
+from myportfolio.web.templating import build_templates
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -29,6 +33,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="MyPortfolio", version=settings.version, lifespan=lifespan)
     app.state.settings = settings
     app.state.metrics = metrics
+    app.state.templates = build_templates(settings.version)
+    app.add_middleware(GZipMiddleware, minimum_size=500)
     app.add_middleware(ObservabilityMiddleware, metrics=metrics)
     app.include_router(health.router)
+    app.include_router(web_routes.router)
+    app.mount("/static", VersionedStaticFiles(directory=settings.static_dir), name="static")
     return app

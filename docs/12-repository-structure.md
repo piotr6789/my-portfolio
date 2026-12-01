@@ -28,10 +28,11 @@ my-portfolio/
 │       ├── unit/ integration/ golden/ perf/
 │       └── fixtures/       anonymized samples + demo snapshot
 ├── frontend/
-│   ├── tokens/             design tokens (CSS variables, source of truth)
-│   ├── src/                css, js (Alpine, HTMX glue, charts), components
-│   ├── static/             fonts, icons sprite, built assets
-│   └── package.json        Tailwind + build only (no SPA framework unless ADR says so)
+│   └── static/             served as-is, no build step (ADR-0007)
+│       ├── css/            tokens.css (source of truth), base.css, layout.css, components.css
+│       ├── js/             app.js (small, vanilla)
+│       ├── fonts/          self-hosted variable font (OFL)
+│       └── vendor/         integrity-checked third-party JS (htmx)
 ├── deploy/
 │   ├── Dockerfile
 │   ├── docker-compose.yml
@@ -45,4 +46,4 @@ my-portfolio/
 
 Rules: `domain/` imports nothing outside stdlib; `demo/` may only be imported when
 `DEMO_MODE` is on; frontend tokens are the single source for colors/spacing, consumed
-by both Tailwind config and chart themes.
+by the CSS and by the server-rendered chart styles.
