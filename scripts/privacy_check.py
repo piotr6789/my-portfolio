@@ -2,7 +2,7 @@
 """Fail if files contain data that must never be committed (see CLAUDE.md section 7).
 
 Checks:
-  * forbidden paths (local data, backups, databases, env files, keys)
+  * forbidden paths (local data, backups, databases, env files, keys, the local denylist itself)
   * spreadsheet/CSV files outside ``backend/tests/fixtures`` (likely broker exports)
   * content patterns: IBAN-like numbers, private keys, personal e-mail addresses,
     account-number-like values next to the word "account"/"konto"
@@ -30,6 +30,7 @@ FORBIDDEN_PATH_PATTERNS = [
     re.compile(r"(^|/)imports/"),
     re.compile(r"(^|/)\.env($|\.(?!example$))"),
     re.compile(r"\.(sqlite3?|db|pem|key|p12|pfx)$"),
+    re.compile(r"(^|/)\.privacy-denylist\.local$"),
 ]
 EXPORT_SUFFIXES = (".csv", ".xlsx", ".xls")
 
@@ -104,9 +105,9 @@ def scan(root: Path, paths: list[str]) -> list[Violation]:
     denylist = load_denylist(root)
     violations: list[Violation] = []
     for rel in paths:
-        if rel == DENYLIST_FILE:
-            continue
         violations.extend(check_path(rel, denylist))
+        if rel == DENYLIST_FILE:
+            continue  # never scan (or print) the contents of the local denylist itself
         file = root / rel
         if not file.is_file():
             continue
