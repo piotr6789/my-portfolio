@@ -21,7 +21,7 @@ jobs:
         working-directory: backend
         run: |
           uv export --frozen --no-dev --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit --requirement "$RUNNER_TEMP/requirements.txt" --disable-pip
+          uvx pip-audit --requirement "$RUNNER_TEMP/requirements.txt" --no-deps
 
   secrets:
     name: Secret scan

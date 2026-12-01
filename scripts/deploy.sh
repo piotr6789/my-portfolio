@@ -13,6 +13,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# the container runs as the host user so the bind-mounted data directory is writable
+export MYPORTFOLIO_UID="${MYPORTFOLIO_UID:-$(id -u)}"
+export MYPORTFOLIO_GID="${MYPORTFOLIO_GID:-$(id -g)}"
+
 COMPOSE=(docker compose -f deploy/docker-compose.yml)
 IMAGE_REPO="${IMAGE_REPO:-myportfolio}"
 CONTAINER="${CONTAINER:-myportfolio}"

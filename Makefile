@@ -1,6 +1,8 @@
 .DEFAULT_GOAL := help
 BACKEND := backend
 COMPOSE := docker compose -f deploy/docker-compose.yml
+export MYPORTFOLIO_UID ?= $(shell id -u)
+export MYPORTFOLIO_GID ?= $(shell id -g)
 
 .PHONY: help install lint format typecheck test test-quick coverage-domain check run \
         docker-build docker-up docker-down monitoring-up deploy hooks

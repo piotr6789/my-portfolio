@@ -10,6 +10,8 @@ services:
         APP_VERSION: ${APP_VERSION:-dev}
     container_name: myportfolio
     restart: unless-stopped
+    # Run as the host user so the bind-mounted ./data is writable on Linux hosts and CI too.
+    user: "${MYPORTFOLIO_UID:-10001}:${MYPORTFOLIO_GID:-10001}"
     ports:
       - "${MYPORTFOLIO_BIND:-127.0.0.1}:8000:8000"
     volumes:
