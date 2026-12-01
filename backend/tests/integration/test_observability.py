@@ -34,7 +34,7 @@ def test_metrics_expose_http_counters_with_route_templates(client: TestClient) -
 
 
 def test_metrics_do_not_leak_raw_paths(client: TestClient) -> None:
-    client.get("/secret/account/123456")
+    client.get("/secret/account/123456")  # privacy-ignore: fake id
     assert "123456" not in client.get("/metrics").text
 
 

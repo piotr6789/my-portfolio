@@ -4,7 +4,9 @@ COMPOSE := docker compose -f deploy/docker-compose.yml
 export MYPORTFOLIO_UID ?= $(shell id -u)
 export MYPORTFOLIO_GID ?= $(shell id -g)
 
-.PHONY: help install lint format typecheck test test-quick coverage-domain check run \
+PYTHON3 ?= python3
+
+.PHONY: privacy-check help install lint format typecheck test test-quick coverage-domain check run \
         docker-build docker-up docker-down monitoring-up deploy hooks
 
 help: ## Show this help
@@ -31,7 +33,10 @@ test-quick: ## Skip slow tests, no coverage
 coverage-domain: ## Domain and importers must stay >= 95% covered
 	cd $(BACKEND) && uv run coverage report --include="*/myportfolio/domain/*,*/myportfolio/importers/*" --fail-under=95
 
-check: lint typecheck test coverage-domain ## Everything CI runs; run before every commit
+privacy-check: ## Block real financial/personal data from being committed
+	$(PYTHON3) scripts/privacy_check.py
+
+check: privacy-check lint typecheck test coverage-domain ## Everything CI runs; run before every commit
 
 run: ## Run the API locally with reload (http://localhost:8000)
 	cd $(BACKEND) && MYPORTFOLIO_LOG_JSON=false uv run uvicorn --factory myportfolio.main:create_app --reload
