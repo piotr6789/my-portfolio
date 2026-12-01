@@ -112,3 +112,36 @@ def test_toast_region_and_all_used_icons_exist(client: TestClient) -> None:
 def test_icon_set_stays_small(client: TestClient) -> None:
     symbols = re.findall(r'<symbol id="([\w-]+)"', client.get("/").text)
     assert len(symbols) <= 12  # icon policy: very few icons (docs/design/README.md)
+
+
+def test_charts_are_accessible_and_self_contained(client: TestClient) -> None:
+    html = client.get("/design").text
+    assert html.count('role="img"') >= 3 + 9  # three charts plus the icons
+    assert 'aria-label="Struktura portfela' in html
+    assert 'aria-label="Wartość portfela w ciągu ostatnich 60 dni"' in html
+    assert 'id="area-gallery"' in html
+    assert 'fill="url(#area-gallery)"' in html
+
+
+def test_area_chart_embeds_a_valid_series_for_the_tooltip(client: TestClient) -> None:
+    import json
+
+    html = client.get("/design").text
+    raw = re.search(r"data-series='([^']+)'", html)
+    assert raw is not None
+    series = json.loads(raw.group(1).replace("&#34;", '"'))
+    assert len(series) == 60
+    assert {"x", "y", "label", "value"} <= set(series[0])
+    assert series[0]["label"] == "01.10.2026"
+
+
+def test_donut_renders_one_segment_and_chip_per_nonzero_value(client: TestClient) -> None:
+    html = client.get("/design").text
+    assert html.count('class="donut-seg"') == 5
+    assert html.count('class="donut-chip"') == 5
+    assert "25%" in html
+
+
+def test_bars_skip_zero_months(client: TestClient) -> None:
+    html = client.get("/design").text
+    assert html.count('class="bar"') + html.count("bar bar--current") == 9  # 12 months, 3 zero

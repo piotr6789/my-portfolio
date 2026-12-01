@@ -19,7 +19,7 @@ are a **draft** to be finalized in roadmap Phase 1 (design system) and accepted 
 | Trait | Observation | Our rule |
 |---|---|---|
 | Surface | White cards on a very light background, large corner radius (~20–28px), soft shadow or none | Cards `radius-xl`, shadow `sm` or border `1px` hairline |
-| Hero chart | Thick **donut** (ring ~25% of radius), small gaps between segments, rounded segment ends, big result in the center | ECharts SVG ring (stroke-dash segments, round caps) with gaps; center shows value + period selector |
+| Hero chart | Thick **donut** (ring ~25% of radius), small gaps between segments, rounded segment ends, big result in the center | ECharts SVG ring (stroked arcs, flat ends, thin gaps; round caps break down on small slices); center shows value + period selector |
 | Weight labels | Floating rounded **chips** around the ring: ticker/logo circle + `%` | Chips positioned outside ring; ticker abbreviations instead of logos (no logo assets needed) |
 | Result display | Big percentage in a **pill**: green text on pale mint (gain), red on pale pink (loss) | Gain/loss pill component, always with sign (`+`/`−`), never color alone |
 | Period control | Segmented tabs `1D 1W 1M 3M 1Y`, active one filled with accent | One reusable segmented control |

@@ -3,7 +3,18 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from myportfolio.web.design_gallery import PERIODS, SAMPLE_POSITIONS, color_token_names
+from myportfolio.web.charts import area_chart, area_series, bar_chart, donut
+from myportfolio.web.design_gallery import (
+    DIVIDENDS,
+    DONUT_LABELS,
+    DONUT_TONES,
+    DONUT_VALUES,
+    MONTHS,
+    PERIODS,
+    SAMPLE_POSITIONS,
+    color_token_names,
+    sample_value_series,
+)
 
 router = APIRouter(include_in_schema=False)
 
@@ -42,6 +53,8 @@ async def settings_page(request: Request) -> HTMLResponse:
 @router.get("/design", response_class=HTMLResponse)
 async def design_gallery(request: Request) -> HTMLResponse:
     settings = request.app.state.settings
+    labels, values, texts = sample_value_series()
+    area = area_chart(values)
     return _render(
         request,
         "pages/design.html",
@@ -50,4 +63,10 @@ async def design_gallery(request: Request) -> HTMLResponse:
         tokens=color_token_names(settings.static_dir / "css" / "tokens.css"),
         periods=PERIODS,
         positions=SAMPLE_POSITIONS,
+        donut_geo=donut(DONUT_VALUES, tones=DONUT_TONES),
+        donut_labels=DONUT_LABELS,
+        area_geo=area,
+        area_series=area_series(area, labels, texts),
+        bars=bar_chart(DIVIDENDS),
+        months=MONTHS,
     )
