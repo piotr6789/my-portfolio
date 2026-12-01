@@ -1,50 +1,69 @@
 # 10 — Roadmap
 
+Strategy: **UI first on realistic demo data, real data last** (ADR-0005). The whole
+pipeline (ledger → engine → API → UI) runs on a seeded demo dataset from day one, so
+connecting real broker data in Phase 7 is a source swap, not a rewrite.
 Tick boxes in the PR that completes the item.
 
-## M0 — Foundation
+## Phase 0 — Engineering foundation
 - [x] Private repo, git workflow, `CLAUDE.md`, docs
-- [ ] Project skeleton: uv, FastAPI app factory, `/health`, pytest, ruff, mypy
-- [ ] Dockerfile + docker-compose + Makefile
-- [ ] CI (GitHub Actions)
-- [ ] Core value types: `Currency`, `Money`, quantities (+ property tests)
+- [x] Roadmap, design direction, monitoring and repo-structure docs
+- [ ] Production repo structure (`backend/`, `frontend/`, `deploy/`, `scripts/`, `.github/`)
+- [ ] uv, ruff, mypy, pytest, pre-commit, Makefile
+- [ ] Dockerfile + docker-compose (+ `monitoring` profile stub)
+- [ ] CI (lint, types, tests+coverage, docker build), Dependabot, PR template
+- [ ] `/health`, `/ready`, JSON structured logs, `/metrics`, request IDs
+- [ ] `Money` / `Currency` value types with property tests
 
-## M1 — Ledger and XTB import
-- [ ] Owner provides anonymized XTB samples (blocker)
-- [ ] DB schema + Alembic: accounts, instruments, ledger entries, import log
-- [ ] XTB Cash Operations parser (+ fixtures, idempotency, issue reporting)
-- [ ] XTB Open/Closed Positions parsers (cross-check)
-- [ ] Import UI + issues list
+## Phase 1 — Design system and prototype (gate)
+- [ ] Final tokens from `design/README.md` (light + dark), self-hosted font, icon set
+- [ ] Component gallery `/design` (cards, pills, segmented control, rows, skeletons…)
+- [ ] Donut with weight chips, area chart, bar chart (ECharts) + animations
+- [ ] Dashboard prototype on static data
+- [ ] **Gate:** owner approves look and smoothness; confirm HTMX/Alpine vs React/Vite (ADR)
 
-## M2 — FX and valuation
-- [ ] NBP FX provider with DB cache
-- [ ] Price provider interface, manual + open-positions-export providers
-- [ ] Lots + FIFO + cost basis in PLN, P/L split (instrument vs FX)
-- [ ] Position valuation, cash balances, consolidated snapshot service
+## Phase 2 — Demo dataset
+- [ ] `scripts/fetch_demo_snapshot.py`: one-day closing prices from a legal provider
+      (needs the owner's free API keys), stored as a committed JSON snapshot
+- [ ] Instruments: 8 ETFs, 8 GPW stocks, 8 US (Nasdaq/NYSE), 6 Europe (incl. BESI,
+      Rolls-Royce in GBX), 8 GPW futures (incl. FTPEZ26, FPKN26, FOPLZ26)
+- [ ] Synthetic accounts (IKE, PLN, EUR, USD, + futures account) and ledger, marked "demo"
+- [ ] Futures prices generated from the underlying snapshot (no free source), marked "demo"
+- [ ] Seed command + `DEMO_MODE` banner
 
-## M3 — Dashboard and sleeves
-- [ ] Tailwind + ECharts setup, base layout, light/dark
-- [ ] Dashboard, sleeve views, account views, position detail
-- [ ] Instrument mapping editor (symbols, sleeve, price unit)
+## Phase 3 — Calculation engine (domain)
+- [ ] Ledger entries, lots, FIFO, NBP FX conversion (from snapshot, provider later)
+- [ ] Valuation, PLN cost basis, P/L split (instrument vs FX), fees
+- [ ] Sleeves Core / Satellite / Contracts; consolidated and per-account snapshots
+- [ ] Futures: multiplier, tick size, daily mark-to-market, margin, expiry/roll
+- [ ] XIRR; dividend model with WHT; IKE contribution tracking
+- [ ] Coverage gates: `domain/` ≥ 95%
 
-## M4 — Returns, dividends, fees
-- [ ] Dividends with WHT, fees report
-- [ ] XIRR; value-over-time (needs price history)
-- [ ] TWR (+ optional benchmark)
-- [ ] IKE contribution tracking vs yearly limit
+## Phase 4 — Monitoring
+- [ ] `docker compose --profile monitoring`: Prometheus, Grafana, Loki, Alloy
+- [ ] Provisioned Grafana dashboards (API latency/errors, imports, price freshness, web vitals)
+- [ ] Browser Web Vitals beacon → `/metrics`
+- [ ] Lighthouse CI + performance budgets in the pipeline
 
-## M5 — Automatic prices
-- [ ] Coverage test of Twelve Data / EODHD on the owner's tickers → ADR
-- [ ] HTTP price provider(s) with rate-limit budget, cache, stale warnings
-- [ ] GBX handling verified with Rolls-Royce
+## Phase 5 — Screens (on demo data)
+- [ ] App shell + navigation, loading/empty/error states
+- [ ] Dashboard, sleeve views, accounts, position detail
+- [ ] Dividends, fees, instruments mapping editor
+- [ ] Import screen (empty state, preview, issues list)
+- [ ] Settings (theme, display currency, targets, API keys status)
 
-## M6 — Contracts sleeve and tax estimate
-- [ ] Confirm what "contracts" are; model (CFD margin, swaps, leverage)
-- [ ] PIT-38 estimate for taxable accounts (FIFO, NBP rates), with disclaimers
+## Phase 6 — UX polish
+- [ ] Accessibility pass (contrast, keyboard, reduced motion)
+- [ ] Responsive layouts, PWA manifest and offline shell
+- [ ] Performance audit against budgets (LCP/INP/CLS), no jank on phone over LAN
 
-## M7 — IBKR
-- [ ] ADR: export vs API; importer; prices from IBKR
+## Phase 7 — Real data
+- [ ] Owner provides anonymized XTB samples
+- [ ] XTB importers: Cash Operations, Closed/Open Positions (IKE, PLN, EUR, USD)
+- [ ] NBP FX provider with DB cache; price provider chosen by coverage test (ADR)
+- [ ] GPW futures importer (broker/export format to be confirmed with owner)
+- [ ] Dividends/WHT from exports, PIT-38 estimate (taxable accounts)
+- [ ] Golden E2E fixture verified by hand against XTB UI
 
-## M8 — Mobile
-- [ ] PWA polish (manifest, offline shell)
-- [ ] Decide on native (Flutter / React Native) based on real need
+## Phase 8 — Mobile
+- [ ] PWA hardening; decide native (Flutter / React Native) based on real need
