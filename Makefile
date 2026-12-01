@@ -1,0 +1,53 @@
+.DEFAULT_GOAL := help
+BACKEND := backend
+COMPOSE := docker compose -f deploy/docker-compose.yml
+
+.PHONY: help install lint format typecheck test test-quick coverage-domain check run \
+        docker-build docker-up docker-down monitoring-up deploy hooks
+
+help: ## Show this help
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+
+install: ## Install backend dependencies
+	cd $(BACKEND) && uv sync
+
+lint: ## Ruff lint + format check
+	cd $(BACKEND) && uv run ruff check . && uv run ruff format --check .
+
+format: ## Auto-fix lint issues and format
+	cd $(BACKEND) && uv run ruff check . --fix && uv run ruff format .
+
+typecheck: ## mypy --strict
+	cd $(BACKEND) && uv run mypy
+
+test: ## Full test suite with coverage gate
+	cd $(BACKEND) && uv run pytest
+
+test-quick: ## Skip slow tests, no coverage
+	cd $(BACKEND) && uv run pytest -m "not slow" --no-cov -q
+
+coverage-domain: ## Domain and importers must stay >= 95% covered
+	cd $(BACKEND) && uv run coverage report --include="*/myportfolio/domain/*,*/myportfolio/importers/*" --fail-under=95
+
+check: lint typecheck test coverage-domain ## Everything CI runs; run before every commit
+
+run: ## Run the API locally with reload (http://localhost:8000)
+	cd $(BACKEND) && MYPORTFOLIO_LOG_JSON=false uv run uvicorn --factory myportfolio.main:create_app --reload
+
+docker-build: ## Build the application image
+	$(COMPOSE) build
+
+docker-up: ## Start the app in Docker (http://localhost:8000)
+	$(COMPOSE) up -d --build --wait
+
+docker-down: ## Stop the stack
+	$(COMPOSE) --profile monitoring down
+
+monitoring-up: ## Start the app plus Prometheus (9090) and Grafana (3000)
+	$(COMPOSE) --profile monitoring up -d --build --wait
+
+deploy: ## Health-gated deploy with rollback and old image cleanup (same script CI uses)
+	./scripts/deploy.sh
+
+hooks: ## Install git pre-commit hooks
+	cd $(BACKEND) && uv run pre-commit install --config ../.pre-commit-config.yaml
