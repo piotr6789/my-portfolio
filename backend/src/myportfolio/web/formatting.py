@@ -54,6 +54,12 @@ def format_money(value: Money | Decimal | int | str, currency: Currency | None =
     return f"{format_number(amount)}{NBSP}{_CURRENCY_SUFFIX[cur]}"
 
 
+def format_signed_money(value: Money) -> str:
+    """Like :func:`format_money` but with an explicit plus for gains (losses keep the minus)."""
+    text = format_money(value)
+    return "+" + text if value.amount > 0 and not text.startswith(MINUS) else text
+
+
 def format_percent(value: Decimal | int | str, places: int = 2, *, signed: bool = False) -> str:
     """Percentage points: ``10.05`` -> ``10,05%``; with ``signed`` -> ``+10,05%``."""
     return format_number(value, places, signed=signed) + "%"

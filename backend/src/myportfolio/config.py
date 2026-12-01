@@ -20,6 +20,11 @@ class Settings(BaseSettings):
         default=Path(__file__).resolve().parents[3] / "frontend" / "static",
         description="Directory with the frontend assets (CSS, JS, fonts)",
     )
+    demo_latency_ms: int = Field(
+        default=350,
+        ge=0,
+        description="Prototype only: simulated latency of the dashboard partial, to judge loaders",
+    )
     demo_mode: bool = Field(default=False, description="Use the seeded demo dataset")
     version: str = Field(default="0.1.0", description="Build version, e.g. a git SHA")
 
