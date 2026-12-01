@@ -1,0 +1,112 @@
+"""Tests the deploy script's control flow (rollback, cleanup, backups) with a fake ``docker``.
+
+No real Docker is touched: a shim on PATH records every call and fails on demand.
+"""
+
+import os
+import stat
+import subprocess
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEPLOY = REPO_ROOT / "scripts" / "deploy.sh"
+
+FAKE_DOCKER = r"""#!/usr/bin/env bash
+echo "$*|APP_IMAGE=${APP_IMAGE:-}" >> "$FAKE_LOG"
+case "$1" in
+  inspect) [ -n "${FAKE_PREV_IMAGE:-}" ] && echo "$FAKE_PREV_IMAGE" || exit 1 ;;
+  compose)
+    if [[ " $* " == *" up "* && "${FAKE_FAIL_IMAGE:-}" == "${APP_IMAGE:-}" ]]; then exit 1; fi ;;
+  image)
+    if [ "$2" = "ls" ]; then printf '%s\n' ${FAKE_IMAGES:-}; fi ;;
+esac
+exit 0
+"""
+
+
+@pytest.fixture
+def sandbox(tmp_path: Path) -> dict[str, str]:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    shim = bin_dir / "docker"
+    shim.write_text(FAKE_DOCKER)
+    shim.chmod(shim.stat().st_mode | stat.S_IEXEC)
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "portfolio.sqlite").write_text("x")
+    return {
+        **os.environ,
+        "PATH": f"{bin_dir}:{os.environ['PATH']}",
+        "FAKE_LOG": str(tmp_path / "calls.log"),
+        "DATA_DIR": str(data),
+        "BACKUP_DIR": str(tmp_path / "backups"),
+        "APP_VERSION": "newver",
+    }
+
+
+def run_deploy(env: dict[str, str]) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+    result = subprocess.run(  # noqa: S603
+        [str(DEPLOY)], env=env, capture_output=True, text=True, check=False
+    )
+    log = Path(env["FAKE_LOG"])
+    return result, log.read_text().splitlines() if log.exists() else []
+
+
+def test_success_removes_old_images_and_keeps_the_new_one(sandbox: dict[str, str]) -> None:
+    sandbox["FAKE_PREV_IMAGE"] = "myportfolio:oldver"
+    sandbox["FAKE_IMAGES"] = "myportfolio:newver myportfolio:oldver myportfolio:older"
+
+    result, calls = run_deploy(sandbox)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "rmi myportfolio:oldver|" in "\n".join(calls)
+    assert "rmi myportfolio:older|" in "\n".join(calls)
+    assert not any(c.startswith("rmi myportfolio:newver") for c in calls)
+    assert any(c.startswith("image prune -f --filter label=") for c in calls)
+
+
+def test_failed_healthcheck_rolls_back_and_removes_the_failed_image(
+    sandbox: dict[str, str],
+) -> None:
+    sandbox["FAKE_PREV_IMAGE"] = "myportfolio:oldver"
+    sandbox["FAKE_FAIL_IMAGE"] = "myportfolio:newver"
+    sandbox["FAKE_IMAGES"] = "myportfolio:newver myportfolio:oldver"
+
+    result, calls = run_deploy(sandbox)
+
+    assert result.returncode == 1
+    ups = [c for c in calls if " up " in f" {c} "]
+    assert ups[0].endswith("APP_IMAGE=myportfolio:newver")
+    assert ups[1].endswith("APP_IMAGE=myportfolio:oldver")  # rollback
+    assert any(c.startswith("rmi myportfolio:newver") for c in calls)
+    assert not any(c.startswith("rmi myportfolio:oldver") for c in calls)
+
+
+def test_first_deploy_failure_has_nothing_to_roll_back_to(sandbox: dict[str, str]) -> None:
+    sandbox["FAKE_FAIL_IMAGE"] = "myportfolio:newver"
+
+    result, calls = run_deploy(sandbox)
+
+    assert result.returncode == 1
+    assert "no previous image" in result.stdout
+    assert len([c for c in calls if " up " in f" {c} "]) == 1
+
+
+def test_data_is_backed_up_and_old_backups_are_pruned(
+    sandbox: dict[str, str], tmp_path: Path
+) -> None:
+    backups = tmp_path / "backups"
+    backups.mkdir()
+    for index in range(7):
+        (backups / f"data-2020010{index}-000000.tar.gz").write_text("old")
+        os.utime(backups / f"data-2020010{index}-000000.tar.gz", (index + 1, index + 1))
+    sandbox["BACKUPS_TO_KEEP"] = "3"
+
+    result, _ = run_deploy(sandbox)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    remaining = sorted(p.name for p in backups.glob("data-*.tar.gz"))
+    assert len(remaining) == 3
+    assert any(not name.startswith("data-2020") for name in remaining)  # fresh backup kept
