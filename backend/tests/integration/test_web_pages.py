@@ -86,3 +86,7 @@ def test_static_requests_are_not_logged_at_info(
 ) -> None:
     client.get("/static/css/base.css?v=test")
     assert "/static/css/base.css" not in capsys.readouterr().out
+
+
+def test_theme_can_be_previewed_with_a_query_parameter(client: TestClient) -> None:
+    assert 'get("theme")' in client.get("/").text

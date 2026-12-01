@@ -25,7 +25,7 @@ Tick boxes in the PR that completes the item.
 
 ## Phase 1 — Design system and prototype (gate)
 - [x] Final tokens (light + dark, contrast-tested), self-hosted font, icon sprite, app shell
-- [ ] Component gallery `/design` (cards, pills, segmented control, rows, skeletons…)
+- [x] Component gallery `/design` (cards, pills, segmented control, rows, skeletons, toasts…)
 - [ ] Donut with weight chips, area chart, bar chart (inline SVG, ADR-0007) + animations
 - [ ] Dashboard prototype on static data
 - [ ] **Gate:** owner approves look and smoothness; confirm HTMX/Alpine vs React/Vite (ADR)

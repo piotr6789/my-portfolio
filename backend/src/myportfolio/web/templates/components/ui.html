@@ -1,0 +1,64 @@
+{# UI component macros. Usage: {% from "components/ui.html" import pill, stat %} #}
+
+{% macro pill(value, text=none, size=none) -%}
+<span class="pill pill--{{ value|signclass }}{% if size %} pill--{{ size }}{% endif %}">{{ text if text else value|pct(signed=True) }}</span>
+{%- endmacro %}
+
+{% macro label_pill(text) -%}
+<span class="pill pill--primary">{{ text }}</span>
+{%- endmacro %}
+
+{% macro ticker_badge(ticker) -%}
+<span class="badge" data-tone="{{ ticker|tone }}" aria-hidden="true">{{ ticker[:4] }}</span>
+{%- endmacro %}
+
+{% macro stat(label, value, delta=none, size=none) -%}
+<div class="stat">
+  <span class="stat-label">{{ label }}</span>
+  <span class="stat-value{% if size %} stat-value--{{ size }}{% endif %} num">{{ value }}</span>
+  {% if delta is not none %}<div class="stat-delta">{{ pill(delta) }}{{ caller() if caller else "" }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro position_row(ticker, name, value_text, weight, change) -%}
+<div class="row">
+  {{ ticker_badge(ticker) }}
+  <div>
+    <div class="row-ticker">{{ ticker }}</div>
+    <div class="row-sub">{{ name }}</div>
+  </div>
+  <div class="row-figures">
+    <strong class="num">{{ value_text }}</strong>
+    <span class="num">{{ weight|pct }}</span>
+  </div>
+  {{ pill(change) }}
+</div>
+{%- endmacro %}
+
+{% macro segmented(label, options, selected, hx_url=none, hx_target=none, hx_indicator=none) -%}
+<div class="segmented" role="group" aria-label="{{ label }}">
+  {% for key, text in options %}
+  <button type="button" aria-pressed="{{ 'true' if key == selected else 'false' }}"
+    {% if hx_url %}hx-get="{{ hx_url }}?period={{ key }}" hx-target="{{ hx_target }}" hx-swap="innerHTML" hx-indicator="{{ hx_indicator }}"{% endif %}>{{ text }}</button>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro progress(percent, tone=1) -%}
+<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ percent|round|int }}">
+  <span style="--value: {{ percent }}%; --tone: var(--s{{ tone }})"></span>
+</div>
+{%- endmacro %}
+
+{% macro skeleton_rows(count=4) -%}
+<div class="rows" aria-hidden="true">
+  {% for _ in range(count) %}
+  <div class="row">
+    <span class="skeleton skeleton--circle" style="width:2.5rem;height:2.5rem"></span>
+    <div style="display:grid;gap:.5rem"><span class="skeleton skeleton--line" style="width:5rem"></span><span class="skeleton skeleton--line" style="width:9rem"></span></div>
+    <span class="skeleton skeleton--line" style="width:4.5rem"></span>
+    <span class="skeleton skeleton--line" style="width:3.5rem"></span>
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
