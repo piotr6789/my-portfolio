@@ -19,7 +19,7 @@ Project knowledge base. `CLAUDE.md` (repo root) is the entry point; this is the 
 | [11-monitoring.md](11-monitoring.md) | Free self-hosted monitoring and smoothness budgets |
 | [12-repository-structure.md](12-repository-structure.md) | Target production repo layout |
 | [design/README.md](design/README.md) | Visual direction, tokens, motion, icon policy |
-| [adr/](adr/) | Architecture decision records |
+| [adr/](adr/) | Architecture decision records (0001-0007) |
 
 Conventions: docs are English; Polish terms appear in the glossary. Mark uncertain
 facts `unverified` and upgrade them to `verified` once confirmed against a real

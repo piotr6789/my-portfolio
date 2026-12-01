@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     log_level: str = Field(default="INFO")
     log_json: bool = Field(default=True, description="JSON logs (False: console renderer)")
     data_dir: Path = Field(default=Path("data"), description="DB and raw imports live here")
+    static_dir: Path = Field(
+        default=Path(__file__).resolve().parents[3] / "frontend" / "static",
+        description="Directory with the frontend assets (CSS, JS, fonts)",
+    )
     demo_mode: bool = Field(default=False, description="Use the seeded demo dataset")
     version: str = Field(default="0.1.0", description="Build version, e.g. a git SHA")
 

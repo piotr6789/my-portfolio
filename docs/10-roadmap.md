@@ -24,9 +24,9 @@ Tick boxes in the PR that completes the item.
   - [x] Pre-deploy backup of `data/` (DB migration step added with the database); deploy status visible in Actions
 
 ## Phase 1 — Design system and prototype (gate)
-- [ ] Final tokens from `design/README.md` (light + dark), self-hosted font, icon set
+- [x] Final tokens (light + dark, contrast-tested), self-hosted font, icon sprite, app shell
 - [ ] Component gallery `/design` (cards, pills, segmented control, rows, skeletons…)
-- [ ] Donut with weight chips, area chart, bar chart (ECharts) + animations
+- [ ] Donut with weight chips, area chart, bar chart (inline SVG, ADR-0007) + animations
 - [ ] Dashboard prototype on static data
 - [ ] **Gate:** owner approves look and smoothness; confirm HTMX/Alpine vs React/Vite (ADR)
 

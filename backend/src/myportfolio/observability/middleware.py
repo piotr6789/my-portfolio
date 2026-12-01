@@ -18,6 +18,7 @@ from myportfolio.observability.metrics import Metrics
 REQUEST_ID_HEADER = "x-request-id"
 _SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _QUIET_PATHS = frozenset({"/health", "/ready", "/metrics"})
+_QUIET_PREFIXES = ("/static/",)
 
 logger = structlog.get_logger("myportfolio.http")
 
@@ -70,7 +71,9 @@ class ObservabilityMiddleware:
             method = scope["method"]
             self.metrics.requests.labels(method, route, str(status)).inc()
             self.metrics.duration.labels(method, route).observe(elapsed)
-            log = logger.debug if scope["path"] in _QUIET_PATHS and status < 400 else logger.info
+            path = scope["path"]
+            quiet = path in _QUIET_PATHS or path.startswith(_QUIET_PREFIXES)
+            log = logger.debug if quiet and status < 400 else logger.info
             log(
                 "http_request",
                 method=method,

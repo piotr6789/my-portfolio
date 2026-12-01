@@ -19,7 +19,7 @@ are a **draft** to be finalized in roadmap Phase 1 (design system) and accepted 
 | Trait | Observation | Our rule |
 |---|---|---|
 | Surface | White cards on a very light background, large corner radius (~20–28px), soft shadow or none | Cards `radius-xl`, shadow `sm` or border `1px` hairline |
-| Hero chart | Thick **donut** (ring ~25% of radius), small gaps between segments, rounded segment ends, big result in the center | ECharts pie with `padAngle`, `borderRadius`; center shows value + period selector |
+| Hero chart | Thick **donut** (ring ~25% of radius), small gaps between segments, rounded segment ends, big result in the center | ECharts SVG ring (stroke-dash segments, round caps) with gaps; center shows value + period selector |
 | Weight labels | Floating rounded **chips** around the ring: ticker/logo circle + `%` | Chips positioned outside ring; ticker abbreviations instead of logos (no logo assets needed) |
 | Result display | Big percentage in a **pill**: green text on pale mint (gain), red on pale pink (loss) | Gain/loss pill component, always with sign (`+`/`−`), never color alone |
 | Period control | Segmented tabs `1D 1W 1M 3M 1Y`, active one filled with accent | One reusable segmented control |
@@ -52,9 +52,9 @@ Chart series order (sleeves and allocations): violet → teal → orange → lig
 light violet → grey (`Other`). Colors must stay distinguishable for color-blind users
 (labels carry the meaning too).
 
-Typography: one rounded geometric sans, self-hosted (no CDN at runtime). Candidates:
-**Plus Jakarta Sans**, **Manrope** or **Nunito Sans** (all open licence) — pick in
-Phase 1 by trying them on the dashboard prototype. Numbers use `tabular-nums`.
+Typography: **Plus Jakarta Sans** (variable, OFL licence), self-hosted, latin + latin-ext subsets
+(~50 KB). Chosen for its friendly geometric shapes; revisit at the Phase 1 gate if the owner
+prefers another. Numbers use `tabular-nums`.
 Scale: 12 / 14 / 16 / 20 / 28 / 40; weights 500 / 600 / 700 / 800 for key figures.
 
 Spacing: 4px base grid. Radius: 10 / 16 / 24 / 999 (pills).
@@ -74,9 +74,9 @@ Spacing: 4px base grid. Radius: 10 / 16 / 24 / 999 (pills).
 
 ## Icons policy
 
-One icon family (Lucide, inline SVG sprite). Allowed set (max ~10): dashboard, wallet
-(accounts), pie (sleeves), list (positions), upload (import), settings, chevron, sort,
-info, check. Everything else is text or chips. Adding an icon needs a reason.
+One own simple line-icon family as an inline SVG sprite (`partials/icons.html`). Allowed set
+(about a dozen): dashboard (grid), pie (sleeves), wallet (accounts), sliders (settings), sun/moon
+(theme), plus chevron, check, info, list, upload when needed. Everything else is text or chips. Adding an icon needs a reason.
 
 ## Components to build first (Phase 1 gallery at `/design`)
 

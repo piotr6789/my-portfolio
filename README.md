@@ -90,7 +90,7 @@ More detail: [`docs/01-architecture.md`](docs/01-architecture.md) and
 | Area | Choice |
 |---|---|
 | Language / runtime | Python 3.13, managed with [uv](https://docs.astral.sh/uv/) |
-| Web | FastAPI, Jinja2 + HTMX, Tailwind CSS, Apache ECharts |
+| Web | FastAPI, Jinja2 + HTMX, plain-CSS design system with tokens, server-rendered SVG charts |
 | Data | SQLAlchemy 2, Alembic, SQLite |
 | Quality | pytest, Hypothesis (property tests), pytest-cov, ruff, mypy `--strict`, pre-commit |
 | Observability | structlog (JSON logs), Prometheus metrics, Grafana (optional profile) |
