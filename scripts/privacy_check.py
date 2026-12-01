@@ -4,6 +4,7 @@
 Checks:
   * forbidden paths (local data, backups, databases, env files, keys, the local denylist itself)
   * spreadsheet/CSV files outside ``backend/tests/fixtures`` (likely broker exports)
+  * secret values in env templates (.env.example): keys/tokens/passwords belong in .env
   * content patterns: IBAN-like numbers, private keys, personal e-mail addresses,
     account-number-like values next to the word "account"/"konto"
   * a LOCAL, untracked denylist (``.privacy-denylist.local``, one term per line) for things
@@ -43,6 +44,11 @@ CONTENT_RULES: list[tuple[str, re.Pattern[str]]] = [
         re.compile(r"(?i)\b(account|konto|konta)\b[^\n]{0,20}?\b\d{6,}\b"),
     ),
 ]
+ENV_TEMPLATE_NAMES = (".env.example", ".env.sample", ".env.template")
+SECRET_ASSIGNMENT = re.compile(
+    r"^\s*#?\s*([A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)[A-Z0-9_]*)\s*=\s*(\S.*?)\s*$"
+)
+PLACEHOLDER_HINTS = ("change", "your", "example", "placeholder", "xxx", "todo", "<", "...")
 EMAIL = re.compile(r"\b[\w.+-]+@([\w-]+(?:\.[\w-]+)+)\b")
 IGNORE_MARKER = "privacy-ignore"
 
@@ -81,11 +87,24 @@ def check_path(path: str, denylist: list[str]) -> list[Violation]:
     return found
 
 
+def _is_placeholder(value: str) -> bool:
+    lowered = value.strip("'\"").lower()
+    return not lowered or any(hint in lowered for hint in PLACEHOLDER_HINTS) or set(lowered) <= {"*"}
+
+
 def check_content(path: str, text: str, denylist: list[str]) -> list[Violation]:
     found: list[Violation] = []
+    is_env_template = path.rsplit("/", 1)[-1] in ENV_TEMPLATE_NAMES
     for number, line in enumerate(text.splitlines(), start=1):
         if IGNORE_MARKER in line:
             continue
+        if is_env_template:
+            match = SECRET_ASSIGNMENT.match(line)
+            if match and not _is_placeholder(match.group(2)):
+                found.append(
+                    Violation(path, number, f"real value for {match.group(1)} in an env template "
+                              "(secrets belong in the git-ignored .env)")
+                )
         for rule, pattern in CONTENT_RULES:
             if pattern.search(line):
                 found.append(Violation(path, number, rule))

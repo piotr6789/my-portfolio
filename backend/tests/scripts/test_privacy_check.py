@@ -50,6 +50,35 @@ def test_local_denylist_file_can_never_be_committed(tmp_path: Path) -> None:
     assert rules(found) == ["forbidden path (local data, secrets or database)"]
 
 
+def test_real_secret_values_in_env_templates_are_rejected_even_when_commented(
+    tmp_path: Path,
+) -> None:
+    secret = "a1b2c3" + "d4e5f6a7b8c9"
+    for line in (f"API_KEY={secret}", f"# EODHD_API_KEY={secret}", f'TOKEN="{secret}"'):
+        found = pc.scan(tmp_path, [write(tmp_path, ".env.example", line)])
+        assert len(found) == 1, line
+        assert "env template" in found[0].rule
+        assert secret not in found[0].rule  # the value itself is never printed
+
+
+def test_placeholders_and_empty_values_are_fine_in_env_templates(tmp_path: Path) -> None:
+    content = "\n".join(
+        [
+            "# TWELVE_DATA_API_KEY=",
+            "GRAFANA_ADMIN_PASSWORD=change-me",
+            "EODHD_API_KEY=your-key-here",
+            "TOKEN=<paste token>",
+            "LOG_LEVEL=INFO",
+            "MYPORTFOLIO_BIND=127.0.0.1",
+        ]
+    )
+    assert pc.scan(tmp_path, [write(tmp_path, ".env.example", content)]) == []
+
+
+def test_secret_rule_only_applies_to_env_templates(tmp_path: Path) -> None:
+    assert pc.scan(tmp_path, [write(tmp_path, "settings.py", "API_KEY = value" + "123456")]) == []
+
+
 def test_env_example_is_allowed(tmp_path: Path) -> None:
     assert pc.scan(tmp_path, [write(tmp_path, ".env.example", "A=1")]) == []
 
