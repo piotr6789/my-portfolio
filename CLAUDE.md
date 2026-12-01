@@ -65,20 +65,24 @@ data/                      local DB + real exports (gitignored, never commit)
 
 Dependency rule: `domain` imports nothing from other layers. `api`/`web` call
 `services`; `services` call `domain`, `db`, `providers`. `demo/` only under `DEMO_MODE`.
-Until Phase 0 of the roadmap creates this tree, the repo contains docs only.
 
 ## 5. Commands
 
+Run from the repo root (see `Makefile`; `make help` lists everything):
+
 ```
-uv sync                         # install deps
-uv run pytest                   # all tests
-uv run pytest -m "not slow"     # quick loop
-uv run ruff check . && uv run ruff format --check .
-uv run mypy src
-make check                      # lint + types + tests (run before every commit)
-docker compose up --build       # run app on http://localhost:8000
+make install        # uv sync (backend)
+make run            # API with reload on http://localhost:8000
+make test           # pytest with coverage gate (85%)
+make lint           # ruff check + format check
+make typecheck      # mypy --strict
+make check          # lint + types + tests + domain/importers >= 95%   <- before every commit
+make docker-up      # run in Docker; make monitoring-up adds Prometheus + Grafana
+make deploy         # health-gated deploy with rollback (same script CI uses)
 ```
 
+Tests live in `backend/tests`; run a single test with
+`cd backend && uv run pytest tests/unit/test_money.py -k rounding --no-cov`.
 Keep this section accurate. If a command changes, fix it here in the same commit.
 
 ## 6. Money & calculation rules (the most important section)
