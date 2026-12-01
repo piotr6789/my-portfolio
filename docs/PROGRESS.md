@@ -4,6 +4,11 @@
 
 ## Current state (2026-12-01)
 
+> **Phase 1 is built and waiting for the owner's review** (the gate): run `make run` and open `/` and
+> `/design`, in light and dark, on desktop and a phone-width window. Feedback on look, smoothness and
+> density decides what changes before Phase 2.
+
+
 - Repo created (private, `piotr6789/my-portfolio`). PR #1 (foundation docs) and #2 (roadmap, design,
   monitoring) are open; PR #3 (Phase 0) is stacked on them.
 - **Phase 0 complete in code**: repo structure, uv/ruff/mypy/pytest, `Money`/`Currency`/price units,

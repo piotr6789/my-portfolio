@@ -10,7 +10,13 @@ from myportfolio.main import create_app
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(data_dir=tmp_path / "data", log_json=True, log_level="INFO", version="test")
+    return Settings(
+        data_dir=tmp_path / "data",
+        log_json=True,
+        log_level="INFO",
+        version="test",
+        demo_latency_ms=0,
+    )
 
 
 @pytest.fixture

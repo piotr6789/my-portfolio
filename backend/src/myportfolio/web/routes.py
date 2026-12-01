@@ -1,6 +1,9 @@
 """HTML pages. Thin: they pick a template and pass presentation data."""
 
-from fastapi import APIRouter, Request
+import asyncio
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse
 
 from myportfolio.web.charts import area_chart, area_series, bar_chart, donut
@@ -15,6 +18,8 @@ from myportfolio.web.design_gallery import (
     color_token_names,
     sample_value_series,
 )
+from myportfolio.web.prototype_data import DEFAULT_PERIOD, build_dashboard
+from myportfolio.web.prototype_data import PERIODS as PERIODS_OPTIONS
 
 router = APIRouter(include_in_schema=False)
 
@@ -30,9 +35,31 @@ def _placeholder(request: Request, key: str, title: str) -> HTMLResponse:
     return _render(request, "pages/placeholder.html", active=key, page_title=title)
 
 
+PeriodQuery = Annotated[str, Query(pattern="^(1D|1W|1M|3M|1Y)$")]
+
+
 @router.get("/", response_class=HTMLResponse)
-async def dashboard(request: Request) -> HTMLResponse:
-    return _placeholder(request, "dashboard", "Pulpit")
+async def dashboard(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> HTMLResponse:
+    return _render(
+        request,
+        "pages/dashboard.html",
+        active="dashboard",
+        page_title="Pulpit",
+        view=build_dashboard(period),
+        periods=PERIODS_OPTIONS,
+    )
+
+
+@router.get("/partials/dashboard", response_class=HTMLResponse)
+async def dashboard_partial(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> HTMLResponse:
+    """Dashboard body for htmx period switches (simulated latency in the prototype)."""
+    await asyncio.sleep(request.app.state.settings.demo_latency_ms / 1000)
+    return _render(
+        request,
+        "partials/dashboard_content.html",
+        view=build_dashboard(period),
+        periods=PERIODS_OPTIONS,
+    )
 
 
 @router.get("/sleeves", response_class=HTMLResponse)

@@ -18,6 +18,9 @@
         var forced = new URLSearchParams(location.search).get("theme"); /* ?theme=light|dark: preview only */
         if (forced === "light" || forced === "dark") theme = forced;
       } catch (e) {}
+      try {
+        if (new URLSearchParams(location.search).get("motion") === "off") document.documentElement.dataset.motion = "off";
+      } catch (e) {}
       document.documentElement.dataset.theme = theme;
     })();
   </script>

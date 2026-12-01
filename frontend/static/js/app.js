@@ -28,6 +28,27 @@
     setTimeout(function () { toast.remove(); }, 3200);
   });
 
+  /* Count-up for the headline value on first load. The server-rendered text is restored at the
+     end, so the final figure is always exactly what the server computed. */
+  document.addEventListener("DOMContentLoaded", function () {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (document.documentElement.dataset.motion === "off") return;
+    var format = new Intl.NumberFormat("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.querySelectorAll("[data-countup]").forEach(function (el) {
+      var to = parseFloat(el.dataset.countup);
+      var from = to * 0.92;
+      var final = el.textContent;
+      var suffix = "\u00a0" + (el.dataset.suffix || "");
+      var started = performance.now();
+      (function tick(now) {
+        var t = Math.min((now - started) / 800, 1);
+        var eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = t < 1 ? format.format(from + (to - from) * eased) + suffix : final;
+        if (t < 1) requestAnimationFrame(tick);
+      })(started);
+    });
+  });
+
   document.addEventListener("click", function (event) {
     var button = event.target.closest("[data-theme-toggle]");
     if (!button) return;

@@ -9,6 +9,7 @@ from myportfolio.web.formatting import (
     format_money,
     format_number,
     format_percent,
+    format_signed_money,
     sign_class,
 )
 
@@ -80,3 +81,13 @@ class TestSignClass:
     def test_values_that_round_to_zero_are_flat(self) -> None:
         assert sign_class(Decimal("0.004")) == "flat"
         assert sign_class(Decimal("-0.004")) == "flat"
+
+
+class TestSignedMoney:
+    def test_gain_has_a_plus_and_loss_a_minus(self) -> None:
+        assert format_signed_money(Money.of("1234", Currency.PLN)) == f"+1{NBSP}234,00{NBSP}zł"
+        assert format_signed_money(Money.of("-5", Currency.PLN)) == f"{MINUS}5,00{NBSP}zł"
+
+    def test_zero_and_values_rounding_to_zero_have_no_sign(self) -> None:
+        assert format_signed_money(Money.of("0", Currency.PLN)) == f"0,00{NBSP}zł"
+        assert format_signed_money(Money.of("0.004", Currency.PLN)) == f"+0,00{NBSP}zł"

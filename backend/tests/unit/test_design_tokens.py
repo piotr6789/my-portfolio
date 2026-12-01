@@ -90,3 +90,12 @@ def test_every_css_variable_used_without_a_fallback_is_defined() -> None:
         defined |= set(re.findall(r"(--[\w-]+)\s*:", css))
         used |= set(re.findall(r"var\((--[\w-]+)\s*\)", css))
     assert used - defined == set()
+
+
+def test_chart_animations_start_hidden_but_rest_in_the_finished_state() -> None:
+    """Progressive enhancement: with animations disabled every chart must still be fully visible."""
+    css = (TOKENS.parent / "charts.css").read_text()
+    for name in ("ring-sweep", "chip-in", "bar-grow", "area-reveal"):
+        assert re.search(rf"@keyframes {name} \{{\s*from\b", css), name
+        assert re.search(rf"animation: {name}[^;]*(backwards|both)", css), name
+    assert "forwards" not in css  # a "forwards" animation would hide content when it is disabled

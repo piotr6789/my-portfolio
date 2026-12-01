@@ -1,0 +1,76 @@
+{% from "components/ui.html" import pill, segmented, position_row, progress %}
+{% from "components/charts.html" import donut_chart, area_chart, bar_chart %}
+<div class="dashboard">
+  <div class="dashboard-top">
+    <section class="card" aria-label="Wartość portfela">
+      <div class="hero-head">
+        <div class="stat">
+          <span class="stat-label">Wartość portfela</span>
+          <span class="stat-value num" data-countup="{{ view.total.amount }}" data-suffix="zł">{{ view.total|money }}</span>
+          <div class="stat-delta">
+            {{ pill(view.return_pct) }}
+            <span class="num text-{{ view.change.amount|signclass }}">{{ view.change|smoney }}</span>
+            <span class="muted">{{ view.period_label }}</span>
+          </div>
+        </div>
+        {{ segmented("Okres", periods, view.period, hx_url="/partials/dashboard", hx_target="#dashboard-content", hx_indicator="#dashboard", hx_push="/") }}
+      </div>
+      {{ area_chart(view.area, view.area_series, "hero", "Wartość portfela, " ~ view.period_label) }}
+      <p class="muted hero-foot">Stan na {{ view.as_of }}</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-structure">
+      <h2 id="h-structure">Struktura portfela</h2>
+      {% call donut_chart(view.donut, view.donut_labels, view.donut_aria) %}
+        {{ pill(view.return_pct, size="lg") }}
+        <span class="muted">{{ view.period_label }}</span>
+      {% endcall %}
+    </section>
+  </div>
+
+  <div class="sleeves">
+    {% for s in view.sleeves %}
+    <a class="card sleeve" href="/sleeves" aria-label="{{ s.name }}: {{ s.value|money }}">
+      <div class="sleeve-head">
+        <span class="legend-dot" style="--tone: var(--s{{ s.tone }})"></span>
+        <h3>{{ s.name }}</h3><span class="muted">{{ s.caption }}</span>
+        {{ pill(s.return_pct) }}
+      </div>
+      <div class="stat-value stat-value--md num">{{ s.value|money }}</div>
+      <div class="sleeve-foot"><span class="muted">{{ s.weight|pct }} portfela</span><span class="num text-{{ s.change.amount|signclass }}">{{ s.change|smoney }}</span></div>
+      {{ progress(s.weight, s.tone) }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="dashboard-bottom">
+    <section class="card" aria-labelledby="h-holdings">
+      <h2 id="h-holdings">Największe pozycje</h2>
+      <div class="rows">
+        {% for p in view.positions[:6] %}
+        {{ position_row(p.ticker, p.name, p.value|money, p.weight, p.return_pct) }}
+        {% endfor %}
+      </div>
+    </section>
+
+    <div class="stack-col">
+      <section class="card" aria-labelledby="h-dividends">
+        <h2 id="h-dividends">Dywidendy w 2026</h2>
+        <div class="stat-value stat-value--md num dividends-total">{{ view.dividend_total|money }}</div>
+        {{ bar_chart(view.bars, view.months, 480, 160, "Dywidendy w kolejnych miesiącach roku", current=view.current_month) }}
+      </section>
+
+      <section class="card" aria-labelledby="h-accounts">
+        <h2 id="h-accounts">Konta</h2>
+        <div class="accounts">
+          {% for a in view.accounts %}
+          <div class="account">
+            <div class="account-row"><span>{{ a.name }}</span><span class="num">{{ a.value|money }}</span></div>
+            {{ progress(a.weight, a.tone) }}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

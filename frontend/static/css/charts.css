@@ -13,12 +13,12 @@
   fill: none;
   stroke: var(--tone);
   stroke-linecap: butt;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: ring-sweep var(--dur-slow) var(--ease-out) forwards;
+  stroke-dasharray: 100; /* pathLength is 100: the ring is fully drawn by default */
+  animation: ring-sweep var(--dur-slow) var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 90ms);
 }
-@keyframes ring-sweep { to { stroke-dashoffset: 0; } }
+/* Progressive enhancement: the resting state is the finished chart; animation only starts hidden. */
+@keyframes ring-sweep { from { stroke-dashoffset: 100; } }
 
 .donut-chip {
   position: absolute;
@@ -35,13 +35,12 @@
   font-weight: 700;
   color: var(--text-muted);
   white-space: nowrap;
-  opacity: 0;
-  animation: chip-in var(--dur-med) var(--ease-out) forwards;
+  animation: chip-in var(--dur-med) var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 90ms + 300ms);
 }
 .donut-chip .badge { width: 1.5rem; height: 1.5rem; font-size: 0.5rem; }
 .donut-chip b { color: var(--text); }
-@keyframes chip-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.85); } to { opacity: 1; } }
+@keyframes chip-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.85); } }
 
 .donut-center { position: absolute; inset: 0; display: grid; place-content: center; gap: var(--space-2);
   justify-items: center; text-align: center; }

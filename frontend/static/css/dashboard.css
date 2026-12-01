@@ -1,0 +1,29 @@
+/* Dashboard layout. Loaded only on the dashboard page. */
+.dashboard { display: grid; gap: var(--space-5); }
+.dashboard-top, .dashboard-bottom, .sleeves { display: grid; gap: var(--space-5); }
+.stack-col { display: grid; gap: var(--space-5); align-content: start; }
+
+.hero-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+  gap: var(--space-4); margin-bottom: var(--space-4); }
+.hero-foot { margin-top: var(--space-3); font-size: var(--text-sm); }
+
+.text-gain { color: var(--gain); font-weight: 700; }
+.text-loss { color: var(--loss); font-weight: 700; }
+.text-flat { color: var(--text-muted); font-weight: 700; }
+
+.sleeve { display: grid; gap: var(--space-3); color: var(--text);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.sleeve:hover { text-decoration: none; transform: translateY(-2px); }
+.sleeve-head { display: flex; align-items: center; gap: var(--space-2); }
+.sleeve-head .pill { margin-left: auto; }
+.sleeve-foot { display: flex; justify-content: space-between; font-size: var(--text-sm); }
+
+.dividends-total { margin-bottom: var(--space-3); }
+.accounts { display: grid; gap: var(--space-4); margin-top: var(--space-3); }
+.account { display: grid; gap: var(--space-2); }
+.account-row { display: flex; justify-content: space-between; gap: var(--space-3); font-weight: 600; }
+
+@media (min-width: 60rem) {
+  .dashboard-top, .dashboard-bottom { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .sleeves { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

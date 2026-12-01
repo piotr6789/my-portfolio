@@ -157,7 +157,7 @@ class AreaGeometry:
 def monotone_segments(
     xs: Sequence[float], ys: Sequence[float]
 ) -> list[tuple[float, float, float, float]]:
-    """Cubic Bezier control points (c1x, c1y, c2x, c2y) per segment (monotone, Fritsch-Carlson).
+    """Cubic Bezier control points (c1x, c1y, c2x, c2y) per segment (monotone cubic).
 
     The curve never overshoots the data: control y values stay between the neighbouring points.
     """
@@ -172,11 +172,10 @@ def monotone_segments(
         if d[i] == 0:
             m[i] = m[i + 1] = 0.0
             continue
-        a, b = m[i] / d[i], m[i + 1] / d[i]
-        s = a * a + b * b
-        if s > 9:
-            t = 3 / math.sqrt(s)
-            m[i], m[i + 1] = t * a * d[i], t * b * d[i]
+        # Sufficient monotonicity condition |m| <= 3|d|: no division, so no overflow on tiny slopes.
+        limit = 3 * abs(d[i])
+        m[i] = math.copysign(min(abs(m[i]), limit), d[i])
+        m[i + 1] = math.copysign(min(abs(m[i + 1]), limit), d[i])
     return [
         (
             xs[i] + h[i] / 3,
