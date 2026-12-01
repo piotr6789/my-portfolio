@@ -1,0 +1,25 @@
+name: Deploy
+
+# Continuous deployment to the owner's machine (ADR-0006). Runs only after a merge to main,
+# on a self-hosted runner. It must never be triggered by pull requests.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build, replace container, clean up
+    if: github.repository == 'piotr6789/my-portfolio'
+    runs-on: [self-hosted, macOS, myportfolio]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Health-gated deploy with rollback
+        run: ./scripts/deploy.sh
