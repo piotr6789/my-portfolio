@@ -81,6 +81,30 @@
   border-bottom: 1px solid var(--border);
 }
 .row:last-child { border-bottom: 0; }
+
+/* Fixed-height list with its own scroll: the card never grows with the number of rows.
+   Scroll shadows (pure CSS) appear only on the side where more rows are hidden. */
+.rows--scroll {
+  max-height: 27rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  margin-top: var(--space-2);
+  background:
+    linear-gradient(var(--surface) 30%, transparent) top / 100% 2rem no-repeat local,
+    linear-gradient(transparent, var(--surface) 70%) bottom / 100% 2rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--shadow-color), transparent) top / 100% 0.75rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--shadow-color), transparent) bottom / 100% 0.75rem no-repeat scroll;
+}
+.rows--scroll:focus-visible { outline-offset: 4px; }
+
+/* A card whose list fills the card's height (set by its grid row) instead of enlarging the card:
+   the list is absolutely positioned, so it adds nothing to the card's intrinsic height. */
+.card--fill { display: flex; flex-direction: column; }
+.rows-fill { position: relative; flex: 1 1 auto; height: 27rem; margin-top: var(--space-2); }
+.rows-fill > .rows--scroll { position: absolute; inset: 0; max-height: none; margin-top: 0; }
+@media (min-width: 60rem) { .rows-fill { height: auto; min-height: 14rem; } }
 .row-ticker { font-weight: 800; }
 .row-sub { color: var(--text-muted); font-size: var(--text-sm); overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
