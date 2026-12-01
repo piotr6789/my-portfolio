@@ -27,9 +27,8 @@ abstraction (`openpyxl` for XLSX, `csv` for CSV).
 - [ ] Column names and order per file type, header position, date formats, decimal
       separator, encoding, locale (PL vs EN export).
 - [ ] Operation type catalogue (buy/sell, deposit, withdrawal, dividend, WHT, fee,
-      FX conversion, interest, CFD swap, corporate actions, IKE specifics).
+      FX conversion, interest, corporate actions, IKE specifics).
 - [ ] Which fields give commission, FX rate used by XTB, and trade ID (idempotency key).
-- [ ] How CFD positions appear (for the Contracts sleeve).
 - [ ] How GBX instruments (Rolls-Royce) and EUR instruments (BESI) are represented.
 - [ ] Whether Open Positions export includes market price + timestamp.
 - [ ] Account-level currency semantics for EUR/USD accounts (do USD stocks bought in the

@@ -17,16 +17,22 @@ Python for this project. Talk to them in Polish unless they write in English.
 ## 2. Hard requirements (non-negotiable)
 
 1. **Consolidated view** across all accounts, plus per-account view.
-2. **Three sleeves**: Core (ETFs), Satellite (single stocks), Contracts (CFDs/futures-like).
+2. **Three sleeves**: Core (ETFs), Satellite (single stocks), Contracts (**futures**; the owner
+   trades GPW stock/index futures such as FTPEZ26, FPKN26, FOPLZ26 — not CFDs).
    Every position belongs to exactly one sleeve. See `docs/02-domain-model.md`.
 3. **Accounts today (all XTB)**: IKE (PLN), regular PLN account, EUR account, USD account.
    IBKR is planned later; design importers behind an interface from day one.
 4. **Correct money math**: multi-currency, FX, commissions, IKE vs taxable, dividends/WHT.
    See `docs/03-calculations.md`.
 5. **Python** for all application code. **Web first**, mobile later (see `docs/07-ui-and-mobile.md`).
-6. **Clean, tidy UI.** Polish UI by default.
-7. **Runs in Docker** locally (`docker compose up`).
-8. **Everything is tested.** No feature merges without tests.
+6. **Beautiful, clean and smooth UI** (top priority: clarity and fluidity, no lag, skeleton
+   loaders). Visual direction: `docs/design/README.md`. Very few icons. Polish UI by default.
+7. **UI-first on demo data; real broker data is connected last** (ADR-0005, `docs/10-roadmap.md`).
+   Do not ask the owner for broker exports until roadmap Phase 7.
+8. **Monitoring**: free, self-hosted, no data leaves the machine (`docs/11-monitoring.md`).
+9. **Runs in Docker** locally (`docker compose up`).
+10. **Everything is tested.** No feature merges without tests.
+11. **Production-grade repo structure** (`docs/12-repository-structure.md`).
 
 ## 3. Tech stack (decided — see `docs/adr/`)
 
@@ -44,25 +50,22 @@ If a decision must change, add a new ADR in `docs/adr/` instead of silently dive
 
 ## 4. Repository layout
 
+Production-style monorepo; full target tree in `docs/12-repository-structure.md`.
+
 ```
-src/myportfolio/
-  domain/        pure business logic, NO I/O, NO framework imports
-  importers/     broker export parsers (xtb/, ibkr/) -> domain events
-  services/      use-cases orchestrating domain + db + providers
-  providers/     external data: NBP FX, price sources (behind interfaces)
-  db/            SQLAlchemy models, repositories, alembic migrations
-  api/           FastAPI routers (JSON)
-  web/           Jinja templates, static assets, HTML routes
-tests/
-  unit/          fast, pure
-  integration/   db + api (SQLite in tmp)
-  fixtures/      ANONYMIZED sample exports only
-docs/            all project knowledge (see docs/README.md)
-data/            local DB + real exports  (gitignored, never commit)
+backend/src/myportfolio/   domain/ importers/ providers/ services/ db/ api/ web/
+                           observability/ demo/   (domain = pure logic, no I/O)
+backend/tests/             unit/ integration/ golden/ perf/ fixtures/ (ANONYMIZED only)
+frontend/                  design tokens, Tailwind/JS sources, static assets
+deploy/                    Dockerfile, docker-compose.yml, monitoring/ (Prometheus, Grafana, Loki)
+scripts/                   demo snapshot fetch, seeding, backup
+docs/                      project knowledge base (docs/README.md)
+data/                      local DB + real exports (gitignored, never commit)
 ```
 
 Dependency rule: `domain` imports nothing from other layers. `api`/`web` call
-`services`; `services` call `domain`, `db`, `providers`.
+`services`; `services` call `domain`, `db`, `providers`. `demo/` only under `DEMO_MODE`.
+Until Phase 0 of the roadmap creates this tree, the repo contains docs only.
 
 ## 5. Commands
 
@@ -132,6 +135,8 @@ Remote: private repo `piotr6789/my-portfolio` (GitHub). Details: `docs/09-git-wo
 - Open a PR per branch with `gh pr create` (English title + description:
   summary, what changed, how it was tested). Run `make check` first.
 - Do not merge PRs or force-push unless the owner asks.
+- Merging to `main` auto-deploys the app to the owner's local Docker (ADR-0006, once built):
+  never break `main`, and keep `/ready` and the container healthcheck accurate.
 - The repo-local git identity is already configured (`piotr6789`); do not use the
   global work identity.
 - The global git credential helper (Git Credential Manager) is tied to the owner's

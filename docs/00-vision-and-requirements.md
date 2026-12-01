@@ -15,6 +15,8 @@ the owner's real accounts (XTB IKE / PLN / EUR / USD, IBKR later).
 - Accounts: **IKE**, regular **PLN** account, **EUR** account, **USD** account.
 - Instruments held now: Nasdaq and NYSE stocks, plus BESI (Euronext Amsterdam, EUR)
   and Rolls-Royce (LSE, GBX pence). GPW (Warsaw, PLN) stocks expected later.
+- Contracts are **GPW futures** (e.g. FTPEZ26, FPKN26, FOPLZ26), not CFDs.
+- Development order: UI + engine on demo data first, real data connected last (ADR-0005).
 - Positions are added/removed by **importing XTB exports**, not by an API
   (XTB has no usable public API; an unofficial MCP server exists but is not trusted).
 - Live quotes are **end-of-day / delayed**, which is sufficient (long-term portfolio).
