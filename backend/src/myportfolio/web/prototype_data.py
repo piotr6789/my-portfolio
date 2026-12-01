@@ -24,7 +24,7 @@ from myportfolio.web.charts import (
 )
 from myportfolio.web.formatting import format_date, format_money, format_percent
 
-AS_OF = date(2026, 11, 30)
+AS_OF = date(2026, 11, 27)  # the demo snapshot date
 PERIOD_KEYS = ("1D", "1W", "1M", "3M", "1Y")
 PERIODS = tuple((key, key) for key in PERIOD_KEYS)
 DEFAULT_PERIOD = "1M"
