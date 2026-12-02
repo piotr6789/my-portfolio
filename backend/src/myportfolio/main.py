@@ -10,7 +10,12 @@ from starlette.middleware.gzip import GZipMiddleware
 from myportfolio.api import demo as demo_api
 from myportfolio.api import health
 from myportfolio.config import Settings, get_settings
-from myportfolio.db.bootstrap import load_demo_ledger, open_database, seed_demo
+from myportfolio.db.bootstrap import (
+    load_demo_ledger,
+    load_instrument_sleeves,
+    open_database,
+    seed_demo,
+)
 from myportfolio.demo.engine import demo_context
 from myportfolio.demo.ledger import IKE_YEARLY_LIMIT_PLN, build_demo_ledger
 from myportfolio.demo.snapshot import load_snapshot
@@ -52,8 +57,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         generated = build_demo_ledger(snapshot)
         app.state.db = open_database(settings)
         seed_demo(app.state.db, generated)
-        app.state.demo = load_demo_ledger(app.state.db, snapshot)
-        app.state.portfolio = demo_context(app.state.demo)
+        app.state.demo = load_demo_ledger(app.state.db)
+        app.state.portfolio = demo_context(
+            app.state.demo, sleeves=load_instrument_sleeves(app.state.db)
+        )
         app.state.ike_limits = IKE_YEARLY_LIMIT_PLN
         app.include_router(demo_api.router)
     app.include_router(pwa.router)

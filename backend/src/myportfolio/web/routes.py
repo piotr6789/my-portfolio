@@ -161,7 +161,13 @@ async def import_page(request: Request) -> HTMLResponse:
 @router.get("/instruments", response_class=HTMLResponse)
 async def instruments(request: Request) -> HTMLResponse:
     demo = getattr(request.app.state, "demo", None)
-    rows = instrument_rows(demo.snapshot) if demo else ()
+    rows = (
+        instrument_rows(
+            demo.snapshot, {s: i.sleeve for s, i in request.app.state.portfolio.instruments.items()}
+        )
+        if demo
+        else ()
+    )
     return _render(
         request,
         "pages/instruments.html",

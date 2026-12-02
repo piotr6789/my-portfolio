@@ -4,7 +4,7 @@ import itertools
 import math
 import zlib
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import date
 from decimal import Decimal
 
@@ -15,6 +15,7 @@ from myportfolio.domain.money import Currency
 from myportfolio.domain.portfolio import (
     InstrumentInfo,
     PortfolioValuation,
+    Sleeve,
     default_sleeve,
     value_portfolio,
 )
@@ -22,14 +23,18 @@ from myportfolio.domain.price_units import PriceUnit, to_major
 from myportfolio.services.dashboard import PortfolioContext
 
 
-def instruments_from_snapshot(snapshot: Snapshot) -> dict[str, InstrumentInfo]:
+def instruments_from_snapshot(
+    snapshot: Snapshot, sleeves: Mapping[str, Sleeve] | None = None
+) -> dict[str, InstrumentInfo]:
+    """Engine instruments; ``sleeves`` are the owner's assignments (default: by kind)."""
+    sleeves = sleeves or {}
     return {
         i.symbol: InstrumentInfo(
             symbol=i.symbol,
             name=i.name,
             kind=i.kind,
             currency=Currency(i.currency),
-            sleeve=default_sleeve(i.kind),
+            sleeve=sleeves.get(i.symbol) or default_sleeve(i.kind),
             multiplier=i.multiplier or Decimal(1),
         )
         for i in snapshot.instruments
@@ -123,13 +128,17 @@ def value_demo_portfolio(ledger: DemoLedger, as_of: date | None = None) -> Portf
     )
 
 
-def demo_context(ledger: DemoLedger, as_of: date | None = None) -> PortfolioContext:
+def demo_context(
+    ledger: DemoLedger,
+    as_of: date | None = None,
+    sleeves: Mapping[str, Sleeve] | None = None,
+) -> PortfolioContext:
     """Everything the services need to compute on the demo ledger."""
     snapshot = ledger.snapshot
     return PortfolioContext(
         entries=ledger.entries,
         accounts=ledger.accounts,
-        instruments=instruments_from_snapshot(snapshot),
+        instruments=instruments_from_snapshot(snapshot, sleeves),
         prices=LedgerAnchoredPrices(snapshot, ledger.entries),
         fx=DemoFx(snapshot),
         as_of=as_of or snapshot.as_of,
