@@ -17,6 +17,7 @@ from myportfolio.domain.portfolio import (
     value_portfolio,
 )
 from myportfolio.domain.price_units import PriceUnit, to_major
+from myportfolio.services.dashboard import PortfolioContext
 
 
 def instruments_from_snapshot(snapshot: Snapshot) -> dict[str, InstrumentInfo]:
@@ -100,4 +101,17 @@ def value_demo_portfolio(ledger: DemoLedger, as_of: date | None = None) -> Portf
         LedgerAnchoredPrices(snapshot, ledger.entries),
         DemoFx(snapshot),
         as_of or snapshot.as_of,
+    )
+
+
+def demo_context(ledger: DemoLedger, as_of: date | None = None) -> PortfolioContext:
+    """Everything the services need to compute on the demo ledger."""
+    snapshot = ledger.snapshot
+    return PortfolioContext(
+        entries=ledger.entries,
+        accounts=ledger.accounts,
+        instruments=instruments_from_snapshot(snapshot),
+        prices=LedgerAnchoredPrices(snapshot, ledger.entries),
+        fx=DemoFx(snapshot),
+        as_of=as_of or snapshot.as_of,
     )
