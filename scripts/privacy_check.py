@@ -34,6 +34,12 @@ FORBIDDEN_PATH_PATTERNS = [
     re.compile(r"(^|/)\.privacy-denylist\.local$"),
 ]
 EXPORT_SUFFIXES = (".csv", ".xlsx", ".xls")
+# Formats the content scan cannot read: a real broker export hidden in one of them would pass
+# unnoticed, so they are refused everywhere, fixtures included (convert to a text fixture).
+OPAQUE_SUFFIXES = (".xlsx", ".xls", ".xlsm", ".ods", ".pdf", ".zip", ".docx", ".parquet")
+# Screenshots and photos may show real balances: images belong only to the app's own assets.
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".bmp", ".tiff")
+IMAGE_ALLOWED_PREFIX = "frontend/static/"
 
 ALLOWED_EMAIL_DOMAINS = ("example.com", "users.noreply.github.com", "noreply.github.com")
 CONTENT_RULES: list[tuple[str, re.Pattern[str]]] = [
@@ -78,6 +84,12 @@ def check_path(path: str, denylist: list[str]) -> list[Violation]:
         found.append(Violation(path, 0, "forbidden path (local data, secrets or database)"))
     if path.lower().endswith(EXPORT_SUFFIXES) and not path.startswith(FIXTURES_PREFIX):
         found.append(Violation(path, 0, "spreadsheet/CSV outside tests fixtures (broker export?)"))
+    if path.lower().endswith(OPAQUE_SUFFIXES):
+        found.append(
+            Violation(path, 0, "opaque file the privacy scan cannot read (use a text fixture)")
+        )
+    if path.lower().endswith(IMAGE_SUFFIXES) and not path.startswith(IMAGE_ALLOWED_PREFIX):
+        found.append(Violation(path, 0, "image outside frontend/static (could show real data)"))
     lowered = path.lower()
     found.extend(
         Violation(path, 0, "path contains a locally denylisted term")

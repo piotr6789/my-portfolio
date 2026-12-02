@@ -86,7 +86,8 @@ Tick boxes in the PR that completes the item.
       the real-phone check over the LAN and installing the PWA over HTTPS; the web version comes first
 
 ## Phase 7 — Real data
-- [ ] Owner provides anonymized XTB samples
+- [ ] Owner provides XTB samples (kept in `data/` only). Fixtures are hand-anonymized *text* files; follow
+      the standing privacy rule in CLAUDE.md section 7 before every commit in this phase
 - [ ] XTB importers: Cash Operations, Closed/Open Positions (IKE, PLN, EUR, USD)
 - [ ] NBP FX provider with DB cache; price provider chosen by coverage test (ADR)
 - [ ] GPW futures importer (broker/export format to be confirmed with owner)

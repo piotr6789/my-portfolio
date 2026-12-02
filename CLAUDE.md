@@ -122,6 +122,18 @@ Keep this section accurate. If a command changes, fix it here in the same commit
   services. Outbound calls are limited to public prices and NBP rates.
 - API keys go in `.env` (gitignored); keep `.env.example` current.
 
+**Standing rule for every phase, above all Phase 7 (real broker data):** the repository is meant to
+become public. Before every `git add`/commit/push, in every phase:
+1. Real exports, DB files, balances, holdings, tickers held, account ids, names, employer, screenshots of
+   the running app with real data: never tracked. They live in `data/` or untracked local files only.
+2. A fixture derived from a real export must be rewritten by hand into an anonymized **text** file
+   (invented amounts, dates shifted, ids and names replaced). Never copy a real file into
+   `tests/fixtures/`. `.xlsx/.xls/.pdf/.zip` and images outside `frontend/static` are blocked.
+3. Run `make privacy-check` and read `git diff --staged` (and `git status`) for anything that looks
+   like owner data before committing. Commit messages, PR titles/bodies and issues count too.
+4. When a new kind of sensitive term appears, add it to `.privacy-denylist.local` immediately.
+5. If something slipped through, stop and tell the owner; never "fix" it by rewriting pushed history.
+
 ## 8. Importers: do not guess formats
 
 The XTB export column layout changes between xStation versions. Do not invent
@@ -149,8 +161,8 @@ Remote: private repo `piotr6789/my-portfolio` (GitHub). Details: `docs/09-git-wo
   commits (keeps the granular history), and to manage the self-hosted runner and repo settings.
   Never force-push or rewrite pushed history without explicit owner approval.
 - Branch protection is unavailable on this private free repo (GitHub 403); discipline replaces it:
-  never push to `main` directly, always PR + green CI. `scripts/protect-main.sh` enables protection
-  once the repo is public.
+  never push to `main` directly, always PR + green CI. `scripts/harden_repo.py` applies protection and
+  the other public-repo settings right after the repo becomes public (`docs/PUBLISHING.md`).
 - Merging to `main` auto-deploys the app to the owner's local Docker (ADR-0006, once built):
   never break `main`, and keep `/ready` and the container healthcheck accurate.
 - The repo-local git identity is already configured (`piotr6789`); do not use the

@@ -54,7 +54,7 @@
 - Self-hosted runner: `deploy.yml` runs only on `push` to `main`, never on PRs. Once public, also set
   "Require approval for all outside collaborators" for workflows.
 - Branch protection for `main` is unavailable on a private free repo (GitHub returns 403). Once
-  public (or on Pro) run `scripts/protect-main.sh`.
+  public (or on Pro) run `scripts/harden_repo.py`.
 - Enable branch protection on `main` (require CI) and secret scanning.
 
 ## Next steps
@@ -97,3 +97,12 @@
 ## Phase 6 (branch `feat/ux-polish`)
 - Done: accessibility tests and fixes (duplicate h1 on the gallery), PWA (manifest, icons, offline shell), payload budgets, table scroll hint.
 - Phase 6 is closed for the web version. The real-phone check and PWA install over HTTPS belong to Phase 8 (mobile), by the owner's decision: the web version must work 100% first.
+
+## Going public (audit of 2026-12-02)
+- Current tree and all PR texts: clean against the local denylist. History: commits up to `44335eb`
+  contain owner-specific wording (docs, `CLAUDE.md`, one test) and four third-party screenshots;
+  85 commits carry the owner's e-mail as author (accepted by the owner).
+- Done on `chore/harden-public-repo`: workflow safety test, deploy limited to `main`,
+  `scripts/harden_repo.py`, stricter privacy guard (unreadable formats and stray images blocked),
+  `docs/PUBLISHING.md`, standing privacy rule in `CLAUDE.md` section 7.
+- Open: how to publish (fresh repository recommended, see `docs/PUBLISHING.md`).
