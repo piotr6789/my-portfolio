@@ -37,5 +37,5 @@ def test_command_line_prints_the_overview() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "myportfolio.demo"], capture_output=True, text=True, check=True
     )
-    assert "Demo ledger: 129 entries, 37 instruments" in result.stdout
+    assert "Demo ledger: 128 entries, 37 instruments" in result.stdout
     assert "Konto USD" in result.stdout

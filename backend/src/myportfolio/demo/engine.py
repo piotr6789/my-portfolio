@@ -1,0 +1,103 @@
+"""Adapters that let the calculation engine run on the demo snapshot and ledger."""
+
+import itertools
+from collections import defaultdict
+from collections.abc import Iterable
+from datetime import date
+from decimal import Decimal
+
+from myportfolio.demo.ledger import DemoLedger, demo_fx_rate
+from myportfolio.demo.snapshot import Snapshot
+from myportfolio.domain.ledger import AnyEntry, Buy, FutureTrade, Sell
+from myportfolio.domain.money import Currency
+from myportfolio.domain.portfolio import (
+    InstrumentInfo,
+    PortfolioValuation,
+    default_sleeve,
+    value_portfolio,
+)
+from myportfolio.domain.price_units import PriceUnit, to_major
+
+
+def instruments_from_snapshot(snapshot: Snapshot) -> dict[str, InstrumentInfo]:
+    return {
+        i.symbol: InstrumentInfo(
+            symbol=i.symbol,
+            name=i.name,
+            kind=i.kind,
+            currency=Currency(i.currency),
+            sleeve=default_sleeve(i.kind),
+            multiplier=i.multiplier or Decimal(1),
+        )
+        for i in snapshot.instruments
+    }
+
+
+class SnapshotPrices:
+    """Last close on or before a day, in the major currency unit (pence become pounds)."""
+
+    def __init__(self, snapshot: Snapshot) -> None:
+        self._snapshot = snapshot
+
+    def price(self, symbol: str, day: date) -> Decimal:
+        instrument = self._snapshot.instrument(symbol)
+        eligible = [d for d in instrument.closes if d <= day]
+        if not eligible:
+            raise KeyError(f"{symbol} has no close on or before {day}")
+        unit = PriceUnit.MINOR if instrument.price_unit == "minor" else PriceUnit.MAJOR
+        return to_major(instrument.closes[max(eligible)], unit)
+
+
+class LedgerAnchoredPrices:
+    """Prices for any day: the real snapshot closes inside the snapshot window, and before it a
+    synthetic path that passes exactly through every trade price in the ledger (linear in time).
+
+    The snapshot only holds about a week of closes, but the engine must value the portfolio on
+    earlier days too. Anchoring on the ledger's own trade prices keeps cost basis and the value
+    history consistent. Demo only: real data brings real price history."""
+
+    def __init__(self, snapshot: Snapshot, entries: Iterable[AnyEntry]) -> None:
+        self._real = SnapshotPrices(snapshot)
+        self._window_start = min(min(i.closes) for i in snapshot.instruments)
+        anchors: dict[str, dict[date, Decimal]] = defaultdict(dict)
+        for instrument in snapshot.instruments:
+            first_day = min(instrument.closes)
+            anchors[instrument.symbol][first_day] = self._real.price(instrument.symbol, first_day)
+        for entry in entries:
+            if isinstance(entry, Buy | Sell | FutureTrade):
+                anchors[entry.symbol][entry.on] = entry.price
+        self._anchors = {symbol: sorted(points.items()) for symbol, points in anchors.items()}
+
+    def price(self, symbol: str, day: date) -> Decimal:
+        if day >= self._window_start:
+            return self._real.price(symbol, day)
+        points = self._anchors[symbol]
+        if day <= points[0][0]:
+            return points[0][1]
+        for (d0, p0), (d1, p1) in itertools.pairwise(points):
+            if d0 <= day <= d1:
+                span = Decimal((d1 - d0).days) or Decimal(1)
+                return p0 + (p1 - p0) * Decimal((day - d0).days) / span
+        return points[-1][1]  # pragma: no cover - the window start is always the last anchor
+
+
+class DemoFx:
+    """NBP rates inside the snapshot window, a synthetic wave before it (see ``demo_fx_rate``)."""
+
+    def __init__(self, snapshot: Snapshot) -> None:
+        self._snapshot = snapshot
+
+    def rate_on_or_before(self, currency: Currency, day: date) -> Decimal:
+        return demo_fx_rate(self._snapshot, currency.value, day)
+
+
+def value_demo_portfolio(ledger: DemoLedger, as_of: date | None = None) -> PortfolioValuation:
+    snapshot = ledger.snapshot
+    return value_portfolio(
+        ledger.entries,
+        ledger.accounts,
+        instruments_from_snapshot(snapshot),
+        LedgerAnchoredPrices(snapshot, ledger.entries),
+        DemoFx(snapshot),
+        as_of or snapshot.as_of,
+    )
