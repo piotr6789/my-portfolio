@@ -9,7 +9,8 @@ from decimal import Decimal
 
 from myportfolio.domain.money import Currency
 from myportfolio.domain.portfolio import Sleeve, value_portfolio
-from myportfolio.services.dashboard import SLEEVE_META, PortfolioContext
+from myportfolio.domain.targets import TargetGap
+from myportfolio.services.dashboard import SLEEVE_META, PortfolioContext, sleeve_gap
 
 ZERO = Decimal(0)
 
@@ -71,6 +72,7 @@ class SleevePage:
     fees_pln: Decimal
     holdings: tuple[HoldingRow, ...]
     futures: tuple[FutureRow, ...]
+    gap: TargetGap | None = None
 
     @property
     def unrealized_pl_pln(self) -> Decimal:
@@ -147,6 +149,7 @@ def build_sleeve_page(ctx: PortfolioContext, sleeve: Sleeve) -> SleevePage:
         instrument_pl_pln=sum((h.instrument_pl_pln for h in holdings), ZERO),
         fx_pl_pln=sum((h.fx_pl_pln for h in holdings), ZERO),
         fees_pln=sum((h.fees_pln for h in holdings), ZERO),
+        gap=sleeve_gap(ctx.targets, sleeve, valuation.by_sleeve),
         holdings=holdings,
         futures=futures,
     )

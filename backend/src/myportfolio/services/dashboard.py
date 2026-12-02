@@ -14,7 +14,7 @@ Semantics shown on screen:
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -28,9 +28,11 @@ from myportfolio.domain.portfolio import (
     PortfolioValuation,
     PriceSource,
     Sleeve,
+    SleeveSummary,
     value_portfolio,
 )
 from myportfolio.domain.returns import modified_dietz
+from myportfolio.domain.targets import TargetGap, target_gap
 
 ZERO = Decimal(0)
 PERIOD_KEYS = ("1D", "1W", "1M", "3M", "1Y")
@@ -53,6 +55,7 @@ class PortfolioContext:
     prices: PriceSource
     fx: FxRates
     as_of: date
+    targets: Mapping[Sleeve, Decimal] = field(default_factory=dict)  # percent, may be empty
 
 
 @dataclass(frozen=True)
@@ -78,6 +81,7 @@ class SleeveRow:
     unrealized_pl_pln: Decimal
     return_on_cost_pct: Decimal | None
     exposure_pln: Decimal | None  # futures only: the notional
+    gap: TargetGap | None = None  # versus the owner's target, when one is set
 
 
 @dataclass(frozen=True)
@@ -104,6 +108,23 @@ class DashboardData:
     dividends_by_month: tuple[tuple[date, Decimal], ...]  # last 12 months, net, zeros included
     dividends_net_12m_pln: Decimal
     margin_pln: Decimal
+
+
+def sleeve_gap(
+    targets: Mapping[Sleeve, Decimal],
+    sleeve: Sleeve,
+    by_sleeve: Mapping[Sleeve, SleeveSummary],
+) -> TargetGap | None:
+    """The gap of Core or Satellite to its target, as a share of the securities capital.
+
+    Contracts have no target: their value is only the unrealized result, not committed capital,
+    so a share of the portfolio would say nothing about how much is invested in them."""
+    if sleeve not in targets or sleeve is Sleeve.CONTRACTS:
+        return None
+    base = sum((s.value_pln for k, s in by_sleeve.items() if k is not Sleeve.CONTRACTS), ZERO)
+    if base <= 0:
+        return None
+    return target_gap(by_sleeve[sleeve].value_pln / base * 100, targets[sleeve], base)
 
 
 def _sample_dates(period: str, as_of: date) -> list[date]:
@@ -219,6 +240,7 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
                 summary.unrealized_pl_pln if has_cost else summary.value_pln,
                 summary.unrealized_pl_pln / summary.cost_pln * 100 if has_cost else None,
                 now.futures_notional_pln if sleeve is Sleeve.CONTRACTS else None,
+                sleeve_gap(ctx.targets, sleeve, now.by_sleeve),
             )
         )
     names = {a.id: a.name for a in ctx.accounts}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import pill, stat %}
+{% from "components/ui.html" import pill, stat, target_line %}
 {% from "components/charts.html" import donut_chart %}
 {% block head %}<link rel="stylesheet" href="{{ asset('css/screens.css') }}">{% endblock %}
 {% block content %}
@@ -28,6 +28,7 @@
       <span class="num text-{{ screen.unrealized.amount|signclass }}">{{ screen.unrealized|smoney }}</span>
       <span class="muted">{% if screen.page.futures %}niezrealizowany wynik{% else %}od zakupu{% endif %} · {{ screen.weight|pct }} portfela</span>
     </div>
+    {{ target_line(screen.page.gap) }}
     {% if screen.page.holdings %}
     <div class="split" role="group" aria-label="Z czego składa się wynik">
       <div class="stat"><span class="stat-label">Cena papieru</span><span class="stat-value num text-{{ screen.instrument.amount|signclass }}">{{ screen.instrument|smoney }}</span></div>

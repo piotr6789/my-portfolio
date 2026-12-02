@@ -25,6 +25,7 @@ def build_templates(version: str) -> Jinja2Templates:
         money=formatting.format_money,
         smoney=formatting.format_signed_money,
         pct=formatting.format_percent,
+        pp=formatting.format_points,
         date=formatting.format_date,
         signclass=formatting.sign_class,
         tone=formatting.badge_tone,

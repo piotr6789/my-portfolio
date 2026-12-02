@@ -132,6 +132,7 @@ def demo_context(
     ledger: DemoLedger,
     as_of: date | None = None,
     sleeves: Mapping[str, Sleeve] | None = None,
+    targets: Mapping[Sleeve, Decimal] | None = None,
 ) -> PortfolioContext:
     """Everything the services need to compute on the demo ledger."""
     snapshot = ledger.snapshot
@@ -142,4 +143,5 @@ def demo_context(
         prices=LedgerAnchoredPrices(snapshot, ledger.entries),
         fx=DemoFx(snapshot),
         as_of=as_of or snapshot.as_of,
+        targets=dict(targets or {}),
     )

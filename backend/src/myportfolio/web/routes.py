@@ -1,6 +1,7 @@
 """HTML pages. Thin: they pick a template and pass presentation data."""
 
 import asyncio
+from decimal import Decimal
 from typing import Annotated
 from urllib.parse import parse_qs, quote, urlsplit
 
@@ -8,10 +9,11 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from myportfolio.db.market import update_instrument
+from myportfolio.db.repository import clear_targets, save_targets
 from myportfolio.db.session import session_scope
 from myportfolio.domain.portfolio import Sleeve
 from myportfolio.services.accounts import build_accounts, build_dividends, build_fees
-from myportfolio.services.dashboard import DEFAULT_PERIOD, build_dashboard_data
+from myportfolio.services.dashboard import DEFAULT_PERIOD, SLEEVE_META, build_dashboard_data
 from myportfolio.services.holdings import build_sleeve_page
 from myportfolio.services.position import build_position_detail
 from myportfolio.web.accounts_view import KIND_LABELS, VIEWS, dividend_chart, parse_view
@@ -32,7 +34,13 @@ from myportfolio.web.design_gallery import (
 from myportfolio.web.instruments_view import instrument_rows
 from myportfolio.web.position_view import build_position_screen
 from myportfolio.web.refresh import refresh_portfolio
-from myportfolio.web.settings_view import assumptions, data_sources
+from myportfolio.web.settings_view import (
+    TARGET_SLEEVES,
+    assumptions,
+    data_sources,
+    parse_percent,
+    target_fields,
+)
 from myportfolio.web.sleeves_view import SleeveScreen, build_sleeve_screen, parse_sleeve
 
 router = APIRouter(include_in_schema=False)
@@ -142,11 +150,28 @@ async def accounts(request: Request, view: str = "overview") -> HTMLResponse:
     )
 
 
-@router.get("/settings", response_class=HTMLResponse)
-async def settings_page(request: Request) -> HTMLResponse:
+def _settings_page(
+    request: Request,
+    *,
+    typed: dict[str, str] | None = None,
+    saved: bool = False,
+    error: str | None = None,
+    status: int = 200,
+) -> HTMLResponse:
     settings = request.app.state.settings
     demo = getattr(request.app.state, "demo", None)
-    return _render(
+    context = getattr(request.app.state, "portfolio", None)
+    view = _dashboard_view(request, DEFAULT_PERIOD)
+    values = (
+        {s: row.value.amount for s, row in zip(SLEEVE_META, view.sleeves, strict=True)}
+        if view
+        else {}
+    )
+    base = sum((v for s, v in values.items() if s is not Sleeve.CONTRACTS), Decimal(0))
+    current: dict[Sleeve, Decimal] = {
+        s: v / base * 100 for s, v in values.items() if s is not Sleeve.CONTRACTS and base
+    }
+    response = _render(
         request,
         "pages/settings.html",
         active="settings",
@@ -155,7 +180,40 @@ async def settings_page(request: Request) -> HTMLResponse:
         assumptions=assumptions(),
         demo=demo,
         settings=settings,
+        target_fields=target_fields(context.targets if context else {}, current, typed)
+        if context
+        else (),
+        targets_saved=saved,
+        targets_error=error,
     )
+    response.status_code = status
+    return response
+
+
+@router.get("/settings", response_class=HTMLResponse)
+async def settings_page(request: Request, saved: bool = False) -> HTMLResponse:
+    return _settings_page(request, saved=saved)
+
+
+@router.post("/settings/targets")
+async def update_targets_route(request: Request) -> Response:
+    if not _same_origin(request):
+        raise HTTPException(status_code=403, detail="cross-site request")
+    engine = getattr(request.app.state, "db", None)
+    if engine is None:
+        raise HTTPException(status_code=404)
+    form = parse_qs((await request.body()).decode("utf-8", "replace"))
+    typed = {s.value: form.get(s.value, [""])[0] for s in TARGET_SLEEVES}
+    try:
+        with session_scope(engine) as session:
+            if "clear" in form:
+                clear_targets(session)
+            else:
+                save_targets(session, {key: parse_percent(text) for key, text in typed.items()})
+    except ValueError as error:
+        return _settings_page(request, typed=typed, error=str(error), status=422)
+    refresh_portfolio(request.app)
+    return RedirectResponse("/settings?saved=true#h-targets", status_code=303)
 
 
 @router.get("/import", response_class=HTMLResponse)

@@ -63,7 +63,10 @@ def test_targets_must_add_up_to_100(engine: Engine) -> None:
         {"core": Decimal("60"), "satellite": Decimal("30")},
         {"core": Decimal("110"), "satellite": Decimal("-10")},
     ):
-        with pytest.raises(ValueError, match=r"targets|negative"), session_scope(engine) as session:
+        with (
+            pytest.raises(ValueError, match=r"przedziale|sumować"),
+            session_scope(engine) as session,
+        ):
             save_targets(session, bad)
 
 
