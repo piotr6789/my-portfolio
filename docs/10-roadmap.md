@@ -49,8 +49,9 @@ Tick boxes in the PR that completes the item.
 - [x] Sleeves Core / Satellite / Contracts; consolidated and per-account snapshots (futures valued in the next step)
 - [x] Futures: multiplier, FIFO contract lots, mark-to-market, margin estimate (`domain/futures.py`);
       daily settlement entries, tick size and expiry/roll arrive with real futures data
-- [ ] XIRR; dividend model with WHT; IKE contribution tracking
-- [ ] Coverage gates: `domain/` ≥ 95%
+- [x] XIRR, dividends with withholding tax, fee report, IKE contribution tracking (`domain/returns.py`,
+      `domain/income.py`); TWR waits for real price history
+- [x] Coverage gates: `domain/` ≥ 95% (all domain modules are at 99-100%)
 
 ## Phase 4 — Monitoring
 - [ ] `docker compose --profile monitoring`: Prometheus, Grafana, Loki, Alloy
