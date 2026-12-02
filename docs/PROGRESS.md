@@ -85,3 +85,7 @@
 - 2026-12-01 — Phase 0 implemented (see current state).
 - 2026-12-01 — Roadmap v2, design direction, monitoring and repo-structure docs,
   futures instead of CFDs, ADR-0005.
+
+## Database foundation (branch `feat/database-foundation`)
+- Done: models, initial Alembic migration, text decimals, ledger codec, idempotent repository, schema-drift test (ADR-0008).
+- Not done yet: the app still reads the in-memory demo ledger; wiring the services to the database, seeding it in demo mode and the targets/instrument editing screens are the next PRs.
