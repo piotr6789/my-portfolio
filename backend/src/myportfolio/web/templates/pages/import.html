@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/screens.css') }}">{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p><a href="/settings">← Ustawienia</a></p>
+    <h1>Import danych</h1>
+    <p>Pozycje trafiają do aplikacji z plików eksportu brokera</p>
+  </div>
+</header>
+
+<section class="card empty-state" aria-labelledby="h-import">
+  <h2 id="h-import">Import jeszcze niedostępny</h2>
+  <p>Aplikacja działa na danych demonstracyjnych. Prawdziwe dane podłączymy na końcu: zaimportujesz eksport z XTB, a później z IBKR.</p>
+  <button class="btn btn--primary" type="button" disabled aria-disabled="true">Wybierz plik eksportu</button>
+</section>
+
+<section class="card" aria-labelledby="h-how">
+  <h2 id="h-how">Jak to będzie działać</h2>
+  <ol class="steps">
+    <li><strong>Eksport.</strong> Pobierasz z konta brokera historię operacji, pozycje otwarte i zamknięte.</li>
+    <li><strong>Podgląd.</strong> Widzisz, co zostanie dodane, co jest duplikatem i co wymaga uwagi, zanim cokolwiek zapiszemy.</li>
+    <li><strong>Bezpieczeństwo.</strong> Ponowny import tego samego pliku niczego nie zdubluje, a nierozpoznane wiersze trafiają na listę do sprawdzenia, nigdy nie są pomijane po cichu.</li>
+    <li><strong>Prywatność.</strong> Pliki zostają na Twoim komputerze. Aplikacja nie zna haseł do brokera.</li>
+  </ol>
+</section>
+{% endblock %}

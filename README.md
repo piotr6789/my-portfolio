@@ -45,7 +45,8 @@ last ([ADR-0005](docs/adr/0005-demo-first-development.md)).
 | 2. Demo dataset | Market snapshot, synthetic accounts and ledger, demo mode | Done |
 | 3. Calculation engine | Lots/FIFO, FX, P/L split, futures, XIRR, dividends, fees, IKE | Done |
 | 4. Monitoring | Prometheus, Grafana, web vitals, Lighthouse budgets | Planned |
-| 5-6. Screens and UX polish | Dashboard, sleeves, accounts, dividends, PWA | Planned |
+| 5. Screens | Dashboard, sleeves, accounts, dividends, fees, position detail, settings | Done on demo data |
+| 6. UX polish | Accessibility, PWA, performance audit | Planned |
 | 7. Real data | XTB and futures importers, price providers, tax estimate | Planned |
 | 8. Mobile | PWA first, native decision later | Planned |
 

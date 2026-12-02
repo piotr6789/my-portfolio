@@ -49,6 +49,24 @@
     });
   });
 
+  /* Mark the current theme on the settings screen's segmented control. */
+  document.addEventListener("DOMContentLoaded", function () {
+    var current = document.documentElement.dataset.theme;
+    document.querySelectorAll("[data-theme-set]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-set") === current));
+    });
+  });
+
+  /* Explicit theme choice on the settings screen: <button data-theme-set="light|dark">. */
+  document.addEventListener("click", function (event) {
+    var choice = event.target.closest("[data-theme-set]");
+    if (!choice) return;
+    setTheme(choice.getAttribute("data-theme-set"));
+    choice.parentElement.querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b === choice));
+    });
+  });
+
   document.addEventListener("click", function (event) {
     var button = event.target.closest("[data-theme-toggle]");
     if (!button) return;
