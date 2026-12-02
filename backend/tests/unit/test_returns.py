@@ -7,7 +7,7 @@ from hypothesis import strategies as st
 from myportfolio.domain.fx import StaticFx
 from myportfolio.domain.ledger import Deposit, Withdrawal
 from myportfolio.domain.money import Currency, Money
-from myportfolio.domain.returns import compute_returns, xirr
+from myportfolio.domain.returns import PeriodReturn, compute_returns, modified_dietz, xirr
 
 D = Decimal
 PLN, USD = Currency.PLN, Currency.USD
@@ -174,3 +174,64 @@ class TestComputeReturns:
         r = compute_returns([], self.fx(), date(2027, 1, 1), D(0))
         assert r.xirr is None
         assert r.gain_pln == 0
+
+
+class TestModifiedDietz:
+    """A period of 100 days. Start 1000, end 1200, a deposit of 100 on day 50.
+
+    gain = 1200 - 1000 - 100 = 100;  weighted capital = 1000 + 100 * (100 - 50) / 100 = 1050
+    return = 100 / 1050 = 9.5238...%
+    """
+
+    D0 = date(2026, 1, 1)
+    D1 = D0 + timedelta(days=100)
+    MID = D0 + timedelta(days=50)
+
+    def run(
+        self, end: str = "1200", flows: list[tuple[date, Decimal]] | None = None
+    ) -> PeriodReturn:
+        deposits = [(self.MID, D(100))] if flows is None else flows
+        result = modified_dietz(D(1000), D(end), deposits, self.D0, self.D1)
+        assert result is not None
+        return result
+
+    def test_hand_computed_example(self) -> None:
+        result = self.run()
+        assert result.gain == D(100)
+        assert abs(result.return_pct - D(100) / D(1050) * 100) < D("1e-20")
+
+    def test_without_flows_it_is_the_plain_return(self) -> None:
+        assert self.run(flows=[]).return_pct == D(20)
+
+    def test_a_deposit_alone_is_not_a_gain(self) -> None:
+        result = self.run(end="1100")  # the deposit of 100 explains the whole increase
+        assert (result.gain, result.return_pct) == (0, 0)
+
+    def test_a_withdrawal_is_a_negative_flow(self) -> None:
+        result = modified_dietz(D(1000), D(950), [(self.MID, D(-100))], self.D0, self.D1)
+        assert result is not None
+        assert result.gain == D(50)  # 950 - 1000 + 100
+
+    def test_flows_on_the_boundaries_are_handled(self) -> None:
+        at_end = modified_dietz(D(1000), D(1100), [(self.D1, D(100))], self.D0, self.D1)
+        assert at_end is not None
+        assert at_end.return_pct == 0  # deposited on the last day: weight 0, gain 0
+        at_start = modified_dietz(D(1000), D(1300), [(self.D0, D(100))], self.D0, self.D1)
+        assert at_start is not None
+        assert abs(at_start.return_pct - D(200) / D(1100) * 100) < D("1e-20")
+
+    def test_no_capital_or_no_period_means_no_return(self) -> None:
+        assert modified_dietz(D(0), D(100), [], self.D0, self.D1) is None
+        assert modified_dietz(D(100), D(110), [], self.D0, self.D0) is None
+
+    @settings(max_examples=60, deadline=None)
+    @given(
+        st.decimals(D("100"), D("100000"), places=2),
+        st.decimals(D("-0.5"), D("2"), places=3),
+    )
+    def test_without_flows_it_equals_end_over_start_minus_one(
+        self, start: Decimal, growth: Decimal
+    ) -> None:
+        result = modified_dietz(start, start * (1 + growth), [], self.D0, self.D1)
+        assert result is not None
+        assert abs(result.return_pct - growth * 100) < D("1e-18")

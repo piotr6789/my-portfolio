@@ -1,51 +1,77 @@
 import json
 import re
 import time
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from myportfolio.config import Settings
+from myportfolio.domain.money import Currency, Money
 from myportfolio.main import create_app
+from myportfolio.services.dashboard import build_dashboard_data
+from myportfolio.web.formatting import format_money
 
-NBSP = "\u00a0"
+
+def engine_total(client: TestClient, period: str = "1M") -> Decimal:
+    """The total the page must show, computed straight from the engine."""
+    return build_dashboard_data(client.app.state.portfolio, period).total_pln  # type: ignore[attr-defined, no-any-return]
 
 
-def test_dashboard_renders_the_main_sections(client: TestClient) -> None:
-    html = client.get("/").text
+def total_text(client: TestClient, period: str = "1M") -> str:
+    return format_money(Money(engine_total(client, period), Currency.PLN))
+
+
+def test_dashboard_renders_the_main_sections(demo_client: TestClient) -> None:
+    html = demo_client.get("/").text
     assert html.count("<h1>") == 1
-    assert f"183{NBSP}000,00{NBSP}zł" in html
-    for heading in ("Struktura portfela", "Pozycje", "Dywidendy w 2026", "Konta"):
+    for heading in ("Struktura portfela", "Pozycje", "Dywidendy, ostatnie 12 miesięcy", "Konta"):
         assert heading in html
     for sleeve in ("Core", "Satellite", "Kontrakty"):
         assert f"<h3>{sleeve}</h3>" in html
-    assert "Dane przykładowe" in html
 
 
-def test_default_period_is_one_month_and_query_selects_another(client: TestClient) -> None:
-    default = client.get("/").text
-    year = client.get("/", params={"period": "1Y"}).text
+def test_the_headline_value_is_computed_by_the_engine(demo_client: TestClient) -> None:
+    html = demo_client.get("/").text
+    assert total_text(demo_client) in html
+    assert "Stan na 27.11.2026" in html
+
+
+def test_default_period_is_one_month_and_query_selects_another(demo_client: TestClient) -> None:
+    default = demo_client.get("/").text
+    year = demo_client.get("/", params={"period": "1Y"}).text
     assert re.search(r'aria-pressed="true"[^>]*>1M<', default)
     assert re.search(r'aria-pressed="true"[^>]*>1Y<', year)
     assert "ostatni rok" in year
 
 
-def test_invalid_period_is_rejected(client: TestClient) -> None:
-    assert client.get("/", params={"period": "5Y"}).status_code == 422
-    assert client.get("/partials/dashboard", params={"period": "x"}).status_code == 422
+def test_the_period_changes_the_change_but_not_the_total(demo_client: TestClient) -> None:
+    week = demo_client.get("/", params={"period": "1W"}).text
+    year = demo_client.get("/", params={"period": "1Y"}).text
+    assert total_text(demo_client) in week
+    assert total_text(demo_client) in year
+    assert re.search(r"ostatni tydzień", week)
+    assert week != year
 
 
-def test_partial_returns_only_the_dashboard_body(client: TestClient) -> None:
-    response = client.get("/partials/dashboard", params={"period": "1W"})
+def test_invalid_period_is_rejected(demo_client: TestClient) -> None:
+    assert demo_client.get("/", params={"period": "5Y"}).status_code == 422
+    assert demo_client.get("/partials/dashboard", params={"period": "x"}).status_code == 422
+
+
+def test_partial_returns_only_the_dashboard_body(demo_client: TestClient) -> None:
+    response = demo_client.get("/partials/dashboard", params={"period": "1W"})
     assert response.status_code == 200
     assert "<html" not in response.text
-    assert "Wartość portfela" in response.text
+    assert total_text(demo_client, "1W") in response.text
     assert "ostatni tydzień" in response.text
 
 
-def test_period_buttons_use_htmx_with_url_push_and_request_cancelling(client: TestClient) -> None:
-    html = client.get("/").text
+def test_period_buttons_use_htmx_with_url_push_and_request_cancelling(
+    demo_client: TestClient,
+) -> None:
+    html = demo_client.get("/").text
     assert 'hx-get="/partials/dashboard?period=3M"' in html
     assert 'hx-push-url="/?period=3M"' in html
     assert 'hx-target="#dashboard-content"' in html
@@ -53,45 +79,59 @@ def test_period_buttons_use_htmx_with_url_push_and_request_cancelling(client: Te
     assert 'hx-indicator="#dashboard"' in html
 
 
-def test_loading_state_shares_the_grid_cell_with_the_content(client: TestClient) -> None:
-    html = client.get("/").text
+def test_loading_state_shares_the_grid_cell_with_the_content(demo_client: TestClient) -> None:
+    html = demo_client.get("/").text
     assert re.search(r'id="dashboard" class="stateful"', html)
     assert 'class="state-content"' in html
     assert 'class="state-skeleton" aria-hidden="true"' in html
     assert html.count('class="skeleton') > 10
 
 
-def test_charts_describe_themselves_for_screen_readers(client: TestClient) -> None:
-    html = client.get("/").text
+def test_charts_describe_themselves_for_screen_readers(demo_client: TestClient) -> None:
+    html = demo_client.get("/").text
     assert 'aria-label="Wartość portfela, ostatni miesiąc"' in html
     assert re.search(r'aria-label="Struktura portfela: \w+ \d+%', html)
 
 
-def test_hover_series_is_valid_json_with_formatted_values(client: TestClient) -> None:
-    raw = re.search(r"data-series='([^']+)'", client.get("/").text)
+def test_the_donut_has_six_segments_including_other_and_cash(demo_client: TestClient) -> None:
+    html = demo_client.get("/").text
+    assert html.count('class="donut-seg"') == 6
+    assert ">INNE<" in html
+    assert ">GOT<" in html
+
+
+def test_hover_series_is_valid_json_ending_at_the_total(demo_client: TestClient) -> None:
+    raw = re.search(r"data-series='([^']+)'", demo_client.get("/").text)
     assert raw is not None
     series = json.loads(raw.group(1).replace("&#34;", '"'))
-    assert len(series) == 30
-    assert series[-1]["value"] == f"183{NBSP}000,00{NBSP}zł"
+    assert len(series) == 31  # one month, daily
+    assert series[-1]["value"] == total_text(demo_client)
+    assert series[0]["label"] == "28.10.2026"
 
 
-def test_headline_value_has_a_count_up_hook_with_the_exact_final_text(client: TestClient) -> None:
-    html = client.get("/").text
-    assert 'data-countup="183000.00"' in html
-    assert 'data-suffix="z\u0142"' in html
+def test_headline_value_has_a_count_up_hook_with_the_exact_final_text(
+    demo_client: TestClient,
+) -> None:
+    html = demo_client.get("/").text
+    match = re.search(r'data-countup="([\d.]+)"', html)
+    assert match is not None
+    assert Decimal(match.group(1)) == engine_total(demo_client)
+    assert 'data-suffix="zł"' in html
 
 
-def test_dashboard_is_the_active_navigation_item(client: TestClient) -> None:
-    assert client.get("/").text.count('aria-current="page"') == 2
+def test_dashboard_is_the_active_navigation_item(demo_client: TestClient) -> None:
+    assert demo_client.get("/").text.count('aria-current="page"') == 2
 
 
-def test_dashboard_styles_are_loaded_only_on_the_dashboard(client: TestClient) -> None:
-    assert "css/dashboard.css" in client.get("/").text
-    assert "css/dashboard.css" not in client.get("/settings").text
+def test_dashboard_styles_are_loaded_only_on_the_dashboard(demo_client: TestClient) -> None:
+    assert "css/dashboard.css" in demo_client.get("/").text
+    assert "css/dashboard.css" not in demo_client.get("/settings").text
 
 
 def test_partial_honours_the_configured_simulated_latency(tmp_path: Path) -> None:
-    settings = Settings(data_dir=tmp_path / "d", version="test", demo_latency_ms=120)
+    settings = Settings(
+        data_dir=tmp_path / "d", version="test", demo_mode=True, demo_latency_ms=120
+    )
     with TestClient(create_app(settings)) as client:
         started = time.perf_counter()
         assert client.get("/partials/dashboard").status_code == 200
@@ -103,37 +143,97 @@ def test_latency_must_not_be_negative(tmp_path: Path) -> None:
         Settings(data_dir=tmp_path, demo_latency_ms=-1)
 
 
-def test_positions_list_shows_every_position_in_a_scrollable_region(client: TestClient) -> None:
-    html = client.get("/").text
-    region = re.search(
-        r'<div class="rows rows--scroll"([^>]*)>(.*?)</div>\s*</section>', html, re.S
-    )
-    assert region is not None
-    attributes, body = region.groups()
-    assert 'tabindex="0"' in attributes  # keyboard users can scroll it
-    assert 'role="region"' in attributes
-    assert "aria-label=" in attributes
-    tickers = re.findall(r'<div class="row-ticker">(\w+)</div>', body)
-    assert len(tickers) == 12
-    assert len(set(tickers)) == 12
-    assert tickers[0] == "WRLD"  # largest first
+class TestPositions:
+    def test_every_position_and_future_is_listed_in_a_scrollable_region(
+        self, demo_client: TestClient
+    ) -> None:
+        html = demo_client.get("/").text
+        pattern = r'<div class="rows rows--scroll"([^>]*)>(.*?)</div>\s*</div>\s*</section>'
+        region = re.search(pattern, html, re.S)
+        assert region is not None
+        attributes, body = region.groups()
+        assert 'tabindex="0"' in attributes
+        assert 'role="region"' in attributes
+        assert "aria-label=" in attributes
+        tickers = re.findall(r'<div class="row-ticker">(\w+)</div>', body)
+        assert len(tickers) == len(set(tickers)) == 37
+        assert sum(t.startswith("F") and t.endswith("Z26") for t in tickers) == 8
+
+    def test_heading_shows_the_count_and_the_card_fills_its_grid_row(
+        self, demo_client: TestClient
+    ) -> None:
+        html = demo_client.get("/").text
+        assert re.search(r'Pozycje <span class="muted">37</span>', html)
+        assert 'class="card card--fill"' in html
+        assert 'class="rows-fill"' in html
+
+    def test_the_first_row_is_the_largest_position_from_the_engine(
+        self, demo_client: TestClient
+    ) -> None:
+        data = build_dashboard_data(demo_client.app.state.portfolio, "1M")  # type: ignore[attr-defined]
+        html = demo_client.get("/").text
+        first = re.search(r'<div class="row-ticker">(\w+)</div>', html)
+        assert first is not None
+        assert first.group(1) == data.positions[0].symbol
+
+    def test_scroll_list_has_a_height_cap_and_contains_overscroll(
+        self, demo_client: TestClient
+    ) -> None:
+        css = demo_client.get("/static/css/components.css").text
+        block = css[css.index(".rows--scroll {") :]
+        assert "max-height: 27rem" in block
+        assert "overscroll-behavior: contain" in block
 
 
-def test_positions_heading_shows_the_count(client: TestClient) -> None:
-    assert re.search(r'Pozycje <span class="muted">12</span>', client.get("/").text)
+class TestSleevesAndSections:
+    def test_sleeves_explain_what_their_figure_means(self, demo_client: TestClient) -> None:
+        html = demo_client.get("/").text
+        assert html.count("wynik od zakupu") == 2  # Core and Satellite
+        assert html.count("ekspozycja") == 1  # futures show their notional instead
+
+    def test_futures_without_a_cost_basis_show_a_dash_instead_of_a_return(
+        self, demo_client: TestClient
+    ) -> None:
+        html = demo_client.get("/").text
+        assert 'class="pill pill--flat" title="Brak danych za ten okres">—</span>' in html
+
+    def test_dividends_card_totals_the_last_twelve_months(self, demo_client: TestClient) -> None:
+        data = build_dashboard_data(demo_client.app.state.portfolio, "1M")  # type: ignore[attr-defined]
+        html = demo_client.get("/").text
+        assert format_money(Money(data.dividends_net_12m_pln, Currency.PLN)) in html
+        assert html.count('class="bar') >= 6
+
+    def test_accounts_card_lists_every_account(self, demo_client: TestClient) -> None:
+        html = demo_client.get("/").text
+        for name in ("IKE", "Konto PLN", "Konto EUR", "Konto USD", "Konto kontraktów"):
+            assert name in html
 
 
-def test_scroll_list_has_a_height_cap_and_contains_overscroll(client: TestClient) -> None:
-    css = client.get("/static/css/components.css").text
-    block = css[css.index(".rows--scroll {") :]
-    assert "max-height: 27rem" in block
-    assert "overflow-y: auto" in block
-    assert "overscroll-behavior: contain" in block
+class TestCachingAndEmptyState:
+    def test_each_period_is_computed_once(self, demo_client: TestClient) -> None:
+        demo_client.get("/", params={"period": "3M"})
+        cache = demo_client.app.state.dashboard_cache  # type: ignore[attr-defined]
+        assert set(cache) == {"3M"}
+        first = cache["3M"]
+        demo_client.get("/partials/dashboard", params={"period": "3M"})
+        assert cache["3M"] is first
 
+    def test_without_data_the_page_explains_what_to_do(self, client: TestClient) -> None:
+        html = client.get("/").text
+        assert "Brak danych do wyświetlenia" in html
+        assert 'id="dashboard"' not in html
+        assert "hx-get" not in html
 
-def test_positions_card_fills_its_grid_row_instead_of_growing(client: TestClient) -> None:
-    html = client.get("/").text
-    assert 'class="card card--fill"' in html
-    assert 'class="rows-fill"' in html
-    css = client.get("/static/css/components.css").text
-    assert ".rows-fill > .rows--scroll { position: absolute; inset: 0;" in css
+    def test_the_partial_without_data_is_the_same_message(self, client: TestClient) -> None:
+        response = client.get("/partials/dashboard")
+        assert response.status_code == 200
+        assert "Brak danych do wyświetlenia" in response.text
+        assert "<html" not in response.text
+
+    def test_a_missing_value_renders_as_a_neutral_dash(self, client: TestClient) -> None:
+        env = client.app.state.templates.env  # type: ignore[attr-defined]
+        html = env.from_string(
+            '{% from "components/ui.html" import pill %}{{ pill(none) }}'
+        ).render()
+        assert "pill--flat" in html
+        assert "—" in html

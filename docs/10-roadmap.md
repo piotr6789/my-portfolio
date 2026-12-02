@@ -35,7 +35,7 @@ Tick boxes in the PR that completes the item.
       EODHD and NBP, cached locally, stored as a committed JSON snapshot (37 instruments, 23 KB)
 - [x] Instruments: 8 ETFs, 8 GPW stocks, 8 US (Nasdaq/NYSE), 5 Europe (incl. two London stocks
       quoted in GBX), 8 GPW futures
-- [x] Synthetic accounts (IKE, PLN, EUR, USD, + futures account) and a 129-entry ledger (`demo/ledger.py`),
+- [x] Synthetic accounts (IKE, PLN, EUR, USD, + futures account) and a 128-entry ledger (`demo/ledger.py`),
       with the ledger model in `domain/ledger.py` (entries, cash replay, positions)
 - [x] Futures prices generated from the underlying snapshot (no free source), marked synthetic
 - [x] `DEMO_MODE` banner, `/api/demo/summary`, `make demo-summary`. The ledger is generated in memory at startup;
@@ -47,6 +47,8 @@ Tick boxes in the PR that completes the item.
 - [x] Ledger entries, lots, FIFO, FX rate policy (`domain/ledger.py`, `domain/lots.py`, `domain/fx.py`)
 - [x] Valuation, PLN cost basis, P/L split (instrument vs FX), fees (`domain/portfolio.py`)
 - [x] Sleeves Core / Satellite / Contracts; consolidated and per-account snapshots (futures valued in the next step)
+- [x] Dashboard on engine output (`services/dashboard.py`, `web/dashboard_view.py`): headline value, period
+      return excluding deposits (Modified Dietz), value history, sleeves, all positions, accounts, dividends
 - [x] Futures: multiplier, FIFO contract lots, mark-to-market, margin estimate (`domain/futures.py`);
       daily settlement entries, tick size and expiry/roll arrive with real futures data
 - [x] XIRR, dividends with withholding tax, fee report, IKE contribution tracking (`domain/returns.py`,

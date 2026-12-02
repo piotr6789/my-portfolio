@@ -38,6 +38,7 @@
       </div>
       <div class="stat-value stat-value--md num">{{ s.value|money }}</div>
       <div class="sleeve-foot"><span class="muted">{{ s.weight|pct }} portfela</span><span class="num text-{{ s.change.amount|signclass }}">{{ s.change|smoney }}</span></div>
+      <div class="sleeve-note">{{ s.note }}</div>
       {{ progress(s.weight, s.tone) }}
     </a>
     {% endfor %}
@@ -57,7 +58,7 @@
 
     <div class="stack-col">
       <section class="card" aria-labelledby="h-dividends">
-        <h2 id="h-dividends">Dywidendy w 2026</h2>
+        <h2 id="h-dividends">Dywidendy, ostatnie 12 miesięcy</h2>
         <div class="stat-value stat-value--md num dividends-total">{{ view.dividend_total|money }}</div>
         {{ bar_chart(view.bars, view.months, 480, 160, "Dywidendy w kolejnych miesiącach roku", current=view.current_month) }}
       </section>

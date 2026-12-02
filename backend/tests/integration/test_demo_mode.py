@@ -1,19 +1,4 @@
-from pathlib import Path
-
-import pytest
 from fastapi.testclient import TestClient
-
-from myportfolio.config import Settings
-from myportfolio.main import create_app
-
-
-@pytest.fixture
-def demo_client(tmp_path: Path) -> TestClient:
-    settings = Settings(
-        data_dir=tmp_path / "data", version="test", demo_mode=True, demo_latency_ms=0
-    )
-    with TestClient(create_app(settings)) as client:
-        return client
 
 
 def test_demo_banner_is_shown_on_every_page_in_demo_mode(demo_client: TestClient) -> None:

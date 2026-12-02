@@ -1,0 +1,257 @@
+"""Dashboard data: everything the home screen shows, computed by the calculation engine.
+
+The service takes an abstract ``PortfolioContext`` (ledger entries, instruments, prices, FX) so it
+works the same on demo data and, later, on real data. It returns plain numbers; turning them into
+charts and text is the web layer's job.
+
+Semantics shown on screen:
+* the headline change and return are *period* figures that exclude deposits and withdrawals
+  (Modified Dietz), so adding money never looks like a gain;
+* a position's pill is the move of its price in PLN over the period (from its purchase date if it
+  was bought during the period);
+* a sleeve's pill is its result since purchase relative to cost (``None`` for futures, which have
+  no cost basis).
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+
+from myportfolio.domain.futures import replay_futures
+from myportfolio.domain.fx import FxRates, rate_before
+from myportfolio.domain.income import dividend_summary
+from myportfolio.domain.ledger import Account, AnyEntry, Deposit, Withdrawal
+from myportfolio.domain.lots import replay_lots
+from myportfolio.domain.portfolio import (
+    InstrumentInfo,
+    PortfolioValuation,
+    PriceSource,
+    Sleeve,
+    value_portfolio,
+)
+from myportfolio.domain.returns import modified_dietz
+
+ZERO = Decimal(0)
+PERIOD_KEYS = ("1D", "1W", "1M", "3M", "1Y")
+DEFAULT_PERIOD = "1M"
+PERIOD_DAYS = {"1D": 1, "1W": 7, "1M": 30, "3M": 90, "1Y": 365}
+_SAMPLE_STEP_DAYS = {"1D": 1, "1W": 1, "1M": 1, "3M": 2, "1Y": 7}
+MIN_CHART_DAYS = 7
+SLEEVE_META = {
+    Sleeve.CORE: ("Core", "ETF", 1),
+    Sleeve.SATELLITE: ("Satellite", "Akcje", 2),
+    Sleeve.CONTRACTS: ("Kontrakty", "Futures", 3),
+}
+
+
+@dataclass(frozen=True)
+class PortfolioContext:
+    entries: Sequence[AnyEntry]
+    accounts: Sequence[Account]
+    instruments: Mapping[str, InstrumentInfo]
+    prices: PriceSource
+    fx: FxRates
+    as_of: date
+
+
+@dataclass(frozen=True)
+class PositionRow:
+    account_id: str
+    symbol: str
+    name: str
+    kind: str
+    sleeve: Sleeve
+    value_pln: Decimal  # futures: the unrealized result (their contribution to equity)
+    weight: Decimal
+    period_return_pct: Decimal | None  # price move in PLN over the period
+
+
+@dataclass(frozen=True)
+class SleeveRow:
+    sleeve: Sleeve
+    name: str
+    caption: str
+    tone: int
+    value_pln: Decimal
+    weight: Decimal
+    unrealized_pl_pln: Decimal
+    return_on_cost_pct: Decimal | None
+    exposure_pln: Decimal | None  # futures only: the notional
+
+
+@dataclass(frozen=True)
+class AccountRow:
+    account_id: str
+    name: str
+    value_pln: Decimal
+    weight: Decimal
+
+
+@dataclass(frozen=True)
+class DashboardData:
+    period: str
+    as_of: date
+    start: date
+    total_pln: Decimal
+    change_pln: Decimal
+    return_pct: Decimal | None
+    series: tuple[tuple[date, Decimal], ...]
+    cash_pln: Decimal
+    sleeves: tuple[SleeveRow, ...]
+    positions: tuple[PositionRow, ...]  # spot positions and futures, largest first
+    accounts: tuple[AccountRow, ...]
+    dividends_by_month: tuple[tuple[date, Decimal], ...]  # last 12 months, net, zeros included
+    dividends_net_12m_pln: Decimal
+    margin_pln: Decimal
+
+
+def _sample_dates(period: str, as_of: date) -> list[date]:
+    window = max(PERIOD_DAYS[period], MIN_CHART_DAYS)
+    step = _SAMPLE_STEP_DAYS[period]
+    first = as_of - timedelta(days=window)
+    days = [first + timedelta(days=offset) for offset in range(0, window, step)]
+    return [*days, as_of]
+
+
+def _month_starts(as_of: date, count: int = 12) -> list[date]:
+    year, month = as_of.year, as_of.month
+    months = []
+    for _ in range(count):
+        months.append(date(year, month, 1))
+        month -= 1
+        if month == 0:
+            year, month = year - 1, 12
+    return list(reversed(months))
+
+
+def _pln_price(ctx: PortfolioContext, info: InstrumentInfo, day: date) -> Decimal:
+    return ctx.prices.price(info.symbol, day) * ctx.fx.rate_on_or_before(info.currency, day)
+
+
+def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
+    if period not in PERIOD_DAYS:
+        raise ValueError(f"unknown period {period!r}")
+    cache: dict[date, PortfolioValuation] = {}
+
+    def valuation(day: date) -> PortfolioValuation:
+        if day not in cache:
+            cache[day] = value_portfolio(
+                ctx.entries, ctx.accounts, ctx.instruments, ctx.prices, ctx.fx, day
+            )
+        return cache[day]
+
+    now = valuation(ctx.as_of)
+    start = ctx.as_of - timedelta(days=PERIOD_DAYS[period])
+    flows = [
+        (
+            e.on,
+            (e.amount.amount if isinstance(e, Deposit) else -e.amount.amount)
+            * rate_before(ctx.fx, e.amount.currency, e.on),
+        )
+        for e in ctx.entries
+        if isinstance(e, Deposit | Withdrawal) and start < e.on <= ctx.as_of
+    ]
+    start_value = valuation(start).total_value_pln
+    result = modified_dietz(start_value, now.total_value_pln, flows, start, ctx.as_of)
+    net_flows = sum((amount for _, amount in flows), ZERO)
+    change = result.gain if result else now.total_value_pln - start_value - net_flows
+
+    acquired = {
+        key: book.open_lots[0].acquired
+        for key, book in replay_lots(ctx.entries, ctx.fx).books.items()
+        if book.open_lots
+    }
+    acquired |= {
+        key: book.open_lots[0].opened
+        for key, book in replay_futures(ctx.entries, ctx.fx).books.items()
+        if book.open_lots
+    }
+
+    def move(account_id: str, symbol: str) -> Decimal | None:
+        info = ctx.instruments[symbol]
+        began = max(start, acquired[(account_id, symbol)])
+        if began >= ctx.as_of:
+            return None
+        before = _pln_price(ctx, info, began)
+        return (_pln_price(ctx, info, ctx.as_of) / before - 1) * 100 if before else None
+
+    positions = [
+        PositionRow(
+            p.account_id,
+            p.symbol,
+            p.name,
+            p.kind,
+            p.sleeve,
+            p.value_pln,
+            p.weight,
+            move(p.account_id, p.symbol),
+        )
+        for p in now.positions
+    ] + [
+        PositionRow(
+            f.account_id,
+            f.symbol,
+            f.name,
+            "future",
+            f.sleeve,
+            f.unrealized_pl_pln,
+            f.weight,
+            move(f.account_id, f.symbol),
+        )
+        for f in now.futures
+    ]
+    positions.sort(key=lambda r: (-r.value_pln, r.account_id, r.symbol))
+
+    total = now.total_value_pln
+    sleeves = []
+    for sleeve, (name, caption, tone) in SLEEVE_META.items():
+        summary = now.by_sleeve[sleeve]
+        has_cost = summary.cost_pln != 0
+        sleeves.append(
+            SleeveRow(
+                sleeve,
+                name,
+                caption,
+                tone,
+                summary.value_pln,
+                summary.weight,
+                summary.unrealized_pl_pln if has_cost else summary.value_pln,
+                summary.unrealized_pl_pln / summary.cost_pln * 100 if has_cost else None,
+                now.futures_notional_pln if sleeve is Sleeve.CONTRACTS else None,
+            )
+        )
+    names = {a.id: a.name for a in ctx.accounts}
+    accounts = tuple(
+        AccountRow(
+            a.id,
+            names[a.id],
+            summary.total_value_pln,
+            summary.total_value_pln / total if total else ZERO,
+        )
+        for a, summary in ((a, now.by_account[a.id]) for a in ctx.accounts)
+    )
+
+    income = dividend_summary(ctx.entries, ctx.fx, ctx.as_of)
+    by_month = tuple(
+        (month, income.by_month.get((month.year, month.month), ZERO))
+        for month in _month_starts(ctx.as_of)
+    )
+    return DashboardData(
+        period=period,
+        as_of=ctx.as_of,
+        start=start,
+        total_pln=total,
+        change_pln=change,
+        return_pct=result.return_pct if result else None,
+        series=tuple(
+            (day, valuation(day).total_value_pln) for day in _sample_dates(period, ctx.as_of)
+        ),
+        cash_pln=now.cash_value_pln,
+        sleeves=tuple(sleeves),
+        positions=tuple(positions),
+        accounts=accounts,
+        dividends_by_month=by_month,
+        dividends_net_12m_pln=sum((value for _, value in by_month), ZERO),
+        margin_pln=now.margin_pln,
+    )

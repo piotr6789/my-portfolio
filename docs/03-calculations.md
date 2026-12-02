@@ -84,6 +84,15 @@ XTB schedule facts (commission %, minimums, FX spread, free monthly turnover) ar
 - Show native-currency return and PLN return separately (FX effect).
 - Benchmark comparison optional (open question #5).
 
+### Period returns on the dashboard (`domain/returns.py`, `services/dashboard.py`)
+
+The headline change and return for a period (1D, 1W, 1M, 3M, 1Y) use the **Modified Dietz** method so that
+money deposited or withdrawn never looks like a gain: `gain = end - start - net flows`, `return = gain /
+(start + sum(flow * (days left / period days)))`. A position's pill is the move of its price in PLN over the
+period (from its purchase day when bought during the period); a sleeve's pill is its result since purchase
+relative to cost (futures have no cost basis and show a dash). The value history is the engine's valuation
+of the whole ledger on each sampled day.
+
 ## 6. Dividends
 
 Record gross, withholding tax, net per payment (and currency). PLN value at the
