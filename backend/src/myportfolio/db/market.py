@@ -107,3 +107,28 @@ def load_snapshot(session: Session) -> Snapshot:
 
 def load_sleeves(session: Session) -> dict[str, Sleeve]:
     return {r.symbol: Sleeve(r.sleeve) for r in session.scalars(select(InstrumentRow))}
+
+
+MAX_PROVIDER_SYMBOL = 64
+
+
+def update_instrument(
+    session: Session, symbol: str, sleeve: Sleeve, provider_symbol: str
+) -> InstrumentRow:
+    """The owner's edits of one instrument. Futures always belong to Contracts and nothing else
+    can, because the engine values futures by their result, not as holdings."""
+    row = session.get(InstrumentRow, symbol)
+    if row is None:
+        raise KeyError(symbol)
+    provider_symbol = provider_symbol.strip()
+    if not provider_symbol or len(provider_symbol) > MAX_PROVIDER_SYMBOL:
+        raise ValueError("Symbol u dostawcy musi mieć od 1 do 64 znaków.")
+    if not provider_symbol.isprintable():
+        raise ValueError("Symbol u dostawcy zawiera niedozwolone znaki.")
+    if (row.kind == "future") != (sleeve is Sleeve.CONTRACTS):
+        raise ValueError(
+            "Kontrakty należą do portfela Kontrakty, a akcje i ETF-y do Core lub Satellite."
+        )
+    row.sleeve = sleeve.value
+    row.provider_symbol = provider_symbol
+    return row

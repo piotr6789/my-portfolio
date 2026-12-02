@@ -67,3 +67,21 @@
 .steps strong { color: var(--text); }
 .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
 code { font-size: 0.9em; padding: 0.1em 0.4em; background: var(--surface-2); border-radius: 6px; }
+
+/* ---- Forms and notices (instrument editing) ---------------------------------------------- */
+.field {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  min-height: 2.5rem;
+}
+.field:disabled { opacity: 0.7; }
+.field--mono { font-variant-numeric: tabular-nums; min-width: 9rem; }
+.notice { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-weight: 600;
+  margin-bottom: var(--space-4); }
+.inline-form { display: inline; margin-left: var(--space-2); }
+.notice--ok { background: var(--gain-soft); color: var(--gain); }
+.notice--error { background: var(--loss-soft); color: var(--loss); }
