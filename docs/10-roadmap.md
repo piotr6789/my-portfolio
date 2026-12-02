@@ -63,7 +63,9 @@ Tick boxes in the PR that completes the item.
 
 ## Phase 5 — Screens (on demo data)
 - [ ] App shell + navigation, loading/empty/error states
-- [ ] Dashboard, sleeve views, accounts, position detail
+- [x] Dashboard and sleeve views (`/sleeves`: tabs, composition donut, holdings table with the instrument/FX/fee
+      split, futures exposure and margin)
+- [ ] Accounts and position detail
 - [ ] Dividends, fees, instruments mapping editor
 - [ ] Import screen (empty state, preview, issues list)
 - [ ] Settings (theme, display currency, targets, API keys status)

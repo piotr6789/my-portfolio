@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import pill, stat %}
+{% from "components/charts.html" import donut_chart %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/screens.css') }}">{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Portfele</h1>
+    <p>Podział na część podstawową, satelitarną i kontrakty</p>
+  </div>
+</header>
+
+{% if not screen %}
+{% include "partials/dashboard_empty.html" %}
+{% else %}
+<nav class="tabs" aria-label="Wybór portfela">
+  {% for tab in screen.tabs %}
+  <a href="/sleeves?sleeve={{ tab.key }}"{% if tab.key == screen.selected %} aria-current="page"{% endif %}>{{ tab.name }}</a>
+  {% endfor %}
+</nav>
+
+<div class="screen-top">
+  <section class="card" aria-label="Podsumowanie portfela {{ screen.page.name }}">
+    <span class="stat-label">{{ screen.page.name }} · {{ screen.page.caption }}</span>
+    <div class="stat-value num">{{ screen.value|money }}</div>
+    <div class="stat-delta">
+      {{ pill(screen.page.return_pct) }}
+      <span class="num text-{{ screen.unrealized.amount|signclass }}">{{ screen.unrealized|smoney }}</span>
+      <span class="muted">{% if screen.page.futures %}niezrealizowany wynik{% else %}od zakupu{% endif %} · {{ screen.weight|pct }} portfela</span>
+    </div>
+    {% if screen.page.holdings %}
+    <div class="split" role="group" aria-label="Z czego składa się wynik">
+      <div class="stat"><span class="stat-label">Cena papieru</span><span class="stat-value num text-{{ screen.instrument.amount|signclass }}">{{ screen.instrument|smoney }}</span></div>
+      <div class="stat"><span class="stat-label">Kurs walutowy</span><span class="stat-value num text-{{ screen.fx.amount|signclass }}">{{ screen.fx|smoney }}</span></div>
+      <div class="stat"><span class="stat-label">Opłaty</span><span class="stat-value num text-{{ screen.fees.amount|signclass }}">{{ screen.fees|smoney }}</span></div>
+    </div>
+    <p class="hint">Wynik rozbity na zmianę ceny (po kursie z dnia zakupu), zmianę kursu waluty i zapłacone opłaty. Koszt zakupu: {{ screen.cost|money }}.</p>
+    {% else %}
+    <div class="split" role="group" aria-label="Ekspozycja kontraktów">
+      <div class="stat"><span class="stat-label">Ekspozycja</span><span class="stat-value num">{{ screen.exposure|money }}</span></div>
+      <div class="stat"><span class="stat-label">Depozyt (szac.)</span><span class="stat-value num">{{ screen.margin|money }}</span></div>
+      <div class="stat"><span class="stat-label">Kontrakty</span><span class="stat-value num">{{ screen.page.futures|length }}</span></div>
+    </div>
+    <p class="hint">Kontrakty nie mają kosztu zakupu: do kapitału liczy się tylko ich niezrealizowany wynik. Depozyt to szacunek (10% ekspozycji).</p>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="h-comp">
+    <h2 id="h-comp">Skład</h2>
+    {% call donut_chart(screen.donut, screen.donut_labels, screen.donut_aria) %}
+      <span class="muted">{{ screen.weight|pct }}</span>
+      <span class="muted">portfela</span>
+    {% endcall %}
+  </section>
+</div>
+
+<section class="card" aria-labelledby="h-pos">
+  <h2 id="h-pos">Pozycje <span class="muted">{{ screen.page.holdings|length + screen.page.futures|length }}</span></h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela pozycji, przewijana poziomo">
+    {% if screen.page.holdings %}
+    <table class="table">
+      <thead><tr>
+        <th>Instrument</th><th>Konto</th><th class="num-col">Ilość</th><th class="num-col">Śr. koszt</th>
+        <th class="num-col">Kurs</th><th class="num-col">Wartość</th><th class="num-col">Cena</th>
+        <th class="num-col">Kurs wal.</th><th class="num-col">Opłaty</th><th class="num-col">Wynik</th>
+      </tr></thead>
+      <tbody>
+        {% for h in screen.page.holdings %}
+        <tr>
+          <td><div class="instrument-cell"><span class="badge" data-tone="{{ h.symbol|tone }}" aria-hidden="true">{{ h.symbol[:4] }}</span><div><div class="row-ticker">{{ h.symbol }}</div><div class="row-sub">{{ h.name }}</div></div></div></td>
+          <td>{{ h.account_name }}</td>
+          <td class="num-col num">{{ h.quantity|num(0) }}</td>
+          <td class="num-col num">{{ h.avg_cost|money(h.currency) }}</td>
+          <td class="num-col num">{{ h.price|money(h.currency) }}</td>
+          <td class="num-col num"><strong>{{ h.value_pln|pln }}</strong><div class="row-sub">{{ (h.weight_in_sleeve * 100)|pct }} portfela</div></td>
+          <td class="num-col num text-{{ h.instrument_pl_pln|signclass }}">{{ h.instrument_pl_pln|spln }}</td>
+          <td class="num-col num text-{{ h.fx_pl_pln|signclass }}">{{ h.fx_pl_pln|spln }}</td>
+          <td class="num-col num text-{{ (-h.fees_pln)|signclass }}">{{ (-h.fees_pln)|spln }}</td>
+          <td class="num-col">{{ pill(h.return_pct) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <table class="table">
+      <thead><tr>
+        <th>Kontrakt</th><th>Konto</th><th class="num-col">Liczba</th><th class="num-col">Śr. wejście</th>
+        <th class="num-col">Kurs</th><th class="num-col">Mnożnik</th><th class="num-col">Ekspozycja</th>
+        <th class="num-col">Depozyt</th><th class="num-col">Wynik</th>
+      </tr></thead>
+      <tbody>
+        {% for f in screen.page.futures %}
+        <tr>
+          <td><div class="instrument-cell"><span class="badge" data-tone="{{ f.symbol|tone }}" aria-hidden="true">{{ f.symbol[:4] }}</span><div><div class="row-ticker">{{ f.symbol }}</div><div class="row-sub">{{ f.name }}</div></div></div></td>
+          <td>{{ f.account_name }}</td>
+          <td class="num-col num">{{ f.contracts }}</td>
+          <td class="num-col num">{{ f.avg_entry_price|money(f.currency) }}</td>
+          <td class="num-col num">{{ f.price|money(f.currency) }}</td>
+          <td class="num-col num">{{ f.multiplier|num(0) }}</td>
+          <td class="num-col num">{{ f.notional_pln|pln }}</td>
+          <td class="num-col num">{{ f.margin_pln|pln }}</td>
+          <td class="num-col num text-{{ f.unrealized_pl_pln|signclass }}">{{ f.unrealized_pl_pln|spln }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

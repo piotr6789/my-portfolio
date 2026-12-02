@@ -1,0 +1,36 @@
+/* Shared by the detail screens (Portfele, Konta, pozycja). */
+.tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  margin-bottom: var(--space-5);
+}
+.tabs a {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-weight: 700;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.tabs a:hover { color: var(--text); text-decoration: none; }
+.tabs a[aria-current="page"] { background: var(--primary); color: var(--on-primary); }
+
+.screen-top { display: grid; gap: var(--space-5); margin-bottom: var(--space-5); }
+.split { display: grid; gap: var(--space-3); grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.split .stat-value { font-size: var(--text-lg); letter-spacing: -0.01em; }
+.facts { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  margin-top: var(--space-4); }
+.hint { color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-3); }
+
+.table-scroll { overflow-x: auto; margin-inline: calc(var(--space-5) * -1); padding-inline: var(--space-5); }
+.table th, .table td { white-space: nowrap; }
+.table td .row-ticker, .table td .row-sub { white-space: nowrap; }
+.instrument-cell { display: flex; align-items: center; gap: var(--space-3); }
+.instrument-cell .badge { width: 2rem; height: 2rem; }
+
+@media (min-width: 60rem) {
+  .screen-top { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+}
