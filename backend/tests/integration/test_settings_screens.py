@@ -122,8 +122,10 @@ class TestInstruments:
         assert rows["AAPL"].source == "Twelve Data"
         assert rows["PKO"].provider_symbol == "PKO.WAR"
 
-    def test_it_says_editing_comes_with_the_database(self, demo_client: TestClient) -> None:
-        assert "razem z bazą danych" in demo_client.get("/instruments").text
+    def test_it_explains_what_can_be_edited(self, demo_client: TestClient) -> None:
+        html = demo_client.get("/instruments").text
+        assert "kontrakty zawsze należą do Kontrakty" in html
+        assert 'method="post" action="/instruments/AAPL"' in html
 
     def test_without_data_it_explains_what_to_do(self, client: TestClient) -> None:
         html = client.get("/instruments").text

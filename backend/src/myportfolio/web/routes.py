@@ -2,10 +2,14 @@
 
 import asyncio
 from typing import Annotated
+from urllib.parse import parse_qs, quote, urlsplit
 
-from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi.responses import HTMLResponse, RedirectResponse
 
+from myportfolio.db.market import update_instrument
+from myportfolio.db.session import session_scope
+from myportfolio.domain.portfolio import Sleeve
 from myportfolio.services.accounts import build_accounts, build_dividends, build_fees
 from myportfolio.services.dashboard import DEFAULT_PERIOD, build_dashboard_data
 from myportfolio.services.holdings import build_sleeve_page
@@ -27,6 +31,7 @@ from myportfolio.web.design_gallery import (
 )
 from myportfolio.web.instruments_view import instrument_rows
 from myportfolio.web.position_view import build_position_screen
+from myportfolio.web.refresh import refresh_portfolio
 from myportfolio.web.settings_view import assumptions, data_sources
 from myportfolio.web.sleeves_view import SleeveScreen, build_sleeve_screen, parse_sleeve
 
@@ -158,8 +163,9 @@ async def import_page(request: Request) -> HTMLResponse:
     return _render(request, "pages/import.html", active="settings", page_title="Import")
 
 
-@router.get("/instruments", response_class=HTMLResponse)
-async def instruments(request: Request) -> HTMLResponse:
+def _instruments_page(
+    request: Request, *, saved: str | None = None, error: str | None = None, status: int = 200
+) -> HTMLResponse:
     demo = getattr(request.app.state, "demo", None)
     rows = (
         instrument_rows(
@@ -168,13 +174,51 @@ async def instruments(request: Request) -> HTMLResponse:
         if demo
         else ()
     )
-    return _render(
+    response = _render(
         request,
         "pages/instruments.html",
         active="settings",
         page_title="Instrumenty",
         rows=rows,
+        saved=saved,
+        error=error,
     )
+    response.status_code = status
+    return response
+
+
+@router.get("/instruments", response_class=HTMLResponse)
+async def instruments(request: Request, saved: str | None = None) -> HTMLResponse:
+    return _instruments_page(request, saved=saved)
+
+
+def _same_origin(request: Request) -> bool:
+    """Reject cross-site form posts: the app has no login, so the Origin check is the guard."""
+    origin = request.headers.get("origin")
+    return origin is None or urlsplit(origin).netloc == request.headers.get("host")
+
+
+@router.post("/instruments/{symbol}")
+async def update_instrument_route(request: Request, symbol: str) -> Response:
+    if not _same_origin(request):
+        raise HTTPException(status_code=403, detail="cross-site request")
+    engine = getattr(request.app.state, "db", None)
+    if engine is None:
+        raise HTTPException(status_code=404)
+    form = parse_qs((await request.body()).decode("utf-8", "replace"))
+    try:
+        sleeve = Sleeve(form.get("sleeve", [""])[0])
+    except ValueError:
+        return _instruments_page(request, error="Nieznany portfel.", status=422)
+    try:
+        with session_scope(engine) as session:
+            update_instrument(session, symbol, sleeve, form.get("provider_symbol", [""])[0])
+    except KeyError:
+        raise HTTPException(status_code=404) from None
+    except ValueError as error:
+        return _instruments_page(request, error=str(error), status=422)
+    refresh_portfolio(request.app)
+    return RedirectResponse(f"/instruments?saved={quote(symbol)}", status_code=303)
 
 
 @router.get("/design", response_class=HTMLResponse)

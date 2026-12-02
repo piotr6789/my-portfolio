@@ -69,8 +69,8 @@ Tick boxes in the PR that completes the item.
 - [x] Position detail (`/positions/{account}/{symbol}`: lots, trades, realized results, dividends, price chart;
       linked from the dashboard and the sleeves table)
 - [x] Dividends and fees (tabs of `/accounts`: withholding tax per company, monthly chart, fees by category and account)
-- [x] Instruments screen (`/instruments`, read-only: kind, sleeve, currency, price unit, provider symbol and
-      source); editing arrives with the database
+- [x] Instruments screen (`/instruments`): kind, sleeve, currency, provider symbol and source; the sleeve
+      (Core/Satellite) and provider symbol are editable and stored; futures stay in Contracts
 - [x] Import screen (`/import`: empty state explaining the future flow; preview and issues list arrive with
       the importers)
 - [x] Settings (`/settings`: data mode, theme choice, API key status without values, the unverified

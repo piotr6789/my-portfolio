@@ -22,6 +22,8 @@ class InstrumentRow:
     exchange: str
     provider_symbol: str
     source: str
+    sleeve_key: str = ""
+    fixed_sleeve: bool = False  # futures cannot leave Contracts
 
 
 def instrument_rows(
@@ -39,6 +41,8 @@ def instrument_rows(
             exchange=i.exchange or "—",
             provider_symbol=i.provider_symbol,
             source=SOURCE_LABELS[i.provider],
+            sleeve_key=(sleeves.get(i.symbol) or default_sleeve(i.kind)).value,
+            fixed_sleeve=i.kind == "future",
         )
         for i in snapshot.instruments
     ]
