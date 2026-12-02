@@ -1,3 +1,8 @@
+/* Register the service worker (installable app, offline shell). */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+}
+
 /* Minimal progressive enhancement. The app works without JS; this adds the theme toggle. */
 (function () {
   "use strict";
