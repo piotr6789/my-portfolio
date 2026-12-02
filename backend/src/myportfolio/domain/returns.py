@@ -65,6 +65,39 @@ def xirr(flows: Iterable[tuple[date, Decimal]]) -> Decimal | None:
 
 
 @dataclass(frozen=True)
+class PeriodReturn:
+    gain: Decimal  # end - start - net flows
+    return_pct: Decimal
+
+
+def modified_dietz(
+    start_value: Decimal,
+    end_value: Decimal,
+    flows: Iterable[tuple[date, Decimal]],
+    start: date,
+    end: date,
+) -> PeriodReturn | None:
+    """Return over a period that excludes the effect of money moved in or out (Modified Dietz).
+
+    ``flows`` are external contributions (deposits positive, withdrawals negative). Each flow is
+    weighted by the share of the period it was invested for. ``None`` when the period has no
+    length or no capital at risk."""
+    days = (end - start).days
+    if days <= 0:
+        return None
+    flow_list = [(day, amount) for day, amount in flows if start < day <= end or day == start]
+    net = sum((amount for _, amount in flow_list), ZERO)
+    weighted = sum(
+        (amount * Decimal((end - day).days) / Decimal(days) for day, amount in flow_list), ZERO
+    )
+    capital = start_value + weighted
+    if capital <= 0:
+        return None
+    gain = end_value - start_value - net
+    return PeriodReturn(gain, gain / capital * 100)
+
+
+@dataclass(frozen=True)
 class ReturnsSummary:
     deposits_pln: Decimal
     withdrawals_pln: Decimal
