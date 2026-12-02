@@ -67,7 +67,7 @@
       <tbody>
         {% for h in screen.page.holdings %}
         <tr>
-          <td><div class="instrument-cell"><span class="badge" data-tone="{{ h.symbol|tone }}" aria-hidden="true">{{ h.symbol[:4] }}</span><div><div class="row-ticker">{{ h.symbol }}</div><div class="row-sub">{{ h.name }}</div></div></div></td>
+          <td><div class="instrument-cell"><span class="badge" data-tone="{{ h.symbol|tone }}" aria-hidden="true">{{ h.symbol[:4] }}</span><div><div class="row-ticker"><a href="/positions/{{ h.account_id }}/{{ h.symbol }}">{{ h.symbol }}</a></div><div class="row-sub">{{ h.name }}</div></div></div></td>
           <td>{{ h.account_name }}</td>
           <td class="num-col num">{{ h.quantity|num(0) }}</td>
           <td class="num-col num">{{ h.avg_cost|money(h.currency) }}</td>
@@ -91,7 +91,7 @@
       <tbody>
         {% for f in screen.page.futures %}
         <tr>
-          <td><div class="instrument-cell"><span class="badge" data-tone="{{ f.symbol|tone }}" aria-hidden="true">{{ f.symbol[:4] }}</span><div><div class="row-ticker">{{ f.symbol }}</div><div class="row-sub">{{ f.name }}</div></div></div></td>
+          <td><div class="instrument-cell"><span class="badge" data-tone="{{ f.symbol|tone }}" aria-hidden="true">{{ f.symbol[:4] }}</span><div><div class="row-ticker"><a href="/positions/{{ f.account_id }}/{{ f.symbol }}">{{ f.symbol }}</a></div><div class="row-sub">{{ f.name }}</div></div></div></td>
           <td>{{ f.account_name }}</td>
           <td class="num-col num">{{ f.contracts }}</td>
           <td class="num-col num">{{ f.avg_entry_price|money(f.currency) }}</td>

@@ -66,7 +66,8 @@ Tick boxes in the PR that completes the item.
 - [x] Dashboard and sleeve views (`/sleeves`: tabs, composition donut, holdings table with the instrument/FX/fee
       split, futures exposure and margin)
 - [x] Accounts (`/accounts`: value, deposits, gain, XIRR, cash and IKE limits per account)
-- [ ] Position detail
+- [x] Position detail (`/positions/{account}/{symbol}`: lots, trades, realized results, dividends, price chart;
+      linked from the dashboard and the sleeves table)
 - [x] Dividends and fees (tabs of `/accounts`: withholding tax per company, monthly chart, fees by category and account)
 - [ ] Instruments mapping editor
 - [ ] Import screen (empty state, preview, issues list)

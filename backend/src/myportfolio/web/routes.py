@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse
 from myportfolio.services.accounts import build_accounts, build_dividends, build_fees
 from myportfolio.services.dashboard import DEFAULT_PERIOD, build_dashboard_data
 from myportfolio.services.holdings import build_sleeve_page
+from myportfolio.services.position import build_position_detail
 from myportfolio.web.accounts_view import KIND_LABELS, VIEWS, dividend_chart, parse_view
 from myportfolio.web.charts import area_chart, area_series, bar_chart, donut
 from myportfolio.web.dashboard_view import PERIODS as PERIODS_OPTIONS
@@ -24,6 +25,7 @@ from myportfolio.web.design_gallery import (
     color_token_names,
     sample_value_series,
 )
+from myportfolio.web.position_view import build_position_screen
 from myportfolio.web.sleeves_view import SleeveScreen, build_sleeve_screen, parse_sleeve
 
 router = APIRouter(include_in_schema=False)
@@ -89,6 +91,21 @@ async def sleeves(request: Request, sleeve: str = "core") -> HTMLResponse:
         screen = build_sleeve_screen(build_sleeve_page(context, selected))
     return _render(
         request, "pages/sleeves.html", active="sleeves", page_title="Portfele", screen=screen
+    )
+
+
+@router.get("/positions/{account_id}/{symbol}", response_class=HTMLResponse)
+async def position(request: Request, account_id: str, symbol: str) -> HTMLResponse:
+    context = getattr(request.app.state, "portfolio", None)
+    detail = build_position_detail(context, account_id, symbol) if context else None
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Nie ma takiej pozycji")
+    return _render(
+        request,
+        "pages/position.html",
+        active="sleeves",
+        page_title=f"{symbol} · {detail.name}",
+        screen=build_position_screen(detail),
     )
 
 

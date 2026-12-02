@@ -86,6 +86,10 @@
   border-bottom: 1px solid var(--border);
 }
 .row:last-child { border-bottom: 0; }
+.row--link { color: inherit; border-radius: var(--radius-md); margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2); transition: background var(--dur-fast) var(--ease-out); }
+.row--link:hover { background: var(--surface-2); text-decoration: none; }
+.row-ticker a { color: inherit; }
 
 /* Fixed-height list with its own scroll: the card never grows with the number of rows.
    Scroll shadows (pure CSS) appear only on the side where more rows are hidden. */
