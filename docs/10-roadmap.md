@@ -45,8 +45,8 @@ Tick boxes in the PR that completes the item.
 
 ## Phase 3 — Calculation engine (domain)
 - [x] Ledger entries, lots, FIFO, FX rate policy (`domain/ledger.py`, `domain/lots.py`, `domain/fx.py`)
-- [ ] Valuation, PLN cost basis, P/L split (instrument vs FX), fees
-- [ ] Sleeves Core / Satellite / Contracts; consolidated and per-account snapshots
+- [x] Valuation, PLN cost basis, P/L split (instrument vs FX), fees (`domain/portfolio.py`)
+- [x] Sleeves Core / Satellite / Contracts; consolidated and per-account snapshots (futures valued in the next step)
 - [ ] Futures: multiplier, tick size, daily mark-to-market, margin, expiry/roll
 - [ ] XIRR; dividend model with WHT; IKE contribution tracking
 - [ ] Coverage gates: `domain/` ≥ 95%

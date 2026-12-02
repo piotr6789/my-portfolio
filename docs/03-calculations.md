@@ -40,6 +40,16 @@ strictly *before* the transaction day; valuation uses the last rate on or before
 Commissions shared between lots are allocated pro rata at 10 decimal places, which keeps every figure
 finite so the identity and the conservation of commissions hold exactly (property-tested).
 
+### Valuation (`domain/portfolio.py`)
+
+`value_portfolio(entries, accounts, instruments, prices, fx, as_of)` replays the ledger up to `as_of`
+and returns positions (quantity, average cost, price, value, cost, instrument/FX/fee split, weight),
+cash per account and currency, a realized summary, and totals by sleeve and by account. Positions are
+valued at the last price on or before `as_of` and the last FX rate on or before `as_of`. Invariants
+(tested): consolidated value equals the sum of the accounts, sleeves partition the positions, and every
+position satisfies `unrealized = instrument + fx - fees`. On the demo ledger the engine is cross-checked
+against an independent quantity x price x rate computation.
+
 ## 4. Fees
 
 Source of truth = fees in the export (commission column / Fee operations / FX
