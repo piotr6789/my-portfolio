@@ -1,6 +1,8 @@
 """Adapters that let the calculation engine run on the demo snapshot and ledger."""
 
 import itertools
+import math
+import zlib
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import date
@@ -49,9 +51,22 @@ class SnapshotPrices:
         return to_major(instrument.closes[max(eligible)], unit)
 
 
+def _wiggle(symbol: str, fraction: float) -> Decimal:
+    """A deterministic, natural-looking wobble (up to 3%) that is exactly zero at both ends of a
+    segment, so the path still passes through every anchor price."""
+    seed = zlib.crc32(symbol.encode())
+    frequency = 3 + seed % 4
+    phase = (seed >> 3) % 628 / 100
+    value = (
+        0.03 * math.sin(math.pi * fraction) * math.sin(2 * math.pi * frequency * fraction + phase)
+    )
+    return Decimal(str(round(value, 8)))
+
+
 class LedgerAnchoredPrices:
     """Prices for any day: the real snapshot closes inside the snapshot window, and before it a
-    synthetic path that passes exactly through every trade price in the ledger (linear in time).
+    synthetic path that passes exactly through every trade price in the ledger (linear in time with
+    a small deterministic wobble in between, so charts do not look like straight lines).
 
     The snapshot only holds about a week of closes, but the engine must value the portfolio on
     earlier days too. Anchoring on the ledger's own trade prices keeps cost basis and the value
@@ -78,7 +93,11 @@ class LedgerAnchoredPrices:
         for (d0, p0), (d1, p1) in itertools.pairwise(points):
             if d0 <= day <= d1:
                 span = Decimal((d1 - d0).days) or Decimal(1)
-                return p0 + (p1 - p0) * Decimal((day - d0).days) / span
+                fraction = Decimal((day - d0).days) / span
+                linear = p0 + (p1 - p0) * fraction
+                return (linear * (1 + _wiggle(symbol, float(fraction)))).quantize(
+                    Decimal("0.000001")
+                )
         return points[-1][1]  # pragma: no cover - the window start is always the last anchor
 
 

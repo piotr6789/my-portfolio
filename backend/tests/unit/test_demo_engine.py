@@ -1,5 +1,6 @@
 """The engine run on the demo ledger, cross-checked against an independent computation."""
 
+import itertools
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
@@ -186,7 +187,9 @@ class TestLedgerAnchoredPrices:
         for buy in buys:
             assert prices.price(buy.symbol, buy.on) == buy.price
 
-    def test_between_two_trades_the_price_moves_linearly(self, ledger: DemoLedger) -> None:
+    def test_between_two_trades_the_price_stays_near_the_straight_line(
+        self, ledger: DemoLedger
+    ) -> None:
         from myportfolio.domain.ledger import Buy
 
         prices = self.prices(ledger)
@@ -197,7 +200,7 @@ class TestLedgerAnchoredPrices:
         first, second = aapl[0], aapl[1]
         middle = first.on + (second.on - first.on) / 2
         expected = (first.price + second.price) / 2
-        assert abs(prices.price("AAPL", middle) - expected) < expected * D("0.01")
+        assert abs(prices.price("AAPL", middle) - expected) < expected * D("0.04")
 
     def test_before_the_first_trade_the_first_price_is_held(self, ledger: DemoLedger) -> None:
         from myportfolio.domain.ledger import Buy
@@ -293,3 +296,24 @@ class TestReturnsAndIncomeOnTheDemoLedger:
         assert set(years) == {2025, 2026}
         assert not any(y.exceeded for y in years.values())
         assert all(y.remaining is not None and y.remaining > 0 for y in years.values())
+
+
+def test_the_wobble_makes_the_path_irregular_but_deterministic(ledger: DemoLedger) -> None:
+    from datetime import timedelta
+
+    prices = LedgerAnchoredPrices(ledger.snapshot, ledger.entries)
+    days = [date(2026, 6, 20) + timedelta(days=3 * i) for i in range(30)]
+    series = [prices.price("AAPL", d) for d in days]
+    assert series == [prices.price("AAPL", d) for d in days]  # deterministic
+    steps = [b - a for a, b in itertools.pairwise(series)]
+    assert any(s > 0 for s in steps)
+    assert any(s < 0 for s in steps)  # not a straight line: it changes direction
+
+
+def test_the_wobble_never_exceeds_three_percent_of_the_straight_line() -> None:
+    from myportfolio.demo.engine import _wiggle
+
+    values = [abs(_wiggle(sym, f / 100)) for sym in ("AAPL", "KO", "PKO") for f in range(101)]
+    assert max(values) <= D("0.03")
+    assert _wiggle("AAPL", 0.0) == 0
+    assert _wiggle("AAPL", 1.0) < D("1e-7")
