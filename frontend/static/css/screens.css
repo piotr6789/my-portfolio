@@ -25,7 +25,17 @@
   margin-top: var(--space-4); }
 .hint { color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-3); }
 
-.table-scroll { overflow-x: auto; margin-inline: calc(var(--space-5) * -1); padding-inline: var(--space-5); }
+.table-scroll {
+  overflow-x: auto;
+  margin-inline: calc(var(--space-5) * -1);
+  padding-inline: var(--space-5);
+  /* edge shadows that only show while there is more to scroll to */
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, var(--shadow-color), transparent) left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--shadow-color), transparent) right / 0.75rem 100% no-repeat scroll;
+}
 .table th, .table td { white-space: nowrap; }
 .table td .row-ticker, .table td .row-sub { white-space: nowrap; }
 .instrument-cell { display: flex; align-items: center; gap: var(--space-3); }

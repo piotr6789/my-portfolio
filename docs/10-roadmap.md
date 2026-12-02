@@ -77,9 +77,13 @@ Tick boxes in the PR that completes the item.
       assumptions); target allocation needs persistence and waits for the database
 
 ## Phase 6 — UX polish
-- [ ] Accessibility pass (contrast, keyboard, reduced motion)
-- [ ] Responsive layouts, PWA manifest and offline shell
-- [ ] Performance audit against budgets (LCP/INP/CLS), no jank on phone over LAN
+- [x] Accessibility pass: WCAG AA contrast of every token pair in both themes is a test; structure checks on
+      every page (one h1, skip link, labelled buttons, one current nav item); focus and reduced motion rules;
+      scrollable tables are keyboard-focusable and show an edge shadow
+- [x] Responsive layouts checked at phone width; PWA: manifest, icons (incl. maskable), service worker that
+      caches only static assets and an offline page, never pages with financial data
+- [~] Performance: payload budgets enforced by tests (HTML, CSS, JS gzipped). Still open: LCP/INP/CLS
+      measurement and a check on a real phone over the LAN, which need the owner's device
 
 ## Phase 7 — Real data
 - [ ] Owner provides anonymized XTB samples

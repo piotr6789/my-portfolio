@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Brak połączenia · MyPortfolio</title>
+  <style>
+    :root { color-scheme: light dark; font-family: ui-rounded, system-ui, sans-serif; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; text-align: center;
+           padding: 1.5rem; background: light-dark(#F5F6FA, #0D0E1A); color: light-dark(#14142B, #F1F2FA); }
+    p { max-width: 28rem; color: light-dark(#5B5F77, #A1A5C0); line-height: 1.5; }
+    a { color: light-dark(#5B4BDB, #8F82FF); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Brak połączenia z aplikacją</h1>
+    <p>Aplikacja działa na Twoim komputerze. Sprawdź, czy kontener jest uruchomiony
+       (<code>docker compose up</code>) i czy telefon jest w tej samej sieci, a potem spróbuj ponownie.
+       Dane portfela nie są przechowywane offline.</p>
+    <p><a href="/">Spróbuj ponownie</a></p>
+  </main>
+</body>
+</html>

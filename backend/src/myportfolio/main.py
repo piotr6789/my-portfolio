@@ -16,6 +16,7 @@ from myportfolio.demo.snapshot import load_snapshot
 from myportfolio.observability.logging import configure_logging
 from myportfolio.observability.metrics import Metrics
 from myportfolio.observability.middleware import ObservabilityMiddleware
+from myportfolio.web import pwa
 from myportfolio.web import routes as web_routes
 from myportfolio.web.static_files import VersionedStaticFiles
 from myportfolio.web.templating import build_templates
@@ -48,6 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.portfolio = demo_context(app.state.demo)
         app.state.ike_limits = IKE_YEARLY_LIMIT_PLN
         app.include_router(demo_api.router)
+    app.include_router(pwa.router)
     app.include_router(web_routes.router)
     app.mount("/static", VersionedStaticFiles(directory=settings.static_dir), name="static")
     return app
