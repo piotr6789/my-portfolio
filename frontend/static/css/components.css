@@ -1,5 +1,10 @@
 /* Component library. Every value comes from tokens.css; the /design page shows all of it. */
 
+/* Signed figures: color plus an explicit +/− sign, never color alone. */
+.text-gain { color: var(--gain); font-weight: 700; }
+.text-loss { color: var(--loss); font-weight: 700; }
+.text-flat { color: var(--text-muted); font-weight: 700; }
+
 /* ---- Pills: results and labels ------------------------------------------------------------ */
 .pill {
   display: inline-flex;

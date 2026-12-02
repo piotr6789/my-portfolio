@@ -3,10 +3,11 @@
 import asyncio
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 
 from myportfolio.services.dashboard import DEFAULT_PERIOD, build_dashboard_data
+from myportfolio.services.holdings import build_sleeve_page
 from myportfolio.web.charts import area_chart, area_series, bar_chart, donut
 from myportfolio.web.dashboard_view import PERIODS as PERIODS_OPTIONS
 from myportfolio.web.dashboard_view import DashboardView, build_dashboard_view
@@ -21,6 +22,7 @@ from myportfolio.web.design_gallery import (
     color_token_names,
     sample_value_series,
 )
+from myportfolio.web.sleeves_view import SleeveScreen, build_sleeve_screen, parse_sleeve
 
 router = APIRouter(include_in_schema=False)
 
@@ -74,8 +76,18 @@ async def dashboard_partial(request: Request, period: PeriodQuery = DEFAULT_PERI
 
 
 @router.get("/sleeves", response_class=HTMLResponse)
-async def sleeves(request: Request) -> HTMLResponse:
-    return _placeholder(request, "sleeves", "Portfele")
+async def sleeves(request: Request, sleeve: str = "core") -> HTMLResponse:
+    try:
+        selected = parse_sleeve(sleeve)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Nie ma takiego portfela") from None
+    context = getattr(request.app.state, "portfolio", None)
+    screen: SleeveScreen | None = None
+    if context is not None:
+        screen = build_sleeve_screen(build_sleeve_page(context, selected))
+    return _render(
+        request, "pages/sleeves.html", active="sleeves", page_title="Portfele", screen=screen
+    )
 
 
 @router.get("/accounts", response_class=HTMLResponse)

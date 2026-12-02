@@ -7,9 +7,6 @@
   gap: var(--space-4); margin-bottom: var(--space-4); }
 .hero-foot { margin-top: var(--space-3); font-size: var(--text-sm); }
 
-.text-gain { color: var(--gain); font-weight: 700; }
-.text-loss { color: var(--loss); font-weight: 700; }
-.text-flat { color: var(--text-muted); font-weight: 700; }
 
 .sleeve { display: grid; gap: var(--space-3); color: var(--text);
   transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
