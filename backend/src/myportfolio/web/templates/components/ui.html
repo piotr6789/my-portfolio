@@ -1,7 +1,7 @@
 {# UI component macros. Usage: {% from "components/ui.html" import pill, stat %} #}
 
 {% macro pill(value, text=none, size=none) -%}
-<span class="pill pill--{{ value|signclass }}{% if size %} pill--{{ size }}{% endif %}">{{ text if text else value|pct(signed=True) }}</span>
+{% if value is none %}<span class="pill pill--flat{% if size %} pill--{{ size }}{% endif %}" title="Brak danych za ten okres">—</span>{% else %}<span class="pill pill--{{ value|signclass }}{% if size %} pill--{{ size }}{% endif %}">{{ text if text else value|pct(signed=True) }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro label_pill(text) -%}

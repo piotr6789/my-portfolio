@@ -10,6 +10,9 @@
   {{ label_pill("Dane przykładowe") }}
 </header>
 
+{% if not view %}
+{% include "partials/dashboard_empty.html" %}
+{% else %}
 <div id="dashboard" class="stateful">
   <div id="dashboard-content" class="state-content">
     {% include "partials/dashboard_content.html" %}
@@ -18,4 +21,5 @@
     {% include "partials/dashboard_skeleton.html" %}
   </div>
 </div>
+{% endif %}
 {% endblock %}

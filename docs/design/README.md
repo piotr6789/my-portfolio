@@ -83,9 +83,9 @@ One own simple line-icon family as an inline SVG sprite (`partials/icons.html`).
 - `make run`, then open `/` (dashboard) and `/design` (component gallery).
 - `?theme=light|dark` forces a theme, `?motion=off` disables animations (stable screenshots),
   `?period=1D|1W|1M|3M|1Y` selects the dashboard period.
-- The dashboard uses fictional, deterministic data and shows a "Dane przykładowe" label; its
-  htmx partial has a simulated latency (`MYPORTFOLIO_DEMO_LATENCY_MS`, default 350 ms) so the loaders
-  can be judged. Real data replaces this in later phases.
+- In demo mode (the Docker default) the dashboard shows the synthetic ledger valued by the calculation
+  engine, with a "Tryb demo" banner; without data it shows an explanation. Its htmx partial has a simulated
+  latency (`MYPORTFOLIO_DEMO_LATENCY_MS`, default 350 ms) so the loaders can be judged.
 
 ## Components to build first (Phase 1 gallery at `/design`)
 

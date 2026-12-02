@@ -23,3 +23,12 @@ def settings(tmp_path: Path) -> Settings:
 def client(settings: Settings) -> Iterator[TestClient]:
     with TestClient(create_app(settings)) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def demo_client(tmp_path: Path) -> Iterator[TestClient]:
+    settings = Settings(
+        data_dir=tmp_path / "data", version="test", demo_mode=True, demo_latency_ms=0
+    )
+    with TestClient(create_app(settings)) as test_client:
+        yield test_client

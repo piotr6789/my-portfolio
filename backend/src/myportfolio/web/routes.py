@@ -6,7 +6,10 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse
 
+from myportfolio.services.dashboard import DEFAULT_PERIOD, build_dashboard_data
 from myportfolio.web.charts import area_chart, area_series, bar_chart, donut
+from myportfolio.web.dashboard_view import PERIODS as PERIODS_OPTIONS
+from myportfolio.web.dashboard_view import DashboardView, build_dashboard_view
 from myportfolio.web.design_gallery import (
     DIVIDENDS,
     DONUT_LABELS,
@@ -18,8 +21,6 @@ from myportfolio.web.design_gallery import (
     color_token_names,
     sample_value_series,
 )
-from myportfolio.web.prototype_data import DEFAULT_PERIOD, build_dashboard
-from myportfolio.web.prototype_data import PERIODS as PERIODS_OPTIONS
 
 router = APIRouter(include_in_schema=False)
 
@@ -38,6 +39,19 @@ def _placeholder(request: Request, key: str, title: str) -> HTMLResponse:
 PeriodQuery = Annotated[str, Query(pattern="^(1D|1W|1M|3M|1Y)$")]
 
 
+def _dashboard_view(request: Request, period: str) -> DashboardView | None:
+    """The dashboard from the engine, or ``None`` when there is no data to show yet.
+
+    The demo ledger never changes while the app runs, so each period is computed once."""
+    context = getattr(request.app.state, "portfolio", None)
+    if context is None:
+        return None
+    cache: dict[str, DashboardView] = request.app.state.dashboard_cache
+    if period not in cache:
+        cache[period] = build_dashboard_view(build_dashboard_data(context, period))
+    return cache[period]
+
+
 @router.get("/", response_class=HTMLResponse)
 async def dashboard(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> HTMLResponse:
     return _render(
@@ -45,21 +59,18 @@ async def dashboard(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> H
         "pages/dashboard.html",
         active="dashboard",
         page_title="Pulpit",
-        view=build_dashboard(period),
+        view=_dashboard_view(request, period),
         periods=PERIODS_OPTIONS,
     )
 
 
 @router.get("/partials/dashboard", response_class=HTMLResponse)
 async def dashboard_partial(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> HTMLResponse:
-    """Dashboard body for htmx period switches (simulated latency in the prototype)."""
+    """Dashboard body for htmx period switches (with a simulated latency in demo mode)."""
     await asyncio.sleep(request.app.state.settings.demo_latency_ms / 1000)
-    return _render(
-        request,
-        "partials/dashboard_content.html",
-        view=build_dashboard(period),
-        periods=PERIODS_OPTIONS,
-    )
+    view = _dashboard_view(request, period)
+    template = "partials/dashboard_content.html" if view else "partials/dashboard_empty.html"
+    return _render(request, template, view=view, periods=PERIODS_OPTIONS)
 
 
 @router.get("/sleeves", response_class=HTMLResponse)

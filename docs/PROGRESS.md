@@ -13,7 +13,7 @@
 - **Phase 0 done**: repo structure, tooling, Docker, CI + security + deploy workflows (health-gated, rollback,
   old image cleanup), logging, metrics, `Money`, privacy guard.
 - **Phase 1 done**: design tokens (light/dark), component gallery `/design`, SVG charts, dashboard
-  prototype on synthetic data with htmx period switching, skeleton loaders and a scrollable positions list.
+  prototype with htmx period switching, skeleton loaders and a scrollable positions list.
 - **Phase 2 done**: provider clients (Twelve Data, EODHD, NBP), the committed market snapshot (as of
   2026-11-27), the ledger model in `domain/ledger.py`, a deterministic synthetic ledger (5 accounts, 129
   entries, 2025-02 to 2026-11), demo mode (Docker default) with a banner and `/api/demo/summary`.
