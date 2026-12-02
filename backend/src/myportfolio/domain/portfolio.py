@@ -14,12 +14,19 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Protocol
 
+from myportfolio.domain.futures import (
+    FutureUnrealized,
+    RealizedFuture,
+    replay_futures,
+    unrealized_future,
+)
 from myportfolio.domain.fx import FxRates
 from myportfolio.domain.ledger import Account, AnyEntry, cash_balances
 from myportfolio.domain.lots import RealizedPart, replay_lots, unrealized
 from myportfolio.domain.money import Currency
 
 ZERO = Decimal(0)
+DEFAULT_MARGIN_RATE = Decimal("0.10")  # assumption for the margin estimate (unverified)
 
 
 class Sleeve(StrEnum):
@@ -82,6 +89,27 @@ class PositionValuation:
 
 
 @dataclass(frozen=True)
+class FuturePositionValuation:
+    """An open futures position. Its contribution to equity is the unrealized result
+    (``unrealized_pl_pln``); the notional and the margin are exposure figures, not value."""
+
+    account_id: str
+    symbol: str
+    name: str
+    sleeve: Sleeve
+    currency: Currency
+    contracts: int
+    avg_entry_price: Decimal
+    price: Decimal
+    multiplier: Decimal
+    notional_pln: Decimal
+    unrealized_pl_pln: Decimal
+    margin_pln: Decimal
+    fees_pln: Decimal
+    weight: Decimal  # unrealized result as a share of the total portfolio value
+
+
+@dataclass(frozen=True)
 class CashValuation:
     account_id: str
     currency: Currency
@@ -96,6 +124,8 @@ class RealizedSummary:
     fx_pl_pln: Decimal = ZERO
     fees_pln: Decimal = ZERO
     total_pl_pln: Decimal = ZERO
+    futures_count: int = 0
+    futures_pl_pln: Decimal = ZERO  # closed contracts, net of fees
 
 
 @dataclass(frozen=True)
@@ -114,10 +144,11 @@ class AccountSummary:
     positions_value_pln: Decimal
     cash_value_pln: Decimal
     cost_pln: Decimal
+    futures_pl_pln: Decimal = ZERO
 
     @property
     def total_value_pln(self) -> Decimal:
-        return self.positions_value_pln + self.cash_value_pln
+        return self.positions_value_pln + self.futures_pl_pln + self.cash_value_pln
 
 
 @dataclass(frozen=True)
@@ -129,6 +160,7 @@ class PortfolioValuation:
     by_sleeve: dict[Sleeve, SleeveSummary]
     by_account: dict[str, AccountSummary]
     realized_parts: tuple[RealizedPart, ...] = field(default=())
+    futures: tuple[FuturePositionValuation, ...] = field(default=())
 
     @property
     def positions_value_pln(self) -> Decimal:
@@ -139,8 +171,20 @@ class PortfolioValuation:
         return sum((c.value_pln for c in self.cash), ZERO)
 
     @property
+    def futures_pl_pln(self) -> Decimal:
+        return sum((f.unrealized_pl_pln for f in self.futures), ZERO)
+
+    @property
+    def margin_pln(self) -> Decimal:
+        return sum((f.margin_pln for f in self.futures), ZERO)
+
+    @property
+    def futures_notional_pln(self) -> Decimal:
+        return sum((f.notional_pln for f in self.futures), ZERO)
+
+    @property
     def total_value_pln(self) -> Decimal:
-        return self.positions_value_pln + self.cash_value_pln
+        return self.positions_value_pln + self.futures_pl_pln + self.cash_value_pln
 
     @property
     def cost_pln(self) -> Decimal:
@@ -151,8 +195,12 @@ class PortfolioValuation:
         return self.positions_value_pln - self.cost_pln
 
 
-def _summarize_realized(parts: Sequence[RealizedPart]) -> RealizedSummary:
+def _summarize_realized(
+    parts: Sequence[RealizedPart], futures: Sequence[RealizedFuture]
+) -> RealizedSummary:
     return RealizedSummary(
+        futures_count=len(futures),
+        futures_pl_pln=sum((f.total_pl_pln for f in futures), ZERO),
         count=len(parts),
         instrument_pl_pln=sum((p.instrument_pl_pln for p in parts), ZERO),
         fx_pl_pln=sum((p.fx_pl_pln for p in parts), ZERO),
@@ -185,6 +233,7 @@ def value_portfolio(
     prices: PriceSource,
     fx: FxRates,
     as_of: date,
+    margin_rate: Decimal = DEFAULT_MARGIN_RATE,
 ) -> PortfolioValuation:
     """Value everything the ledger holds on ``as_of`` (later entries are ignored)."""
     ledger = [e for e in entries if e.on <= as_of]
@@ -213,7 +262,19 @@ def value_portfolio(
                 fees_pln=sum((u.fees_pln for u in lots), ZERO),
             )
         )
-    return _assemble(held, ledger, accounts, replay.realized, fx, as_of)
+    future_replay = replay_futures(ledger, fx)
+    contracts: list[tuple[str, InstrumentInfo, FutureUnrealized, Decimal]] = []
+    for (account_id, symbol), future_book in future_replay.books.items():
+        if future_book.contracts == 0:
+            continue
+        info = instruments[symbol]
+        price = prices.price(symbol, as_of)
+        fx_now = fx.rate_on_or_before(info.currency, as_of)
+        result = unrealized_future(future_book.open_lots, price, fx_now, margin_rate)
+        contracts.append((account_id, info, result, price))
+    return _assemble(
+        held, contracts, future_replay.realized, ledger, accounts, replay.realized, fx, as_of
+    )
 
 
 def _cash(ledger: Sequence[AnyEntry], fx: FxRates, as_of: date) -> list[CashValuation]:
@@ -229,6 +290,8 @@ def _cash(ledger: Sequence[AnyEntry], fx: FxRates, as_of: date) -> list[CashValu
 
 def _assemble(
     held: Sequence[_Held],
+    contracts: Sequence[tuple[str, InstrumentInfo, FutureUnrealized, Decimal]],
+    future_realized: Sequence[RealizedFuture],
     ledger: Sequence[AnyEntry],
     accounts: Sequence[Account],
     realized: Sequence[RealizedPart],
@@ -236,7 +299,11 @@ def _assemble(
     as_of: date,
 ) -> PortfolioValuation:
     cash = _cash(ledger, fx, as_of)
-    total = sum((h.value_pln for h in held), ZERO) + sum((c.value_pln for c in cash), ZERO)
+    total = (
+        sum((h.value_pln for h in held), ZERO)
+        + sum((c[2].unrealized_pl_pln for c in contracts), ZERO)
+        + sum((c.value_pln for c in cash), ZERO)
+    )
 
     def weight(value: Decimal) -> Decimal:
         return value / total if total else ZERO
@@ -263,11 +330,33 @@ def _assemble(
         for h in sorted(held, key=lambda x: (-x.value_pln, x.account_id, x.info.symbol))
     )
 
+    futures = tuple(
+        FuturePositionValuation(
+            account_id=account_id,
+            symbol=info.symbol,
+            name=info.name,
+            sleeve=info.sleeve,
+            currency=info.currency,
+            contracts=result.contracts,
+            avg_entry_price=result.avg_entry_price,
+            price=price,
+            multiplier=result.multiplier,
+            notional_pln=result.notional_pln,
+            unrealized_pl_pln=result.unrealized_pl_pln,
+            margin_pln=result.margin_pln,
+            fees_pln=result.fees_pln,
+            weight=weight(result.unrealized_pl_pln),
+        )
+        for account_id, info, result, price in sorted(contracts, key=lambda c: (c[0], c[1].symbol))
+    )
+
     sleeve_value: dict[Sleeve, Decimal] = defaultdict(Decimal)
     sleeve_cost: dict[Sleeve, Decimal] = defaultdict(Decimal)
     for p in positions:
         sleeve_value[p.sleeve] += p.value_pln
         sleeve_cost[p.sleeve] += p.cost_pln
+    for f in futures:
+        sleeve_value[f.sleeve] += f.unrealized_pl_pln  # equity contribution, no cost basis
     by_sleeve = {
         sleeve: SleeveSummary(
             sleeve_value[sleeve], sleeve_cost[sleeve], weight(sleeve_value[sleeve])
@@ -282,14 +371,16 @@ def _assemble(
             sum((p.value_pln for p in mine), ZERO),
             sum((c.value_pln for c in cash if c.account_id == account.id), ZERO),
             sum((p.cost_pln for p in mine), ZERO),
+            sum((f.unrealized_pl_pln for f in futures if f.account_id == account.id), ZERO),
         )
 
     return PortfolioValuation(
         as_of=as_of,
         positions=positions,
         cash=tuple(cash),
-        realized=_summarize_realized(realized),
+        realized=_summarize_realized(realized, future_realized),
         by_sleeve=by_sleeve,
         by_account=by_account,
         realized_parts=tuple(realized),
+        futures=futures,
     )
