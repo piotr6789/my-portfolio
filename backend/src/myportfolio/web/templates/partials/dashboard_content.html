@@ -1,4 +1,4 @@
-{% from "components/ui.html" import pill, segmented, position_row, progress %}
+{% from "components/ui.html" import pill, segmented, position_row, progress, target_line %}
 {% from "components/charts.html" import donut_chart, area_chart, bar_chart %}
 <div class="dashboard">
   <div class="dashboard-top">
@@ -39,6 +39,7 @@
       <div class="stat-value stat-value--md num">{{ s.value|money }}</div>
       <div class="sleeve-foot"><span class="muted">{{ s.weight|pct }} portfela</span><span class="num text-{{ s.change.amount|signclass }}">{{ s.change|smoney }}</span></div>
       <div class="sleeve-note">{{ s.note }}</div>
+      {{ target_line(s.gap) }}
       {{ progress(s.weight, s.tone) }}
     </a>
     {% endfor %}

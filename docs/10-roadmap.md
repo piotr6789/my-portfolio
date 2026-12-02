@@ -74,7 +74,7 @@ Tick boxes in the PR that completes the item.
 - [x] Import screen (`/import`: empty state explaining the future flow; preview and issues list arrive with
       the importers)
 - [x] Settings (`/settings`: data mode, theme choice, API key status without values, the unverified
-      assumptions); target allocation needs persistence and waits for the database
+      assumptions, target allocation Core/Satellite with deviation and rebalance amount on Pulpit and Portfele)
 
 ## Phase 6 — UX polish
 - [x] Accessibility pass: WCAG AA contrast of every token pair in both themes is a test; structure checks on

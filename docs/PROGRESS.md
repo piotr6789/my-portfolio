@@ -91,7 +91,8 @@
 - Wired (`feat/app-on-database`): demo mode opens `data/demo.db` (separate from the future real `myportfolio.db`), migrates it, stores the generated ledger (replaced when the generator changes, via a fingerprint in `meta`) and the engine reads the ledger back from it; `/ready` checks the database.
 - Market data in the database (`feat/prices-and-instruments-in-db`): instruments, closes (as quoted, text) and NBP rates are stored and read back as a snapshot; the owner's sleeve per instrument is kept across refreshes. Real provider fetching and the DB price cache come with Phase 7.
 - Instrument editing (`feat/instrument-editing`): sleeve and provider symbol per instrument, validated, stored, and every derived view is rebuilt; POSTs are same-origin only (no login yet).
-- Next: target allocation.
+- Target allocation (`feat/target-allocation`): Core/Satellite targets (sum 100) are stored; Pulpit and Portfele show the deviation in pp and the amount to buy or sell. Decision: Contracts have no target, because their value is only the unrealized result, not committed capital, so a portfolio share would be meaningless. Open question for the owner: should contracts get a target based on margin?
+- Web version feature-complete on demo data; remaining before real data: Phase 4 monitoring (postponed by the owner) and Phase 7.
 
 ## Phase 6 (branch `feat/ux-polish`)
 - Done: accessibility tests and fixes (duplicate h1 on the gallery), PWA (manifest, icons, offline shell), payload budgets, table scroll hint.

@@ -62,3 +62,8 @@
   {% endfor %}
 </div>
 {%- endmacro %}
+
+
+{% macro target_line(gap) %}
+{% if gap %}<div class="target-line muted">Cel {{ gap.target_pct|pct(1) }} · <span class="num">{{ gap.deviation_pp|pp }}</span>{% if gap.rebalance_pln|abs >= 1 %} · {{ "dokup" if gap.rebalance_pln > 0 else "sprzedaj" }} <span class="num">{{ gap.rebalance_pln|abs|pln }}</span>{% endif %}</div>{% endif %}
+{% endmacro %}

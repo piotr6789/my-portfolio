@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from myportfolio.domain.money import Currency, Money
+from myportfolio.domain.targets import TargetGap
 from myportfolio.services.dashboard import DashboardData, SleeveRow
 from myportfolio.web.charts import (
     AreaGeometry,
@@ -54,6 +55,7 @@ class SleeveView:
     change: Money  # result since purchase (futures: the unrealized result)
     return_pct: Decimal | None
     note: str
+    gap: TargetGap | None = None
 
 
 @dataclass(frozen=True)
@@ -127,6 +129,7 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
                 _pln(s.unrealized_pl_pln),
                 s.return_on_cost_pct,
                 _sleeve_note(s),
+                s.gap,
             )
             for s in data.sleeves
         ),

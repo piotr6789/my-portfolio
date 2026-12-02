@@ -12,11 +12,9 @@ from myportfolio.api import health
 from myportfolio.config import Settings, get_settings
 from myportfolio.db.bootstrap import (
     load_demo_ledger,
-    load_instrument_sleeves,
     open_database,
     seed_demo,
 )
-from myportfolio.demo.engine import demo_context
 from myportfolio.demo.ledger import IKE_YEARLY_LIMIT_PLN, build_demo_ledger
 from myportfolio.demo.snapshot import load_snapshot
 from myportfolio.observability.logging import configure_logging
@@ -24,6 +22,7 @@ from myportfolio.observability.metrics import Metrics
 from myportfolio.observability.middleware import ObservabilityMiddleware
 from myportfolio.web import pwa
 from myportfolio.web import routes as web_routes
+from myportfolio.web.refresh import build_portfolio
 from myportfolio.web.static_files import VersionedStaticFiles
 from myportfolio.web.templating import build_templates
 
@@ -58,9 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.db = open_database(settings)
         seed_demo(app.state.db, generated)
         app.state.demo = load_demo_ledger(app.state.db)
-        app.state.portfolio = demo_context(
-            app.state.demo, sleeves=load_instrument_sleeves(app.state.db)
-        )
+        app.state.portfolio = build_portfolio(app.state.demo, app.state.db)
         app.state.ike_limits = IKE_YEARLY_LIMIT_PLN
         app.include_router(demo_api.router)
     app.include_router(pwa.router)

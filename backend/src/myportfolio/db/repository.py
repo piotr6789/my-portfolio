@@ -11,6 +11,7 @@ from myportfolio.db.codec import from_row, to_row
 from myportfolio.db.models import AccountRow, LedgerEntryRow, TargetRow
 from myportfolio.domain.ledger import Account, AccountKind, AnyEntry
 from myportfolio.domain.money import Currency
+from myportfolio.domain.targets import validate_targets
 
 
 @dataclass(frozen=True)
@@ -60,12 +61,13 @@ def load_entries(session: Session) -> list[AnyEntry]:
 
 
 def save_targets(session: Session, targets: dict[str, Decimal]) -> None:
-    if sum(targets.values(), Decimal(0)) != 100:
-        raise ValueError("targets must add up to 100%")
-    if any(p < 0 for p in targets.values()):
-        raise ValueError("a target cannot be negative")
+    validate_targets(targets)
     session.query(TargetRow).delete()
     session.add_all(TargetRow(sleeve=s, percent=p) for s, p in targets.items())
+
+
+def clear_targets(session: Session) -> None:
+    session.query(TargetRow).delete()
 
 
 def load_targets(session: Session) -> dict[str, Decimal]:

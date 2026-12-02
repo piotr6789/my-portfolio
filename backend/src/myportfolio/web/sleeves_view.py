@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from myportfolio.domain.money import Currency, Money
 from myportfolio.domain.portfolio import Sleeve
+from myportfolio.domain.targets import TargetGap
 from myportfolio.services.dashboard import SLEEVE_META
 from myportfolio.services.holdings import FutureRow, HoldingRow, SleevePage
 from myportfolio.web.charts import DonutGeometry, donut
@@ -42,6 +43,7 @@ class SleeveScreen:
     weight: Decimal  # percent of the portfolio
     exposure: Money
     margin: Money
+    gap: TargetGap | None = None
 
 
 def sleeve_tabs() -> tuple[SleeveTab, ...]:
@@ -85,6 +87,7 @@ def build_sleeve_screen(page: SleevePage) -> SleeveScreen:
         weight=page.weight * HUNDRED,
         exposure=_pln(page.exposure_pln),
         margin=_pln(page.margin_pln),
+        gap=page.gap,
     )
 
 

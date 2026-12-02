@@ -28,6 +28,27 @@
     </div>
   </section>
 
+  {% if target_fields %}
+  <section class="card" aria-labelledby="h-targets">
+    <h2 id="h-targets">Docelowy podział portfela</h2>
+    <p class="hint">Jak podzielić kapitał w papierach wartościowych między Core i Satellite. Pulpit i Portfele pokażą odchylenie od celu i kwotę, o którą trzeba dokupić lub sprzedać. Kontrakty nie mają celu: ich wartość to tylko wynik, a nie zaangażowany kapitał. Cele muszą sumować się do 100%.</p>
+    {% if targets_saved %}<p class="notice notice--ok" role="status">Zapisano cele.</p>{% endif %}
+    {% if targets_error %}<p class="notice notice--error" role="alert">{{ targets_error }}</p>{% endif %}
+    <form method="post" action="/settings/targets" class="targets-form">
+      {% for f in target_fields %}
+      <label class="target-field">
+        <span>{{ f.name }}<span class="muted"> · teraz {% if f.current_pct is not none %}{{ f.current_pct|pct(1) }}{% else %}—{% endif %}</span></span>
+        <span><input class="field field--mono" name="{{ f.key }}" value="{{ f.value }}" inputmode="decimal" autocomplete="off" aria-label="Cel dla portfela {{ f.name }} w procentach"> %</span>
+      </label>
+      {% endfor %}
+      <div class="stack">
+        <button class="btn btn--primary" type="submit">Zapisz cele</button>
+        <button class="btn" type="submit" name="clear" value="1" formnovalidate>Usuń cele</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+
   <section class="card" aria-labelledby="h-look">
     <h2 id="h-look">Wygląd</h2>
     <p class="hint">Motyw jest zapamiętywany w tej przeglądarce. Domyślnie podąża za ustawieniem systemu.</p>

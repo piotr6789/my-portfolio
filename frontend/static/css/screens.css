@@ -85,3 +85,7 @@ code { font-size: 0.9em; padding: 0.1em 0.4em; background: var(--surface-2); bor
 .inline-form { display: inline; margin-left: var(--space-2); }
 .notice--ok { background: var(--gain-soft); color: var(--gain); }
 .notice--error { background: var(--loss-soft); color: var(--loss); }
+
+.targets-form { display: grid; gap: var(--space-3); }
+.target-field { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.target-line { font-size: var(--text-sm); margin-top: var(--space-1); }

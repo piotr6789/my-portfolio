@@ -65,6 +65,11 @@ def format_percent(value: Decimal | int | str, places: int = 2, *, signed: bool 
     return format_number(value, places, signed=signed) + "%"
 
 
+def format_points(value: Decimal | int | str) -> str:
+    """Percentage points with a sign: ``-7.34`` -> ``-7,3 pp`` (with a real minus sign)."""
+    return format_number(value, 1, signed=True) + f"{NBSP}pp"
+
+
 def format_date(value: date) -> str:
     return f"{value.day:02d}.{value.month:02d}.{value.year}"
 
