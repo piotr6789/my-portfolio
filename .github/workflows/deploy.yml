@@ -1,7 +1,8 @@
 name: Deploy
 
 # Continuous deployment to the owner's machine (ADR-0006). Runs only after a merge to main,
-# on a self-hosted runner. It must never be triggered by pull requests.
+# on a self-hosted runner. It must never be triggered by pull requests: on a public repository that
+# would run a stranger's code on the owner's machine (guarded by test_workflow_safety.py).
 on:
   push:
     branches: [main]
@@ -16,7 +17,7 @@ permissions:
 jobs:
   deploy:
     name: Build, replace container, clean up
-    if: github.repository == 'piotr6789/my-portfolio'
+    if: github.repository == 'piotr6789/my-portfolio' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, macOS, myportfolio]
     timeout-minutes: 20
     steps:

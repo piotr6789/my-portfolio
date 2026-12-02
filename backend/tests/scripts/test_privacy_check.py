@@ -90,6 +90,31 @@ def test_spreadsheets_are_only_allowed_in_fixtures(tmp_path: Path) -> None:
     assert pc.scan(tmp_path, [good]) == []
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "backend/tests/fixtures/xtb/export.xlsx",
+        "backend/tests/fixtures/xtb/statement.pdf",
+        "backend/tests/fixtures/xtb/export.zip",
+        "docs/report.docx",
+    ],
+)
+def test_formats_the_scan_cannot_read_are_refused_even_in_fixtures(
+    tmp_path: Path, path: str
+) -> None:
+    file = write(tmp_path, path, "x")
+    assert any("opaque" in v.rule for v in pc.scan(tmp_path, [file]))
+
+
+def test_images_are_only_allowed_in_the_apps_own_assets(tmp_path: Path) -> None:
+    bad = write(tmp_path, "docs/screenshot.png", "x")
+    also_bad = write(tmp_path, "backend/tests/fixtures/photo.jpg", "x")
+    good = write(tmp_path, "frontend/static/icons/icon.png", "x")
+    assert any("image outside" in v.rule for v in pc.scan(tmp_path, [bad]))
+    assert any("image outside" in v.rule for v in pc.scan(tmp_path, [also_bad]))
+    assert pc.scan(tmp_path, [good]) == []
+
+
 def test_iban_like_numbers_are_rejected(tmp_path: Path) -> None:
     iban = "PL" + "61" + " 1090 1014 0000 0712 1981 2874"
     found = pc.scan(tmp_path, [write(tmp_path, "notes.md", f"pay to {iban}")])
@@ -129,9 +154,10 @@ def test_local_denylist_matches_whole_words_case_insensitively(tmp_path: Path) -
 
 
 def test_binary_files_only_get_path_rules(tmp_path: Path) -> None:
-    binary = tmp_path / "pic.png"
+    binary = tmp_path / "frontend/static/pic.png"
+    binary.parent.mkdir(parents=True)
     binary.write_bytes(b"\xff\xfe\x00\x01")
-    assert pc.scan(tmp_path, ["pic.png"]) == []
+    assert pc.scan(tmp_path, ["frontend/static/pic.png"]) == []
 
 
 def test_violation_string_formats_location() -> None:
