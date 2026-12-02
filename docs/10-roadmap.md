@@ -44,7 +44,7 @@ Tick boxes in the PR that completes the item.
 **Phase 2 done.** Demo mode is the Docker default until real data exists (Phase 7).
 
 ## Phase 3 — Calculation engine (domain)
-- [ ] Ledger entries, lots, FIFO, NBP FX conversion (from snapshot, provider later)
+- [x] Ledger entries, lots, FIFO, FX rate policy (`domain/ledger.py`, `domain/lots.py`, `domain/fx.py`)
 - [ ] Valuation, PLN cost basis, P/L split (instrument vs FX), fees
 - [ ] Sleeves Core / Satellite / Contracts; consolidated and per-account snapshots
 - [ ] Futures: multiplier, tick size, daily mark-to-market, margin, expiry/roll

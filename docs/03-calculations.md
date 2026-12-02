@@ -31,6 +31,14 @@ Unrealized P/L split for a lot, in PLN:
   (with `cost_pln` including fees; adjust the identity in code to match definition).
 
 Realized P/L: FIFO lot consumption on sells, same split, sell commission deducted.
+Per consumed lot: `instrument = (sell - buy) * qty * fx_buy`, `fx = sell * qty * (fx_sell - fx_buy)`,
+`fees = buy_commission_share * fx_buy + sell_commission_share * fx_sell`, and
+`total = proceeds_pln - cost_pln = instrument + fx - fees`.
+
+**Implemented** in `domain/lots.py` and `domain/fx.py`. Both buys and sells use the last NBP rate
+strictly *before* the transaction day; valuation uses the last rate on or before the valuation day.
+Commissions shared between lots are allocated pro rata at 10 decimal places, which keeps every figure
+finite so the identity and the conservation of commissions hold exactly (property-tested).
 
 ## 4. Fees
 
