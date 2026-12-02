@@ -88,8 +88,9 @@
 
 ## Database foundation (branch `feat/database-foundation`)
 - Done: models, initial Alembic migration, text decimals, ledger codec, idempotent repository, schema-drift test (ADR-0008).
-- Not done yet: the app still reads the in-memory demo ledger; wiring the services to the database, seeding it in demo mode and the targets/instrument editing screens are the next PRs.
+- Wired (`feat/app-on-database`): demo mode opens `data/demo.db` (separate from the future real `myportfolio.db`), migrates it, stores the generated ledger (replaced when the generator changes, via a fingerprint in `meta`) and the engine reads the ledger back from it; `/ready` checks the database.
+- Not done yet: prices and FX still come from the snapshot file rather than tables; target allocation and instrument editing screens are next.
 
 ## Phase 6 (branch `feat/ux-polish`)
 - Done: accessibility tests and fixes (duplicate h1 on the gallery), PWA (manifest, icons, offline shell), payload budgets, table scroll hint.
-- Open: LCP/INP/CLS numbers and a real-phone check over the LAN (owner's device). Install the app from the phone's browser menu once served over HTTPS or localhost; plain http over the LAN allows browsing but browsers may not offer install.
+- Phase 6 is closed for the web version. The real-phone check and PWA install over HTTPS belong to Phase 8 (mobile), by the owner's decision: the web version must work 100% first.
