@@ -48,7 +48,7 @@ class TestCore:
     def test_signed_figures_use_a_sign_and_color(self, demo_client: TestClient) -> None:
         html = demo_client.get("/sleeves").text
         assert "text-gain" in html
-        assert re.search(r"text-loss[^>]*>−", html)  # a loss carries the minus sign
+        assert re.search("text-loss[^>]*>\N{MINUS SIGN}", html)  # a loss carries the minus sign
 
     def test_the_table_is_a_keyboard_reachable_scroll_region(self, demo_client: TestClient) -> None:
         html = demo_client.get("/sleeves").text
