@@ -50,6 +50,16 @@ valued at the last price on or before `as_of` and the last FX rate on or before 
 position satisfies `unrealized = instrument + fx - fees`. On the demo ledger the engine is cross-checked
 against an independent quantity x price x rate computation.
 
+### Futures (`domain/futures.py`)
+
+A futures position has no cost basis. Its contribution to equity is the unrealized result
+`(price - entry) * contracts * multiplier` converted to PLN; the notional (`price * contracts * multiplier`)
+and the estimated margin (notional x a margin rate, **[unverified]** default 10%) are exposure figures,
+reported separately and never added to value. Contracts close first-in-first-out; realized result per
+closed part is `(exit - entry) * contracts * multiplier * fx_close`, with the opening commission shared pro
+rata. The Contracts sleeve's value is therefore the sum of the unrealized results. Daily variation-margin
+settlement is not modelled yet (the demo only opens contracts).
+
 ## 4. Fees
 
 Source of truth = fees in the export (commission column / Fee operations / FX

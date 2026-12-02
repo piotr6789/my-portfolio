@@ -47,7 +47,8 @@ Tick boxes in the PR that completes the item.
 - [x] Ledger entries, lots, FIFO, FX rate policy (`domain/ledger.py`, `domain/lots.py`, `domain/fx.py`)
 - [x] Valuation, PLN cost basis, P/L split (instrument vs FX), fees (`domain/portfolio.py`)
 - [x] Sleeves Core / Satellite / Contracts; consolidated and per-account snapshots (futures valued in the next step)
-- [ ] Futures: multiplier, tick size, daily mark-to-market, margin, expiry/roll
+- [x] Futures: multiplier, FIFO contract lots, mark-to-market, margin estimate (`domain/futures.py`);
+      daily settlement entries, tick size and expiry/roll arrive with real futures data
 - [ ] XIRR; dividend model with WHT; IKE contribution tracking
 - [ ] Coverage gates: `domain/` ≥ 95%
 

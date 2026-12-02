@@ -99,11 +99,11 @@ def test_consolidated_equals_the_sum_of_the_accounts(valuation: PortfolioValuati
 
 def test_sleeves_partition_the_positions(valuation: PortfolioValuation) -> None:
     sleeves = sum((s.value_pln for s in valuation.by_sleeve.values()), D(0))
-    assert sleeves == valuation.positions_value_pln
+    assert sleeves == valuation.positions_value_pln + valuation.futures_pl_pln
     assert (
         valuation.by_sleeve[Sleeve.CORE].value_pln > valuation.by_sleeve[Sleeve.SATELLITE].value_pln
     )
-    assert valuation.by_sleeve[Sleeve.CONTRACTS].value_pln == 0  # futures: next PR
+    assert valuation.by_sleeve[Sleeve.CONTRACTS].value_pln == valuation.futures_pl_pln
 
 
 def test_every_position_split_satisfies_the_identity(valuation: PortfolioValuation) -> None:
@@ -125,13 +125,33 @@ def test_realized_results_come_from_the_two_sales(valuation: PortfolioValuation)
     assert abs(realized.total_pl_pln - split) == 0
 
 
+def test_futures_results_match_an_independent_computation(
+    ledger: DemoLedger, valuation: PortfolioValuation
+) -> None:
+    from myportfolio.domain.ledger import FutureTrade
+
+    snap = ledger.snapshot
+    expected = D(0)
+    notional = D(0)
+    for entry in ledger.entries:
+        if isinstance(entry, FutureTrade):
+            now = snap.instrument(entry.symbol).close_on(snap.as_of)
+            expected += (now - entry.price) * entry.contracts * entry.multiplier
+            notional += now * entry.contracts * entry.multiplier
+    assert len(valuation.futures) == 8
+    assert abs(valuation.futures_pl_pln - expected) < D("1e-9")  # contracts are in PLN
+    assert abs(valuation.futures_notional_pln - notional) < D("1e-9")
+    assert valuation.margin_pln == valuation.futures_notional_pln * D("0.10")
+    assert {f.sleeve for f in valuation.futures} == {Sleeve.CONTRACTS}
+
+
 def test_the_portfolio_is_realistically_sized_and_weighted(valuation: PortfolioValuation) -> None:
     assert D(200_000) < valuation.total_value_pln < D(400_000)
-    assert abs(
-        sum((p.weight for p in valuation.positions), D(0))
-        + valuation.cash_value_pln / valuation.total_value_pln
-        - 1
-    ) < D("1e-20")
+    weights = sum((p.weight for p in valuation.positions), D(0)) + sum(
+        (f.weight for f in valuation.futures), D(0)
+    )
+    cash_share = valuation.cash_value_pln / valuation.total_value_pln
+    assert abs(weights + cash_share - 1) < D("1e-20")
     by_account: dict[str, Decimal] = defaultdict(Decimal)
     for p in valuation.positions:
         by_account[p.account_id] += p.value_pln

@@ -6,7 +6,16 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from myportfolio.domain.fx import StaticFx
-from myportfolio.domain.ledger import Account, AccountKind, Buy, Deposit, Dividend, Sell, Withdrawal
+from myportfolio.domain.ledger import (
+    Account,
+    AccountKind,
+    Buy,
+    Deposit,
+    Dividend,
+    FutureTrade,
+    Sell,
+    Withdrawal,
+)
 from myportfolio.domain.money import Currency, Money
 from myportfolio.domain.portfolio import (
     InstrumentInfo,
@@ -32,6 +41,7 @@ ACCOUNTS = (
 INSTRUMENTS = {
     "AAA": InstrumentInfo("AAA", "Alpha Inc", "stock", USD, Sleeve.SATELLITE),
     "ETF": InstrumentInfo("ETF", "World ETF", "etf", PLN, Sleeve.CORE),
+    "FUT": InstrumentInfo("FUT", "Index future", "future", PLN, Sleeve.CONTRACTS, D(10)),
 }
 FX = StaticFx(
     {USD: {date(2026, 1, 2): D("4.0"), date(2026, 2, 2): D("4.2"), date(2026, 3, 2): D("4.5")}}
@@ -228,3 +238,68 @@ class TestDerivedFigures:
         ]
         v = value_portfolio(settled, ACCOUNTS, INSTRUMENTS, Prices({}), FX, MAR)
         assert v.cash == ()
+
+
+class TestFuturesInThePortfolio:
+    """The hand-computed portfolio plus a future (multiplier 10): open 3 @ 100 on 5.2 with
+    commission 12, close 1 @ 110 on 5.3 with commission 4, price now 104.
+
+    open contracts: 2 -> unrealized (104 - 100) * 2 * 10 = 80, notional 104 * 2 * 10 = 2080,
+    margin at 10% = 208. Realized: (110 - 100) * 1 * 10 = 100 gross, fees 12/3 + 4 = 8 -> 92.
+    Cash of the PLN account: 3998 - 12 - 4 = 3982 (margin is not deducted: it is only an estimate).
+    """
+
+    def valuation(self):  # type: ignore[no-untyped-def]
+        extra = [
+            FutureTrade("pln", FEB, "kf1", "FUT", "open", 3, D(100), D(10), PLN, m("12", PLN)),
+            FutureTrade("pln", MAR, "kf2", "FUT", "close", 1, D(110), D(10), PLN, m("4", PLN)),
+        ]
+        prices = Prices({"AAA": "110", "ETF": "55", "FUT": "104"})
+        return value_portfolio(
+            [*entries(), *extra], ACCOUNTS, INSTRUMENTS, prices, FX, date(2026, 3, 10)
+        )
+
+    def test_the_position_is_marked_to_market(self) -> None:
+        (future,) = self.valuation().futures
+        assert future.contracts == 2
+        assert future.unrealized_pl_pln == D(80)
+        assert future.notional_pln == D(2080)
+        assert future.margin_pln == D(208)
+        assert future.avg_entry_price == D(100)
+
+    def test_only_the_unrealized_result_counts_towards_equity(self) -> None:
+        v = self.valuation()
+        assert v.positions_value_pln == D(4070)  # spot positions are untouched
+        assert v.futures_pl_pln == D(80)
+        assert v.cash_value_pln == D("10628.5")  # 6646.5 + 3982
+        assert v.total_value_pln == D("14778.5")
+        assert v.margin_pln == D(208)
+        assert v.futures_notional_pln == D(2080)
+
+    def test_the_contracts_sleeve_and_the_account_carry_the_result(self) -> None:
+        v = self.valuation()
+        assert v.by_sleeve[Sleeve.CONTRACTS].value_pln == D(80)
+        assert v.by_sleeve[Sleeve.CONTRACTS].cost_pln == 0
+        assert v.by_account["pln"].futures_pl_pln == D(80)
+        assert v.by_account["pln"].total_value_pln == D(1100 + 80 + 3982)
+        assert sum((a.total_value_pln for a in v.by_account.values()), D(0)) == v.total_value_pln
+        total_sleeves = sum((s.value_pln for s in v.by_sleeve.values()), D(0))
+        assert total_sleeves == v.positions_value_pln + v.futures_pl_pln
+
+    def test_the_closed_contract_is_realized_separately_from_equity_sales(self) -> None:
+        realized = self.valuation().realized
+        assert realized.futures_count == 1
+        assert realized.futures_pl_pln == D(92)
+        assert realized.count == 1  # the equity sale is not mixed in
+        assert realized.total_pl_pln == D("549.4")
+
+    def test_a_fully_closed_future_disappears(self) -> None:
+        extra = [
+            FutureTrade("pln", FEB, "kf1", "FUT", "open", 1, D(100), D(10), PLN, m("1", PLN)),
+            FutureTrade("pln", MAR, "kf2", "FUT", "close", 1, D(101), D(10), PLN, m("1", PLN)),
+        ]
+        prices = Prices({"AAA": "110", "ETF": "55", "FUT": "104"})
+        v = value_portfolio(
+            [*entries(), *extra], ACCOUNTS, INSTRUMENTS, prices, FX, date(2026, 3, 10)
+        )
+        assert v.futures == ()

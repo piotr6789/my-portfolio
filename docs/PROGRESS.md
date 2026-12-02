@@ -18,8 +18,9 @@
   2026-11-27), the ledger model in `domain/ledger.py`, a deterministic synthetic ledger (5 accounts, 129
   entries, 2025-02 to 2026-11), demo mode (Docker default) with a banner and `/api/demo/summary`.
 - **Phase 3 in progress**: FX policy, FIFO lots with an exact instrument/FX/fee split and the portfolio valuation
-  (positions, cash, sleeves, accounts) are built and cross-checked on the demo ledger. Next: futures, returns
-  (XIRR), dividends, fees report and IKE tracking, then the dashboard on real engine output.
+  (positions, cash, sleeves, accounts) and futures (FIFO contracts, mark-to-market, margin estimate) are built
+  and cross-checked on the demo ledger. Next: returns (XIRR), dividends, fees report and IKE tracking, then the
+  dashboard on real engine output.
 - Branch protection is unavailable on a private free repo; discipline and CI replace it.
 - Known: `fastapi.testclient` prints a deprecation warning about `httpx`; a suggested `httpx2`
   package was NOT installed (unverified). Revisit when FastAPI/Starlette documents the migration.

@@ -27,7 +27,7 @@ from myportfolio.domain.money import Currency
 COMMISSION_PRECISION = Decimal("1e-10")
 
 
-def _share(total: Decimal, part: Decimal, whole: Decimal) -> Decimal:
+def allocate_share(total: Decimal, part: Decimal | int, whole: Decimal | int) -> Decimal:
     """``total * part / whole`` at a fixed, finite precision (see the module docstring)."""
     return (total * part / whole).quantize(COMMISSION_PRECISION, rounding=ROUND_HALF_UP)
 
@@ -172,9 +172,11 @@ class FifoBook:
             lot = self._lots[0]
             take = min(remaining, lot.quantity)
             whole = take == lot.quantity
-            buy_share = lot.commission if whole else _share(lot.commission, take, lot.quantity)
+            buy_share = (
+                lot.commission if whole else allocate_share(lot.commission, take, lot.quantity)
+            )
             last = take == remaining
-            sell_share = commission_left if last else _share(commission, take, quantity)
+            sell_share = commission_left if last else allocate_share(commission, take, quantity)
             parts.append(
                 RealizedPart(
                     self.symbol,
