@@ -1,9 +1,10 @@
 """The Instrumenty screen: how each instrument is classified and which provider symbol feeds it."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from myportfolio.demo.snapshot import Snapshot
-from myportfolio.domain.portfolio import default_sleeve
+from myportfolio.domain.portfolio import Sleeve, default_sleeve
 
 KIND_LABELS = {"etf": "ETF", "stock": "Akcja", "future": "Kontrakt"}
 SLEEVE_LABELS = {"core": "Core", "satellite": "Satellite", "contracts": "Kontrakty"}
@@ -23,13 +24,16 @@ class InstrumentRow:
     source: str
 
 
-def instrument_rows(snapshot: Snapshot) -> tuple[InstrumentRow, ...]:
+def instrument_rows(
+    snapshot: Snapshot, sleeves: Mapping[str, Sleeve] | None = None
+) -> tuple[InstrumentRow, ...]:
+    sleeves = sleeves or {}
     rows = [
         InstrumentRow(
             symbol=i.symbol,
             name=i.name,
             kind=KIND_LABELS[i.kind],
-            sleeve=SLEEVE_LABELS[default_sleeve(i.kind).value],
+            sleeve=SLEEVE_LABELS[(sleeves.get(i.symbol) or default_sleeve(i.kind)).value],
             currency=i.currency,
             unit="grosze (GBX)" if i.price_unit == "minor" else "waluta główna",
             exchange=i.exchange or "—",

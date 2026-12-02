@@ -9,11 +9,12 @@ import hashlib
 from sqlalchemy import Engine, delete, select
 
 from myportfolio.config import Settings
+from myportfolio.db.market import load_sleeves, load_snapshot, save_market
 from myportfolio.db.models import LedgerEntryRow, MetaRow
 from myportfolio.db.repository import load_accounts, load_entries, save_accounts, save_entries
 from myportfolio.db.session import make_engine, migrate, session_scope, sqlite_url
 from myportfolio.demo.ledger import DemoLedger
-from myportfolio.demo.snapshot import Snapshot
+from myportfolio.domain.portfolio import Sleeve
 
 FINGERPRINT_KEY = "demo_ledger_fingerprint"
 
@@ -30,7 +31,7 @@ def open_database(settings: Settings) -> Engine:
 
 
 def fingerprint(ledger: DemoLedger) -> str:
-    text = repr((ledger.accounts, ledger.entries))
+    text = repr((ledger.accounts, ledger.entries)) + ledger.snapshot.model_dump_json()
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -44,16 +45,24 @@ def seed_demo(engine: Engine, ledger: DemoLedger) -> bool:
         session.execute(delete(LedgerEntryRow))
         save_accounts(session, list(ledger.accounts))
         save_entries(session, list(ledger.entries))
+        save_market(session, ledger.snapshot)
         session.merge(MetaRow(key=FINGERPRINT_KEY, value=current))
     return True
 
 
-def load_demo_ledger(engine: Engine, snapshot: Snapshot) -> DemoLedger:
-    """The demo ledger as stored in the database (accounts and entries) plus the price snapshot."""
+def load_demo_ledger(engine: Engine) -> DemoLedger:
+    """The demo ledger and the market data, both read back from the database."""
     with session_scope(engine) as session:
-        accounts = tuple(load_accounts(session))
-        entries = tuple(load_entries(session))
-    return DemoLedger(accounts=accounts, entries=entries, snapshot=snapshot)
+        return DemoLedger(
+            accounts=tuple(load_accounts(session)),
+            entries=tuple(load_entries(session)),
+            snapshot=load_snapshot(session),
+        )
+
+
+def load_instrument_sleeves(engine: Engine) -> dict[str, Sleeve]:
+    with session_scope(engine) as session:
+        return load_sleeves(session)
 
 
 def is_ready(engine: Engine) -> bool:

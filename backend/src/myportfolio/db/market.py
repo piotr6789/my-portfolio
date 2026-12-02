@@ -1,0 +1,109 @@
+"""Instruments, price history and FX rates in the database.
+
+Closes are stored exactly as the provider quoted them (``price_unit`` says whether that is the
+major unit or pence), so a round trip through the database reproduces the snapshot bit for bit.
+The sleeve of an instrument is owner data: refreshing the market data never overwrites it."""
+
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import delete, select, text
+from sqlalchemy.orm import Session
+
+from myportfolio.db.models import FxRateRow, InstrumentRow, MetaRow, PricePointRow
+from myportfolio.demo.snapshot import DemoInstrument, Snapshot
+from myportfolio.domain.portfolio import Sleeve, default_sleeve
+
+NOTE_KEY, AS_OF_KEY, GENERATED_KEY = "market_note", "market_as_of", "market_generated_at"
+FX_SOURCE = "nbp"
+
+
+def save_market(session: Session, snapshot: Snapshot) -> None:
+    """Replace prices and FX with the snapshot's; refresh instruments but keep their sleeve."""
+    session.execute(delete(PricePointRow))
+    session.execute(delete(FxRateRow))
+    keep = {i.symbol for i in snapshot.instruments}
+    for stale in session.scalars(select(InstrumentRow)):
+        if stale.symbol not in keep:
+            session.delete(stale)
+    session.flush()
+
+    for item in snapshot.instruments:
+        row = session.get(InstrumentRow, item.symbol)
+        sleeve = row.sleeve if row is not None else default_sleeve(item.kind).value
+        session.merge(
+            InstrumentRow(
+                symbol=item.symbol,
+                name=item.name,
+                kind=item.kind,
+                currency=item.currency,
+                country=item.country,
+                exchange=item.exchange,
+                price_unit=item.price_unit,
+                sleeve=sleeve,
+                multiplier=item.multiplier,
+                tick_size=item.tick_size,
+                expiry=item.expiry,
+                underlying=item.underlying,
+                provider=item.provider,
+                provider_symbol=item.provider_symbol,
+                synthetic=item.synthetic,
+            )
+        )
+        session.add_all(
+            PricePointRow(symbol=item.symbol, day=day, close=close, source=item.provider)
+            for day, close in item.closes.items()
+        )
+    for currency, rates in snapshot.fx.items():
+        session.add_all(
+            FxRateRow(currency=currency, day=day, rate=rate, source=FX_SOURCE)
+            for day, rate in rates.items()
+        )
+    for key, value in (
+        (NOTE_KEY, snapshot.note),
+        (AS_OF_KEY, snapshot.as_of.isoformat()),
+        (GENERATED_KEY, snapshot.generated_at),
+    ):
+        session.merge(MetaRow(key=key, value=value))
+
+
+def load_snapshot(session: Session) -> Snapshot:
+    """The market data as a ``Snapshot`` (the shape the engine adapters already consume)."""
+    closes: dict[str, dict[date, Decimal]] = {}
+    for point in session.scalars(select(PricePointRow)):
+        closes.setdefault(point.symbol, {})[point.day] = point.close
+    fx: dict[str, dict[date, Decimal]] = {}
+    for rate in session.scalars(select(FxRateRow)):
+        fx.setdefault(rate.currency, {})[rate.day] = rate.rate
+    instruments = [
+        DemoInstrument(
+            symbol=r.symbol,
+            name=r.name,
+            kind=r.kind,
+            country=r.country,
+            exchange=r.exchange,
+            currency=r.currency,
+            price_unit=r.price_unit,
+            provider=r.provider,
+            provider_symbol=r.provider_symbol,
+            synthetic=r.synthetic,
+            closes=dict(sorted(closes.get(r.symbol, {}).items())),
+            underlying=r.underlying,
+            multiplier=r.multiplier,
+            tick_size=r.tick_size,
+            expiry=r.expiry,
+        )
+        for r in session.scalars(select(InstrumentRow).order_by(text("instruments.rowid")))
+    ]
+    meta = {m.key: m.value for m in session.scalars(select(MetaRow))}
+    return Snapshot(
+        as_of=date.fromisoformat(meta[AS_OF_KEY]),
+        generated_at=meta[GENERATED_KEY],
+        note=meta[NOTE_KEY],
+        fx={currency: dict(sorted(rates.items())) for currency, rates in sorted(fx.items())},
+        instruments=instruments,
+    )
+
+
+def load_sleeves(session: Session) -> dict[str, Sleeve]:
+    return {r.symbol: Sleeve(r.sleeve) for r in session.scalars(select(InstrumentRow))}

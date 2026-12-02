@@ -2,10 +2,16 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, text
 
 from myportfolio.config import Settings
-from myportfolio.db.bootstrap import FINGERPRINT_KEY, is_ready, seed_demo
+from myportfolio.db.bootstrap import (
+    FINGERPRINT_KEY,
+    is_ready,
+    load_instrument_sleeves,
+    seed_demo,
+)
+from myportfolio.db.models import InstrumentRow as InstrumentRowModel
 from myportfolio.db.models import LedgerEntryRow, MetaRow
 from myportfolio.db.session import session_scope
 from myportfolio.demo.ledger import build_demo_ledger
@@ -82,3 +88,55 @@ def test_without_demo_mode_there_is_no_database_yet(tmp_path: Path) -> None:
 def test_screens_still_render(tmp_path: Path, path: str) -> None:
     with TestClient(create_app(settings(tmp_path))) as client:
         assert client.get(path).status_code == 200
+
+
+class TestMarketData:
+    def test_the_snapshot_round_trips_through_the_database_exactly(self, tmp_path: Path) -> None:
+        original = load_snapshot()
+        with TestClient(create_app(settings(tmp_path))) as client:
+            assert client.app.state.demo.snapshot == original  # type: ignore[attr-defined]
+
+    def test_prices_are_stored_in_the_quoted_unit_as_text(self, tmp_path: Path) -> None:
+        with TestClient(create_app(settings(tmp_path))) as client:
+            engine = client.app.state.db  # type: ignore[attr-defined]
+            with engine.connect() as connection:
+                kinds = connection.execute(text("select distinct typeof(close) from price_points"))
+                assert [row[0] for row in kinds] == ["text"]
+                assert connection.execute(text("select count(*) from fx_rates")).scalar() > 0
+
+    def test_a_chosen_sleeve_survives_a_refresh_of_the_market_data(self, tmp_path: Path) -> None:
+        with TestClient(create_app(settings(tmp_path))) as client:
+            engine = client.app.state.db  # type: ignore[attr-defined]
+            with session_scope(engine) as session:
+                session.get(InstrumentRowModel, "AAPL").sleeve = "core"  # type: ignore[union-attr]
+                session.merge(MetaRow(key=FINGERPRINT_KEY, value="stale"))
+            assert seed_demo(engine, build_demo_ledger(load_snapshot())) is True
+            assert load_instrument_sleeves(engine)["AAPL"].value == "core"
+
+    def test_instruments_missing_from_new_market_data_are_removed(self, tmp_path: Path) -> None:
+        with TestClient(create_app(settings(tmp_path))) as client:
+            engine = client.app.state.db  # type: ignore[attr-defined]
+            with session_scope(engine) as session:
+                session.merge(
+                    InstrumentRowModel(
+                        symbol="OLD",
+                        name="Old",
+                        kind="stock",
+                        currency="USD",
+                        country="US",
+                        exchange=None,
+                        price_unit="major",
+                        sleeve="satellite",
+                        provider="eodhd",
+                        provider_symbol="OLD",
+                        synthetic=False,
+                    )
+                )
+                session.merge(MetaRow(key=FINGERPRINT_KEY, value="stale"))
+            seed_demo(engine, build_demo_ledger(load_snapshot()))
+            assert "OLD" not in load_instrument_sleeves(engine)
+
+    def test_the_instruments_screen_shows_the_stored_sleeve(self, tmp_path: Path) -> None:
+        with TestClient(create_app(settings(tmp_path))) as client:
+            page = client.get("/instruments").text
+            assert "Satellite" in page

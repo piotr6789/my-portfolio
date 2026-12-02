@@ -89,7 +89,8 @@
 ## Database foundation (branch `feat/database-foundation`)
 - Done: models, initial Alembic migration, text decimals, ledger codec, idempotent repository, schema-drift test (ADR-0008).
 - Wired (`feat/app-on-database`): demo mode opens `data/demo.db` (separate from the future real `myportfolio.db`), migrates it, stores the generated ledger (replaced when the generator changes, via a fingerprint in `meta`) and the engine reads the ledger back from it; `/ready` checks the database.
-- Not done yet: prices and FX still come from the snapshot file rather than tables; target allocation and instrument editing screens are next.
+- Market data in the database (`feat/prices-and-instruments-in-db`): instruments, closes (as quoted, text) and NBP rates are stored and read back as a snapshot; the owner's sleeve per instrument is kept across refreshes. Real provider fetching and the DB price cache come with Phase 7.
+- Next: instrument editing screen, then target allocation.
 
 ## Phase 6 (branch `feat/ux-polish`)
 - Done: accessibility tests and fixes (duplicate h1 on the gallery), PWA (manifest, icons, offline shell), payload budgets, table scroll hint.
