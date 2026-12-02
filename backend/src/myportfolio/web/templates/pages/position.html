@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import pill, label_pill %}
+{% from "components/charts.html" import area_chart %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/screens.css') }}">{% endblock %}
+{% block content %}
+{% set d = screen.detail %}
+<header class="page-header">
+  <div>
+    <p><a href="{{ screen.back_href }}">← Portfele</a></p>
+    <h1>{{ d.symbol }} <span class="muted">{{ d.name }}</span></h1>
+    <p>{{ d.account_name }} · {{ d.currency.value }}</p>
+  </div>
+  {{ label_pill("Kontrakt" if d.kind == "future" else ("ETF" if d.kind == "etf" else "Akcja")) }}
+</header>
+
+<div class="screen-top">
+  <section class="card" aria-label="Podsumowanie pozycji">
+    <span class="stat-label">{% if d.kind == "future" %}Niezrealizowany wynik{% else %}Wartość pozycji{% endif %}</span>
+    <div class="stat-value num">{{ d.value_pln|pln }}</div>
+    <div class="stat-delta">
+      {{ pill(d.return_pct) }}
+      <span class="muted">{% if d.kind == "future" %}kontrakty nie mają kosztu zakupu{% else %}wynik od zakupu: <span class="num text-{{ d.unrealized_pl_pln|signclass }}">{{ d.unrealized_pl_pln|spln }}</span>{% endif %}</span>
+    </div>
+    <div class="facts">
+      <div class="stat"><span class="stat-label">{% if d.kind == "future" %}Kontrakty{% else %}Ilość{% endif %}</span><span class="stat-value stat-value--md num">{{ d.quantity|num(0) }}</span></div>
+      <div class="stat"><span class="stat-label">{% if d.kind == "future" %}Śr. wejście{% else %}Śr. koszt{% endif %}</span><span class="stat-value stat-value--md num">{{ d.avg_cost|money(d.currency) }}</span></div>
+      <div class="stat"><span class="stat-label">Kurs</span><span class="stat-value stat-value--md num">{{ d.price|money(d.currency) }}</span></div>
+      {% if d.kind == "future" %}
+      <div class="stat"><span class="stat-label">Ekspozycja</span><span class="stat-value stat-value--md num">{{ d.notional_pln|pln }}</span></div>
+      <div class="stat"><span class="stat-label">Depozyt (szac.)</span><span class="stat-value stat-value--md num">{{ d.margin_pln|pln }}</span></div>
+      {% else %}
+      <div class="stat"><span class="stat-label">Koszt zakupu</span><span class="stat-value stat-value--md num">{{ d.cost_pln|pln }}</span></div>
+      {% endif %}
+    </div>
+    {% if d.kind != "future" %}
+    <div class="split" role="group" aria-label="Z czego składa się wynik">
+      <div class="stat"><span class="stat-label">Cena papieru</span><span class="stat-value num text-{{ d.instrument_pl_pln|signclass }}">{{ d.instrument_pl_pln|spln }}</span></div>
+      <div class="stat"><span class="stat-label">Kurs walutowy</span><span class="stat-value num text-{{ d.fx_pl_pln|signclass }}">{{ d.fx_pl_pln|spln }}</span></div>
+      <div class="stat"><span class="stat-label">Opłaty</span><span class="stat-value num text-{{ (-d.fees_pln)|signclass }}">{{ (-d.fees_pln)|spln }}</span></div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="h-price">
+    <h2 id="h-price">Kurs w ostatnich miesiącach</h2>
+    {{ area_chart(screen.area, screen.series, "position", "Kurs " ~ d.symbol ~ " w walucie " ~ d.currency.value) }}
+    <p class="hint">Dane przykładowe: przed tygodniem notowań z dostawcy kurs jest wygładzony przez ceny transakcji.</p>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="h-lots">
+  <h2 id="h-lots">Partie <span class="muted">{{ d.lots|length }}</span></h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Partie pozycji, przewijane poziomo">
+    <table class="table">
+      <thead><tr><th>Data</th><th class="num-col">{% if d.kind == "future" %}Kontrakty{% else %}Ilość{% endif %}</th><th class="num-col">Cena</th><th class="num-col">Kurs wal.</th><th class="num-col">Dni</th>{% if d.kind != "future" %}<th class="num-col">Koszt</th><th class="num-col">Wartość</th>{% endif %}<th class="num-col">Wynik</th></tr></thead>
+      <tbody>
+        {% for l in d.lots %}
+        <tr>
+          <td>{{ l.opened|date }}</td>
+          <td class="num-col num">{{ l.quantity|num(0) }}</td>
+          <td class="num-col num">{{ l.price|money(d.currency) }}</td>
+          <td class="num-col num">{{ l.fx_rate|num(4) }}</td>
+          <td class="num-col num">{{ l.holding_days }}</td>
+          {% if d.kind != "future" %}<td class="num-col num">{{ l.cost_pln|pln }}</td><td class="num-col num">{{ l.value_pln|pln }}</td>{% endif %}
+          <td class="num-col num text-{{ l.unrealized_pl_pln|signclass }}">{{ l.unrealized_pl_pln|spln }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Sprzedaż zdejmuje najstarsze partie jako pierwsze (FIFO).</p>
+</section>
+
+<section class="card" aria-labelledby="h-trades">
+  <h2 id="h-trades">Transakcje <span class="muted">{{ d.trades|length }}</span></h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Transakcje, przewijane poziomo">
+    <table class="table">
+      <thead><tr><th>Data</th><th>Rodzaj</th><th class="num-col">Ilość</th><th class="num-col">Cena</th><th class="num-col">Prowizja</th></tr></thead>
+      <tbody>
+        {% for t in d.trades %}
+        <tr>
+          <td>{{ t.day|date }}</td>
+          <td>{{ {"buy": "Kupno", "sell": "Sprzedaż", "open": "Otwarcie", "close": "Zamknięcie"}[t.side] }}</td>
+          <td class="num-col num">{{ t.quantity|num(0) }}</td>
+          <td class="num-col num">{{ t.price|money(d.currency) }}</td>
+          <td class="num-col num">{{ t.commission|money(d.currency) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if d.realized %}
+<section class="card" aria-labelledby="h-real">
+  <h2 id="h-real">Zrealizowane wyniki</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Zrealizowane wyniki, przewijane poziomo">
+    <table class="table">
+      <thead><tr><th>Kupiono</th><th>Sprzedano</th><th class="num-col">Ilość</th><th class="num-col">Cena zakupu</th><th class="num-col">Cena sprzedaży</th><th class="num-col">Cena</th><th class="num-col">Kurs wal.</th><th class="num-col">Opłaty</th><th class="num-col">Wynik</th></tr></thead>
+      <tbody>
+        {% for r in d.realized %}
+        <tr>
+          <td>{{ r.acquired|date }}</td><td>{{ r.sold_on|date }}</td>
+          <td class="num-col num">{{ r.quantity|num(0) }}</td>
+          <td class="num-col num">{{ r.buy_price|money(d.currency) }}</td>
+          <td class="num-col num">{{ r.sell_price|money(d.currency) }}</td>
+          <td class="num-col num text-{{ r.instrument_pl_pln|signclass }}">{{ r.instrument_pl_pln|spln }}</td>
+          <td class="num-col num text-{{ r.fx_pl_pln|signclass }}">{{ r.fx_pl_pln|spln }}</td>
+          <td class="num-col num text-{{ (-r.fees_pln)|signclass }}">{{ (-r.fees_pln)|spln }}</td>
+          <td class="num-col num text-{{ r.total_pl_pln|signclass }}">{{ r.total_pl_pln|spln }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if d.dividends %}
+<section class="card" aria-labelledby="h-divs">
+  <h2 id="h-divs">Dywidendy <span class="muted">{{ d.dividends|length }}</span></h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Dywidendy, przewijane poziomo">
+    <table class="table">
+      <thead><tr><th>Data</th><th class="num-col">Brutto</th><th class="num-col">Podatek u źródła</th><th class="num-col">Brutto (PLN)</th><th class="num-col">Netto (PLN)</th></tr></thead>
+      <tbody>
+        {% for v in d.dividends %}
+        <tr>
+          <td>{{ v.day|date }}</td>
+          <td class="num-col num">{{ v.gross|money(d.currency) }}</td>
+          <td class="num-col num">{{ v.withholding|money(d.currency) }}</td>
+          <td class="num-col num">{{ v.gross_pln|pln }}</td>
+          <td class="num-col num"><strong>{{ v.net_pln|pln }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

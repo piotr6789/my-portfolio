@@ -20,8 +20,8 @@
 </div>
 {%- endmacro %}
 
-{% macro position_row(ticker, name, value_text, weight, change) -%}
-<div class="row">
+{% macro position_row(ticker, name, value_text, weight, change, href=none) -%}
+<{{ "a" if href else "div" }} class="row{% if href %} row--link{% endif %}"{% if href %} href="{{ href }}"{% endif %}>
   {{ ticker_badge(ticker) }}
   <div>
     <div class="row-ticker">{{ ticker }}</div>
@@ -32,7 +32,7 @@
     <span class="num">{{ weight|pct }}</span>
   </div>
   {{ pill(change) }}
-</div>
+</{{ "a" if href else "div" }}>
 {%- endmacro %}
 
 {% macro segmented(label, options, selected, hx_url=none, hx_target=none, hx_indicator=none, hx_push=none) -%}

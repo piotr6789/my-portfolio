@@ -36,6 +36,7 @@ def _pln(amount: Decimal) -> Money:
 
 @dataclass(frozen=True)
 class PositionView:
+    account_id: str
     ticker: str
     name: str
     value: Money
@@ -131,7 +132,12 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         ),
         positions=tuple(
             PositionView(
-                p.symbol, p.name, _pln(p.value_pln), p.weight * HUNDRED, p.period_return_pct
+                p.account_id,
+                p.symbol,
+                p.name,
+                _pln(p.value_pln),
+                p.weight * HUNDRED,
+                p.period_return_pct,
             )
             for p in data.positions
         ),

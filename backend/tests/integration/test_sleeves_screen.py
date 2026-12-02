@@ -34,7 +34,7 @@ class TestCore:
     ) -> None:
         html = demo_client.get("/sleeves").text
         page = page_for(demo_client, Sleeve.CORE)
-        tickers = re.findall(r'<div class="row-ticker">(\w+)</div>', html)
+        tickers = re.findall(r'<div class="row-ticker"><a[^>]*>(\w+)</a></div>', html)
         assert tickers == [h.symbol for h in page.holdings]
         assert pln(page.holdings[0].value_pln) in html
         assert pln(page.value_pln) in html
@@ -62,7 +62,7 @@ class TestContracts:
         for column in ("Kontrakt", "Mnożnik", "Ekspozycja", "Depozyt"):
             assert column in html
         assert "Cena papieru" not in html  # no instrument/FX split without a cost basis
-        assert len(re.findall(r'<div class="row-ticker">F\w+Z26</div>', html)) == 8
+        assert len(re.findall(r'<div class="row-ticker"><a[^>]*>F\w+Z26</a></div>', html)) == 8
         page = page_for(demo_client, Sleeve.CONTRACTS)
         assert pln(page.exposure_pln) in html
         assert pln(page.margin_pln) in html
