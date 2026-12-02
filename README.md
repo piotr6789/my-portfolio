@@ -43,7 +43,7 @@ last ([ADR-0005](docs/adr/0005-demo-first-development.md)).
 | 0. Engineering foundation | Repo structure, tooling, Docker, CI/CD with auto-deploy, health, logs, metrics, `Money` type | Done |
 | 1. Design system | Tokens, component gallery, charts, dashboard prototype | Done |
 | 2. Demo dataset | Market snapshot, synthetic accounts and ledger, demo mode | Done |
-| 3. Calculation engine | Lots/FIFO, FX, P/L split, futures, XIRR | Next |
+| 3. Calculation engine | Lots/FIFO, FX, P/L split, futures, XIRR, dividends, fees, IKE | Done |
 | 4. Monitoring | Prometheus, Grafana, web vitals, Lighthouse budgets | Planned |
 | 5-6. Screens and UX polish | Dashboard, sleeves, accounts, dividends, PWA | Planned |
 | 7. Real data | XTB and futures importers, price providers, tax estimate | Planned |

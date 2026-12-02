@@ -208,3 +208,88 @@ class TestLedgerAnchoredPrices:
             key=lambda e: e.on,
         )
         assert prices.price("AAPL", date(2020, 1, 1)) == first.price
+
+
+class TestReturnsAndIncomeOnTheDemoLedger:
+    def test_portfolio_and_account_returns_are_plausible(
+        self, ledger: DemoLedger, valuation: PortfolioValuation
+    ) -> None:
+        from myportfolio.domain.returns import compute_returns
+
+        snap = ledger.snapshot
+        total = compute_returns(ledger.entries, DemoFx(snap), snap.as_of, valuation.total_value_pln)
+        assert total.deposits_pln > 0
+        assert (
+            total.gain_pln == valuation.total_value_pln + total.withdrawals_pln - total.deposits_pln
+        )
+        assert total.gain_pln > 0  # prices rose after the (lower) historical buys
+        assert total.xirr is not None
+        assert D("0.02") < total.xirr < D("1.0")
+
+        for account in ledger.accounts:
+            value = valuation.by_account[account.id].total_value_pln
+            part = compute_returns(
+                ledger.entries, DemoFx(snap), snap.as_of, value, account_id=account.id
+            )
+            assert part.deposits_pln > 0, account.id
+            assert part.xirr is None or D("-0.5") < part.xirr < D("2.0"), account.id
+
+    def test_the_accounts_deposits_add_up_to_the_portfolio_deposits(
+        self, ledger: DemoLedger, valuation: PortfolioValuation
+    ) -> None:
+        from myportfolio.domain.returns import compute_returns
+
+        snap = ledger.snapshot
+        fx = DemoFx(snap)
+        total = compute_returns(ledger.entries, fx, snap.as_of, valuation.total_value_pln)
+        parts = [
+            compute_returns(ledger.entries, fx, snap.as_of, D(0), account_id=a.id)
+            for a in ledger.accounts
+        ]
+        assert sum((p.deposits_pln for p in parts), D(0)) == total.deposits_pln
+
+    def test_dividends_carry_withholding_tax_and_a_trailing_yield(
+        self, ledger: DemoLedger, valuation: PortfolioValuation
+    ) -> None:
+        from myportfolio.domain.income import dividend_summary
+
+        snap = ledger.snapshot
+        summary = dividend_summary(
+            ledger.entries, DemoFx(snap), snap.as_of, cost_basis_pln=valuation.cost_pln
+        )
+        assert summary.count == 31
+        assert 0 < summary.withholding_pln < summary.gross_pln
+        assert summary.net_pln == summary.gross_pln - summary.withholding_pln
+        assert summary.yield_on_cost is not None
+        assert D("0.001") < summary.yield_on_cost < D("0.05")
+        assert {"KO", "PKO", "SHEL", "ASML"} <= set(summary.by_symbol)
+        assert sum(summary.by_month.values(), D(0)) == summary.net_pln
+
+    def test_the_fee_report_covers_every_category(
+        self, ledger: DemoLedger, valuation: PortfolioValuation
+    ) -> None:
+        from myportfolio.domain.income import fee_summary
+        from myportfolio.domain.returns import compute_returns
+
+        snap = ledger.snapshot
+        fx = DemoFx(snap)
+        deposits = compute_returns(ledger.entries, fx, snap.as_of, D(0)).deposits_pln
+        fees = fee_summary(ledger.entries, fx, snap.as_of, invested_pln=deposits)
+        assert fees.commissions_pln > 0
+        assert fees.fx_conversion_pln > 0
+        assert fees.other_pln == 0  # the demo has no custody fees
+        assert fees.by_account is not None
+        assert set(fees.by_account) == {"ike", "pln", "eur", "usd", "futures"}
+        assert fees.percent_of_invested is not None
+        assert D("0.01") < fees.percent_of_invested < D("2")
+
+    def test_ike_contributions_stay_within_the_configured_limits(self, ledger: DemoLedger) -> None:
+        from myportfolio.demo.ledger import IKE_YEARLY_LIMIT_PLN
+        from myportfolio.domain.income import ike_contributions
+
+        years = ike_contributions(
+            ledger.entries, "ike", IKE_YEARLY_LIMIT_PLN, ledger.snapshot.as_of
+        )
+        assert set(years) == {2025, 2026}
+        assert not any(y.exceeded for y in years.values())
+        assert all(y.remaining is not None and y.remaining > 0 for y in years.values())

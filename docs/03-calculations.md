@@ -73,8 +73,11 @@ XTB schedule facts (commission %, minimums, FX spread, free monthly turnover) ar
 
 - **Absolute gain** = value + withdrawals − deposits (per account and total, PLN).
 - **XIRR** (money-weighted): cash flows = deposits (negative), withdrawals (positive),
-  terminal value (positive) in PLN, dated. Newton with bisection fallback; define
-  behavior for no-sign-change and tiny periods (return `None`, don't crash).
+  terminal value (positive) in PLN, dated. **Implemented** (`domain/returns.py`) as a bracketed bisection
+  in 40-digit Decimal; it returns `None` (never a crash or a made-up number) when there is no sign change,
+  only one day, or the rate is outside -99.9999% to +10^6 % per year. Verified against the closed form
+  for one deposit, against the XIRR example in Microsoft's documentation (0.373362535), and by scale and
+  order invariance.
 - **TWR** (time-weighted): chain sub-period returns between external cash flows
   using daily valuations; requires historical prices — available only once price
   history exists, so it ships after XIRR.
@@ -90,10 +93,17 @@ the difference up to 19% on taxable accounts) are **[unverified]** — derive am
 from the export, treat statutory rates as tests-only reference until verified.
 Inside IKE no Polish top-up tax applies **[unverified]**.
 
+**Implemented** in `domain/income.py`: `dividend_summary` (gross, withholding and net in PLN at the rate
+before the payment day, per symbol and per month, trailing-12-month gross and yield on cost) and
+`fee_summary` (commissions, FX conversion fees and other fees, per account, as a percentage of invested
+capital). Amounts come from the ledger; statutory rates are not applied.
+
 ## 7. IKE
 
 - Track contributions per calendar year vs the yearly limit (limit is a dated config
   value; **[unverified]** current number — set from an official source).
+- **Implemented** (`ike_contributions`): deposits per calendar year against configured limits, with the
+  remaining headroom and an `exceeded` flag. Limits are configuration (**[unverified]** in the demo).
 - No capital-gains tax estimate inside IKE. Payout tax conditions (age/5-year rule)
   are out of scope; show a neutral note only.
 
