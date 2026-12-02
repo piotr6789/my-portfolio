@@ -118,6 +118,10 @@
 .row-figures strong { font-weight: 700; }
 .row-figures span { color: var(--text-muted); font-size: var(--text-sm); }
 
+/* A label and its figure on one line, figure right-aligned. */
+.account-row { display: flex; justify-content: space-between; align-items: baseline;
+  gap: var(--space-3); font-weight: 600; }
+
 /* ---- Progress and legend ------------------------------------------------------------------ */
 .progress { height: 0.5rem; background: var(--surface-2); border-radius: var(--radius-pill);
   overflow: hidden; }

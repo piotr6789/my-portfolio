@@ -34,3 +34,15 @@
 @media (min-width: 60rem) {
   .screen-top { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 }
+
+/* Konta */
+.account-grid { display: grid; gap: var(--space-5); margin-top: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+.account-card { display: grid; gap: var(--space-3); align-content: start; }
+.account-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.account-facts { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; }
+.account-facts div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.account-facts dt { color: var(--text-muted); }
+.account-facts dd { margin: 0; font-weight: 700; }
+.cash, .ike { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.ike-year { display: grid; gap: var(--space-1); }

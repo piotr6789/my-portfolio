@@ -65,8 +65,10 @@ Tick boxes in the PR that completes the item.
 - [ ] App shell + navigation, loading/empty/error states
 - [x] Dashboard and sleeve views (`/sleeves`: tabs, composition donut, holdings table with the instrument/FX/fee
       split, futures exposure and margin)
-- [ ] Accounts and position detail
-- [ ] Dividends, fees, instruments mapping editor
+- [x] Accounts (`/accounts`: value, deposits, gain, XIRR, cash and IKE limits per account)
+- [ ] Position detail
+- [x] Dividends and fees (tabs of `/accounts`: withholding tax per company, monthly chart, fees by category and account)
+- [ ] Instruments mapping editor
 - [ ] Import screen (empty state, preview, issues list)
 - [ ] Settings (theme, display currency, targets, API keys status)
 

@@ -11,7 +11,7 @@ from myportfolio.api import demo as demo_api
 from myportfolio.api import health
 from myportfolio.config import Settings, get_settings
 from myportfolio.demo.engine import demo_context
-from myportfolio.demo.ledger import build_demo_ledger
+from myportfolio.demo.ledger import IKE_YEARLY_LIMIT_PLN, build_demo_ledger
 from myportfolio.demo.snapshot import load_snapshot
 from myportfolio.observability.logging import configure_logging
 from myportfolio.observability.metrics import Metrics
@@ -39,12 +39,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.metrics = metrics
     app.state.templates = build_templates(settings.version)
     app.state.dashboard_cache = {}
+    app.state.ike_limits = {}
     app.add_middleware(GZipMiddleware, minimum_size=500)
     app.add_middleware(ObservabilityMiddleware, metrics=metrics)
     app.include_router(health.router)
     if settings.demo_mode:
         app.state.demo = build_demo_ledger(load_snapshot())
         app.state.portfolio = demo_context(app.state.demo)
+        app.state.ike_limits = IKE_YEARLY_LIMIT_PLN
         app.include_router(demo_api.router)
     app.include_router(web_routes.router)
     app.mount("/static", VersionedStaticFiles(directory=settings.static_dir), name="static")

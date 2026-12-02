@@ -23,8 +23,8 @@
   and IKE tracking. **The dashboard now shows engine output** (prototype data removed): the period return
   excludes deposits (Modified Dietz), the chart is the engine's value history and positions include futures.
   **Phase 5 started**: the Portfele screen (`/sleeves`) shows each sleeve's holdings with the instrument/FX/fee
-  split. Monitoring (Phase 4) is postponed by the owner; next screens: accounts, position detail, dividends
-  and fees, import, settings.
+  split, and the Konta screen (`/accounts`) with Dywidendy and Opłaty tabs. Monitoring (Phase 4) is postponed
+  by the owner; next screens: position detail, instruments editor, import, settings.
 - Branch protection is unavailable on a private free repo; discipline and CI replace it.
 - Known: `fastapi.testclient` prints a deprecation warning about `httpx`; a suggested `httpx2`
   package was NOT installed (unverified). Revisit when FastAPI/Starlette documents the migration.

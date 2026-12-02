@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import pill, label_pill, progress %}
+{% from "components/charts.html" import bar_chart %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/screens.css') }}">{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Konta</h1>
+    <p>Wartość, wpłaty, wyniki, dywidendy i koszty każdego konta</p>
+  </div>
+</header>
+
+{% if not has_data %}
+{% include "partials/dashboard_empty.html" %}
+{% else %}
+<nav class="tabs" aria-label="Widok kont">
+  {% for key, name in views %}
+  <a href="/accounts?view={{ key }}"{% if key == selected %} aria-current="page"{% endif %}>{{ name }}</a>
+  {% endfor %}
+</nav>
+
+{% if accounts %}
+<section class="card" aria-label="Wszystkie konta">
+  <span class="stat-label">Wszystkie konta</span>
+  <div class="stat-value num">{{ accounts.total_value_pln|pln }}</div>
+  <div class="stat-delta">
+    {{ pill(accounts.xirr * 100 if accounts.xirr is not none else none) }}
+    <span class="muted">roczna stopa zwrotu (XIRR) · stan na {{ accounts.as_of|date }}</span>
+  </div>
+  <div class="facts">
+    <div class="stat"><span class="stat-label">Wpłaty</span><span class="stat-value stat-value--md num">{{ accounts.deposits_pln|pln }}</span></div>
+    <div class="stat"><span class="stat-label">Wypłaty</span><span class="stat-value stat-value--md num">{{ accounts.withdrawals_pln|pln }}</span></div>
+    <div class="stat"><span class="stat-label">Zysk</span><span class="stat-value stat-value--md num text-{{ accounts.gain_pln|signclass }}">{{ accounts.gain_pln|spln }}</span></div>
+    <div class="stat"><span class="stat-label">Opłaty</span><span class="stat-value stat-value--md num">{{ accounts.fees_pln|pln }}</span></div>
+  </div>
+</section>
+
+<div class="account-grid">
+  {% for a in accounts.accounts %}
+  <section class="card account-card" aria-labelledby="acc-{{ a.account_id }}">
+    <div class="account-head">
+      <h2 id="acc-{{ a.account_id }}">{{ a.name }}</h2>
+      {{ label_pill(kind_labels[a.kind]) }}
+    </div>
+    <div class="stat-value stat-value--md num">{{ a.total_value_pln|pln }}</div>
+    <div class="stat-delta">
+      {{ pill(a.xirr * 100 if a.xirr is not none else none) }}
+      <span class="muted">XIRR · {{ a.positions_count }} pozycji</span>
+    </div>
+    <dl class="account-facts">
+      <div><dt>Wpłaty</dt><dd class="num">{{ a.deposits_pln|pln }}</dd></div>
+      <div><dt>Zysk</dt><dd class="num text-{{ a.gain_pln|signclass }}">{{ a.gain_pln|spln }}</dd></div>
+      <div><dt>Opłaty</dt><dd class="num">{{ a.fees_pln|pln }}</dd></div>
+    </dl>
+    {% if a.cash %}
+    <div class="cash" aria-label="Gotówka">
+      <span class="stat-label">Gotówka</span>
+      {% for c in a.cash %}
+      <div class="account-row"><span class="num">{{ c.amount|money(c.currency) }}</span><span class="muted num">{{ c.value_pln|pln }}</span></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if a.ike %}
+    <div class="ike" aria-label="Wpłaty na IKE w roku">
+      <span class="stat-label">Wpłaty na IKE a limit roczny</span>
+      {% for y in a.ike %}
+      <div class="ike-year">
+        <div class="account-row"><span>{{ y.year }}</span><span class="num">{{ y.contributed|pln }}{% if y.limit is not none %} z {{ y.limit|pln }}{% endif %}</span></div>
+        {% if y.limit is not none %}{{ progress((y.contributed / y.limit * 100)|round(1), 1) }}
+        <div class="hint">{% if y.exceeded %}Przekroczono limit o {{ (-y.remaining)|pln }}{% else %}Zostało {{ y.remaining|pln }}{% endif %}</div>{% endif %}
+      </div>
+      {% endfor %}
+      <p class="hint">Limity są ustawieniem i wymagają potwierdzenia w oficjalnym źródle.</p>
+    </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+
+{% elif dividends %}
+<section class="card" aria-label="Podsumowanie dywidend">
+  <span class="stat-label">Dywidendy netto, łącznie</span>
+  <div class="stat-value num">{{ dividends.net_pln|pln }}</div>
+  <div class="facts">
+    <div class="stat"><span class="stat-label">Brutto</span><span class="stat-value stat-value--md num">{{ dividends.gross_pln|pln }}</span></div>
+    <div class="stat"><span class="stat-label">Podatek u źródła</span><span class="stat-value stat-value--md num">{{ dividends.withholding_pln|pln }}</span></div>
+    <div class="stat"><span class="stat-label">Ostatnie 12 mies. (brutto)</span><span class="stat-value stat-value--md num">{{ dividends.trailing_gross_pln|pln }}</span></div>
+    <div class="stat"><span class="stat-label">Stopa dywidendy od kosztu</span><span class="stat-value stat-value--md num">{% if dividends.yield_on_cost is not none %}{{ (dividends.yield_on_cost * 100)|pct }}{% else %}—{% endif %}</span></div>
+  </div>
+  <p class="hint">{{ dividends.count }} wypłat. Kwoty przeliczone na PLN po kursie z dnia poprzedzającego wypłatę.</p>
+</section>
+
+<section class="card gallery-section" aria-labelledby="h-div-m">
+  <h2 id="h-div-m">Dywidendy netto w ostatnich 12 miesiącach</h2>
+  {{ bar_chart(chart.bars, chart.months, chart.width, chart.height, "Dywidendy netto w kolejnych miesiącach", current=chart.current) }}
+</section>
+
+<section class="card" aria-labelledby="h-div-t">
+  <h2 id="h-div-t">Według spółek</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Dywidendy według spółek, przewijane poziomo">
+    <table class="table">
+      <thead><tr><th>Spółka</th><th class="num-col">Brutto</th><th class="num-col">Podatek u źródła</th><th class="num-col">Stawka</th><th class="num-col">Netto</th></tr></thead>
+      <tbody>
+        {% for r in dividends.rows %}
+        <tr>
+          <td><div class="instrument-cell"><span class="badge" data-tone="{{ r.symbol|tone }}" aria-hidden="true">{{ r.symbol[:4] }}</span><div><div class="row-ticker">{{ r.symbol }}</div><div class="row-sub">{{ r.name }}</div></div></div></td>
+          <td class="num-col num">{{ r.gross_pln|pln }}</td>
+          <td class="num-col num">{{ r.withholding_pln|pln }}</td>
+          <td class="num-col num">{{ r.withholding_rate_pct|pct(1) }}</td>
+          <td class="num-col num"><strong>{{ r.net_pln|pln }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% elif fees %}
+<section class="card" aria-label="Podsumowanie opłat">
+  <span class="stat-label">Zapłacone opłaty, łącznie</span>
+  <div class="stat-value num">{{ fees.total_pln|pln }}</div>
+  <div class="stat-delta"><span class="muted">{% if fees.percent_of_invested is not none %}{{ fees.percent_of_invested|pct }} wpłaconego kapitału ({{ fees.deposits_pln|pln }}){% endif %}</span></div>
+  <div class="facts">
+    <div class="stat"><span class="stat-label">Prowizje</span><span class="stat-value stat-value--md num">{{ fees.commissions_pln|pln }}</span></div>
+    <div class="stat"><span class="stat-label">Przewalutowania</span><span class="stat-value stat-value--md num">{{ fees.fx_conversion_pln|pln }}</span></div>
+    <div class="stat"><span class="stat-label">Inne opłaty</span><span class="stat-value stat-value--md num">{{ fees.other_pln|pln }}</span></div>
+  </div>
+  <p class="hint">Kwoty pochodzą z zapisu transakcji, nie z tabeli prowizji brokera.</p>
+</section>
+
+<section class="card" aria-labelledby="h-fees-a">
+  <h2 id="h-fees-a">Według kont</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Opłaty według kont, przewijane poziomo">
+    <table class="table">
+      <thead><tr><th>Konto</th><th class="num-col">Prowizje</th><th class="num-col">Przewalutowania</th><th class="num-col">Inne</th><th class="num-col">Razem</th></tr></thead>
+      <tbody>
+        {% for r in fees.rows %}
+        <tr>
+          <td>{{ r.name }}</td>
+          <td class="num-col num">{{ r.commissions_pln|pln }}</td>
+          <td class="num-col num">{{ r.fx_conversion_pln|pln }}</td>
+          <td class="num-col num">{{ r.other_pln|pln }}</td>
+          <td class="num-col num"><strong>{{ r.total_pln|pln }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

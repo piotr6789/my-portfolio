@@ -6,8 +6,10 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 
+from myportfolio.services.accounts import build_accounts, build_dividends, build_fees
 from myportfolio.services.dashboard import DEFAULT_PERIOD, build_dashboard_data
 from myportfolio.services.holdings import build_sleeve_page
+from myportfolio.web.accounts_view import KIND_LABELS, VIEWS, dividend_chart, parse_view
 from myportfolio.web.charts import area_chart, area_series, bar_chart, donut
 from myportfolio.web.dashboard_view import PERIODS as PERIODS_OPTIONS
 from myportfolio.web.dashboard_view import DashboardView, build_dashboard_view
@@ -91,8 +93,33 @@ async def sleeves(request: Request, sleeve: str = "core") -> HTMLResponse:
 
 
 @router.get("/accounts", response_class=HTMLResponse)
-async def accounts(request: Request) -> HTMLResponse:
-    return _placeholder(request, "accounts", "Konta")
+async def accounts(request: Request, view: str = "overview") -> HTMLResponse:
+    try:
+        selected = parse_view(view)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Nie ma takiego widoku") from None
+    context = getattr(request.app.state, "portfolio", None)
+    data: dict[str, object] = {}
+    if context is not None:
+        if selected == "overview":
+            data["accounts"] = build_accounts(context, request.app.state.ike_limits)
+        elif selected == "dividends":
+            dividends = build_dividends(context)
+            data["dividends"] = dividends
+            data["chart"] = dividend_chart(dividends)
+        else:
+            data["fees"] = build_fees(context)
+    return _render(
+        request,
+        "pages/accounts.html",
+        active="accounts",
+        page_title="Konta",
+        views=VIEWS,
+        selected=selected,
+        kind_labels=KIND_LABELS,
+        has_data=context is not None,
+        **data,
+    )
 
 
 @router.get("/settings", response_class=HTMLResponse)
