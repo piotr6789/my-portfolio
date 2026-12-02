@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
 from myportfolio.config import Settings
+from myportfolio.db.bootstrap import is_ready
 from myportfolio.observability.metrics import Metrics
 
 router = APIRouter(tags=["ops"])
@@ -31,8 +32,11 @@ async def health(request: Request) -> dict[str, str]:
 
 @router.get("/ready")
 async def ready(request: Request) -> JSONResponse:
-    """Readiness: dependencies needed to serve traffic are usable (DB check arrives with the DB)."""
+    """Readiness: dependencies needed to serve traffic are usable."""
     checks = {"data_dir": _data_dir_writable(request.app.state.settings)}
+    engine = getattr(request.app.state, "db", None)
+    if engine is not None:
+        checks["database"] = is_ready(engine)
     ok = all(checks.values())
     return JSONResponse(
         {"status": "ready" if ok else "not_ready", "checks": checks},

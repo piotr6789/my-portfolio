@@ -82,8 +82,8 @@ Tick boxes in the PR that completes the item.
       scrollable tables are keyboard-focusable and show an edge shadow
 - [x] Responsive layouts checked at phone width; PWA: manifest, icons (incl. maskable), service worker that
       caches only static assets and an offline page, never pages with financial data
-- [~] Performance: payload budgets enforced by tests (HTML, CSS, JS gzipped). Still open: LCP/INP/CLS
-      measurement and a check on a real phone over the LAN, which need the owner's device
+- [x] Performance: payload budgets enforced by tests (HTML, CSS, JS gzipped). Moved to Phase 8 (mobile):
+      the real-phone check over the LAN and installing the PWA over HTTPS; the web version comes first
 
 ## Phase 7 — Real data
 - [ ] Owner provides anonymized XTB samples

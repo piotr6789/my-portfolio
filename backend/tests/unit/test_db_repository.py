@@ -33,7 +33,7 @@ def test_the_whole_demo_ledger_round_trips_exactly(engine: Engine) -> None:
         result = save_entries(session, list(ledger.entries))
     assert result.added == len(ledger.entries)
     with session_scope(engine) as session:
-        assert load_accounts(session) == sorted(ledger.accounts, key=lambda a: a.id)
+        assert load_accounts(session) == list(ledger.accounts)
         loaded = load_entries(session)
     assert sorted(loaded, key=lambda e: e.key) == sorted(ledger.entries, key=lambda e: e.key)
     assert [e.on for e in loaded] == sorted(e.on for e in loaded)

@@ -4,7 +4,7 @@ already stored is skipped, never duplicated or overwritten (the ledger is immuta
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from myportfolio.db.codec import from_row, to_row
@@ -33,7 +33,8 @@ def save_accounts(session: Session, accounts: list[Account]) -> None:
 
 
 def load_accounts(session: Session) -> list[Account]:
-    rows = session.scalars(select(AccountRow).order_by(AccountRow.id))
+    # insertion order: the order accounts were defined in is the order they are shown in
+    rows = session.scalars(select(AccountRow).order_by(text("accounts.rowid")))
     return [
         Account(r.id, r.name, r.broker, AccountKind(r.kind), Currency(r.currency)) for r in rows
     ]
