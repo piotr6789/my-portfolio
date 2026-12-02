@@ -3,14 +3,16 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Runtime configuration. Environment variables use the ``MYPORTFOLIO_`` prefix."""
 
-    model_config = SettingsConfigDict(env_prefix="MYPORTFOLIO_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="MYPORTFOLIO_", env_file=(".env", "../.env"), extra="ignore"
+    )
 
     env: str = Field(default="dev", description="Deployment environment name")
     log_level: str = Field(default="INFO")
@@ -24,6 +26,16 @@ class Settings(BaseSettings):
         default=350,
         ge=0,
         description="Prototype only: simulated latency of the dashboard partial, to judge loaders",
+    )
+    twelve_data_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("TWELVE_DATA_API_KEY", "MYPORTFOLIO_TWELVE_DATA_API_KEY"),
+        description="Twelve Data key (US prices); never shown or logged",
+    )
+    eodhd_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("EODHD_API_KEY", "MYPORTFOLIO_EODHD_API_KEY"),
+        description="EODHD key (Warsaw, Europe prices); never shown or logged",
     )
     demo_mode: bool = Field(default=False, description="Use the seeded demo dataset")
     version: str = Field(default="0.1.0", description="Build version, e.g. a git SHA")

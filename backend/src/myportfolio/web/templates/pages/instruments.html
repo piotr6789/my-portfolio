@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/screens.css') }}">{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p><a href="/settings">← Ustawienia</a></p>
+    <h1>Instrumenty</h1>
+    <p>Jak każdy instrument jest sklasyfikowany i skąd bierze ceny</p>
+  </div>
+</header>
+
+{% if not rows %}
+{% include "partials/dashboard_empty.html" %}
+{% else %}
+<section class="card" aria-labelledby="h-instr">
+  <h2 id="h-instr">Lista <span class="muted">{{ rows|length }}</span></h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Instrumenty, przewijane poziomo">
+    <table class="table">
+      <thead><tr><th>Instrument</th><th>Rodzaj</th><th>Portfel</th><th>Waluta</th><th>Jednostka ceny</th><th>Giełda</th><th>Symbol u dostawcy</th><th>Źródło cen</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><div class="instrument-cell"><span class="badge" data-tone="{{ r.symbol|tone }}" aria-hidden="true">{{ r.symbol[:4] }}</span><div><div class="row-ticker">{{ r.symbol }}</div><div class="row-sub">{{ r.name }}</div></div></div></td>
+          <td>{{ r.kind }}</td><td>{{ r.sleeve }}</td><td>{{ r.currency }}</td><td>{{ r.unit }}</td>
+          <td>{{ r.exchange }}</td><td class="num">{{ r.provider_symbol }}</td><td>{{ r.source }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Edycja (zmiana portfela, symbolu u dostawcy, jednostki ceny) pojawi się razem z bazą danych. Ceny londyńskie są podawane w groszach (GBX) i przeliczane na funty.</p>
+</section>
+{% endif %}
+{% endblock %}

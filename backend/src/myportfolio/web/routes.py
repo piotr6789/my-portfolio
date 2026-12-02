@@ -25,7 +25,9 @@ from myportfolio.web.design_gallery import (
     color_token_names,
     sample_value_series,
 )
+from myportfolio.web.instruments_view import instrument_rows
 from myportfolio.web.position_view import build_position_screen
+from myportfolio.web.settings_view import assumptions, data_sources
 from myportfolio.web.sleeves_view import SleeveScreen, build_sleeve_screen, parse_sleeve
 
 router = APIRouter(include_in_schema=False)
@@ -36,10 +38,6 @@ def _render(request: Request, template: str, **context: object) -> HTMLResponse:
         request, template, context
     )
     return response
-
-
-def _placeholder(request: Request, key: str, title: str) -> HTMLResponse:
-    return _render(request, "pages/placeholder.html", active=key, page_title=title)
 
 
 PeriodQuery = Annotated[str, Query(pattern="^(1D|1W|1M|3M|1Y)$")]
@@ -141,7 +139,36 @@ async def accounts(request: Request, view: str = "overview") -> HTMLResponse:
 
 @router.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request) -> HTMLResponse:
-    return _placeholder(request, "settings", "Ustawienia")
+    settings = request.app.state.settings
+    demo = getattr(request.app.state, "demo", None)
+    return _render(
+        request,
+        "pages/settings.html",
+        active="settings",
+        page_title="Ustawienia",
+        sources=data_sources(settings),
+        assumptions=assumptions(),
+        demo=demo,
+        settings=settings,
+    )
+
+
+@router.get("/import", response_class=HTMLResponse)
+async def import_page(request: Request) -> HTMLResponse:
+    return _render(request, "pages/import.html", active="settings", page_title="Import")
+
+
+@router.get("/instruments", response_class=HTMLResponse)
+async def instruments(request: Request) -> HTMLResponse:
+    demo = getattr(request.app.state, "demo", None)
+    rows = instrument_rows(demo.snapshot) if demo else ()
+    return _render(
+        request,
+        "pages/instruments.html",
+        active="settings",
+        page_title="Instrumenty",
+        rows=rows,
+    )
 
 
 @router.get("/design", response_class=HTMLResponse)

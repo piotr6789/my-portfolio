@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import label_pill %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/screens.css') }}">{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Ustawienia</h1>
+    <p>Dane, wygląd i założenia, na których opierają się liczby</p>
+  </div>
+</header>
+
+<div class="settings-grid">
+  <section class="card" aria-labelledby="h-data">
+    <h2 id="h-data">Dane</h2>
+    <dl class="account-facts">
+      <div><dt>Tryb</dt><dd>{% if demo %}Demo (dane przykładowe){% else %}Brak danych{% endif %}</dd></div>
+      {% if demo %}
+      <div><dt>Ceny z dnia</dt><dd class="num">{{ demo.snapshot.as_of|date }}</dd></div>
+      <div><dt>Instrumenty</dt><dd class="num">{{ demo.snapshot.instruments|length }}</dd></div>
+      <div><dt>Wpisy w księdze</dt><dd class="num">{{ demo.entries|length }}</dd></div>
+      <div><dt>Konta</dt><dd class="num">{{ demo.accounts|length }}</dd></div>
+      {% endif %}
+      <div><dt>Wersja</dt><dd class="num">{{ app_version[:12] }}</dd></div>
+    </dl>
+    <div class="stack settings-links">
+      <a class="btn" href="/instruments">Instrumenty</a>
+      <a class="btn" href="/import">Import danych</a>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-look">
+    <h2 id="h-look">Wygląd</h2>
+    <p class="hint">Motyw jest zapamiętywany w tej przeglądarce. Domyślnie podąża za ustawieniem systemu.</p>
+    <div class="segmented" role="group" aria-label="Motyw">
+      <button type="button" data-theme-set="light" aria-pressed="false">Jasny</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">Ciemny</button>
+    </div>
+    <p class="hint">Waluta wyświetlania: złoty (PLN). Inne waluty pojawią się, gdy będą potrzebne.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-sources">
+    <h2 id="h-sources">Źródła danych</h2>
+    <div class="rows">
+      {% for s in sources %}
+      <div class="account-row">
+        <span>{{ s.name }}<span class="muted"> · {{ s.purpose }}</span></span>
+        {% if s.configured is none %}{{ label_pill("bez klucza") }}
+        {% elif s.configured %}<span class="pill pill--gain">klucz ustawiony</span>
+        {% else %}<span class="pill pill--loss">brak klucza</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="hint">Klucze trzymasz w pliku <code>.env</code> poza repozytorium. Ta strona pokazuje tylko, czy klucz jest ustawiony, nigdy jego wartość.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-assumptions">
+    <h2 id="h-assumptions">Założenia do weryfikacji</h2>
+    <div class="rows">
+      {% for a in assumptions %}
+      <div class="assumption"><div class="account-row"><span>{{ a.label }}</span><span class="num">{{ a.value }}</span></div><div class="hint">{{ a.where }} · niezweryfikowane</div></div>
+      {% endfor %}
+    </div>
+    <p class="hint">Tych wartości nie ma w danych, więc są założeniami. Przed wiarą w wynik sprawdź je w oficjalnych źródłach.</p>
+  </section>
+</div>
+{% endblock %}

@@ -25,7 +25,9 @@
   **Phase 5 started**: the Portfele screen (`/sleeves`) shows each sleeve's holdings with the instrument/FX/fee
   split, and the Konta screen (`/accounts`) with Dywidendy and Opłaty tabs. Monitoring (Phase 4) is postponed
   by the owner; position detail (lots, trades, realized results, dividends, price chart) is linked from the dashboard and the
-  sleeves table. Next screens: instruments editor, import, settings.
+  sleeves table. Settings (key status without values and the list of unverified assumptions), Import (empty state) and
+  Instruments (read-only) are done. Left for Phase 5: target allocation and instrument editing, which need the
+  database.
 - Branch protection is unavailable on a private free repo; discipline and CI replace it.
 - Known: `fastapi.testclient` prints a deprecation warning about `httpx`; a suggested `httpx2`
   package was NOT installed (unverified). Revisit when FastAPI/Starlette documents the migration.

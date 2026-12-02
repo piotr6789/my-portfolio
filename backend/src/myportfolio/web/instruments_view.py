@@ -1,0 +1,42 @@
+"""The Instrumenty screen: how each instrument is classified and which provider symbol feeds it."""
+
+from dataclasses import dataclass
+
+from myportfolio.demo.snapshot import Snapshot
+from myportfolio.domain.portfolio import default_sleeve
+
+KIND_LABELS = {"etf": "ETF", "stock": "Akcja", "future": "Kontrakt"}
+SLEEVE_LABELS = {"core": "Core", "satellite": "Satellite", "contracts": "Kontrakty"}
+SOURCE_LABELS = {"twelvedata": "Twelve Data", "eodhd": "EODHD", "synthetic": "wyliczony (demo)"}
+
+
+@dataclass(frozen=True)
+class InstrumentRow:
+    symbol: str
+    name: str
+    kind: str
+    sleeve: str
+    currency: str
+    unit: str
+    exchange: str
+    provider_symbol: str
+    source: str
+
+
+def instrument_rows(snapshot: Snapshot) -> tuple[InstrumentRow, ...]:
+    rows = [
+        InstrumentRow(
+            symbol=i.symbol,
+            name=i.name,
+            kind=KIND_LABELS[i.kind],
+            sleeve=SLEEVE_LABELS[default_sleeve(i.kind).value],
+            currency=i.currency,
+            unit="grosze (GBX)" if i.price_unit == "minor" else "waluta główna",
+            exchange=i.exchange or "—",
+            provider_symbol=i.provider_symbol,
+            source=SOURCE_LABELS[i.provider],
+        )
+        for i in snapshot.instruments
+    ]
+    order = {"Core": 0, "Satellite": 1, "Kontrakty": 2}
+    return tuple(sorted(rows, key=lambda r: (order[r.sleeve], r.symbol)))

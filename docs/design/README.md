@@ -80,7 +80,7 @@ One own simple line-icon family as an inline SVG sprite (`partials/icons.html`).
 
 ## Previewing the UI
 
-- `make run`, then open `/` (dashboard) and `/design` (component gallery).
+- `make run`, then open `/` (dashboard), `/sleeves`, `/accounts`, `/settings` and `/design` (component gallery).
 - `?theme=light|dark` forces a theme, `?motion=off` disables animations (stable screenshots),
   `?period=1D|1W|1M|3M|1Y` selects the dashboard period.
 - In demo mode (the Docker default) the dashboard shows the synthetic ledger valued by the calculation
