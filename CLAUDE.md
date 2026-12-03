@@ -2,6 +2,7 @@
 
 This file is the entry point for every Claude Code session in this repo.
 Read it fully, then read `docs/PROGRESS.md` (current state) before doing anything.
+Taking over on a new machine or with no earlier context: start with `docs/HANDOFF.md`.
 
 ## 1. What this project is
 
@@ -145,7 +146,7 @@ UI as "needs attention", never be silently dropped. Imports are **idempotent**
 
 ## 9. Git workflow (Claude owns the whole git structure)
 
-Remote: private repo `piotr6789/my-portfolio` (GitHub). Details: `docs/09-git-workflow.md`.
+Remote: `piotr6789/my-portfolio` (GitHub; **public** since 2026-12-03, but its history is not clean: see `docs/PUBLISHING.md`). Details: `docs/09-git-workflow.md`.
 
 - Claude decides when work deserves a new branch vs. continuing the current one:
   new branch per coherent feature/fix/doc topic; small follow-ups stay on the
