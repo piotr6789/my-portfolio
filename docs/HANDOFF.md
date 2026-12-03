@@ -17,10 +17,10 @@ write English. Docs and commits are English. The UI is Polish.
 
 ## 2. State in one paragraph
 
-Phases 0-3, 6, 7 and 9 of the roadmap are done, and Phase 4 (via the central monitoring hub, ADR-0009) and Phase 5: engineering foundation, design system, demo dataset, the
+Phases 0-7 and 9 of the roadmap are done (monitoring through the central hub, ADR-0009): engineering foundation, design system, demo dataset, the
 calculation engine, all screens, UX/accessibility/performance budgets, the real XTB data pipeline, the Crypto
 sleeve. **Real mode works end to end** (import → prices → screens → PIT-38 estimate → display currency PLN/USD/EUR →
-background price refresh). About 865 tests, ~98% coverage, `make check` green, CI green (Windows is supported), merge to `main`
+background price refresh). About 900 tests, ~98% coverage, `make check` green, CI green (Windows is supported), merge to `main`
 auto-deploys. Docker defaults to real mode on port 8010, a verified backup is written daily, and the app is
 plugged into `my-monitoring` and the App Launcher. What is left is mostly verification against
 the broker's own screens, PIT-38 depth and the optional mobile phase. See section 7.
@@ -131,8 +131,8 @@ The owner's real data is **not in git** and must be provided by hand. Never ask 
 9. **Tool permission prompts.** On the old machine an automatic safety check sometimes refused `git push` right
    after real numbers had been printed in the session. Keep real numbers out of tool output where possible
    (print aggregates, not holdings), push in a separate step, and ask the owner to run the push if blocked.
-10. Two Dependabot PRs are open (Python 3.13 → 3.15 base image, Grafana 11 → 13). Not merged: the Python jump
-    needs a real compatibility run, and monitoring is postponed.
+10. Two Dependabot PRs are open (Python base image 3.15, Grafana). The Grafana one is obsolete (the stack moved to the
+    hub, ADR-0009) and can be closed; the Python jump needs a real compatibility run.
 11. Several assumptions are **unverified** and listed on the Settings screen: margin rate, withholding rates,
     FX spread, the NBP day-before rule. Verify before relying on tax numbers (ideally with an accountant).
 
