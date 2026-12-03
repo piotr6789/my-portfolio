@@ -190,3 +190,22 @@ class TestPricesAndScreens:
         with TestClient(create_app(demo), follow_redirects=False) as client:
             assert post(client, "/import/run") == 404
             assert post(client, "/import/prices") == 404
+
+
+class TestConfirmedIssues:
+    def test_a_confirmed_warning_is_no_longer_shown(self, tmp_path: Path) -> None:
+        statement(tmp_path)
+        with make(tmp_path) as client:
+            post(client, "/import/run")
+            assert "Margin call" in client.get("/import").text
+            (tmp_path / "imports" / "confirmed.txt").write_text(
+                "# checked by the owner\n\nMargin call\n"
+            )
+            post(client, "/import/run")
+            html = client.get("/import").text
+        assert "Margin call" not in html
+
+    def test_without_the_file_nothing_is_confirmed(self, tmp_path: Path) -> None:
+        from myportfolio.services.importing import confirmed_notes
+
+        assert confirmed_notes(tmp_path) == ()
