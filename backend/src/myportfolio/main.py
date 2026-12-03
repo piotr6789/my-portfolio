@@ -23,6 +23,7 @@ from myportfolio.demo.ledger import build_demo_ledger
 from myportfolio.demo.snapshot import load_snapshot
 from myportfolio.domain.limits import IKE_YEARLY_LIMIT_PLN
 from myportfolio.domain.money import Currency
+from myportfolio.observability import domain_metrics
 from myportfolio.observability.logging import configure_logging
 from myportfolio.observability.metrics import Metrics
 from myportfolio.observability.middleware import ObservabilityMiddleware
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.dashboard_cache = {}
     app.state.ike_limits = {}
     app.state.refresh_health = RefreshHealth()
+    metrics.set_domain_source(lambda: domain_metrics.collect(app))
     app.add_middleware(GZipMiddleware, minimum_size=500)
 
     @app.middleware("http")
