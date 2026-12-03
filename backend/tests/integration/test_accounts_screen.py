@@ -25,7 +25,7 @@ class TestOverview:
     ) -> None:
         html = demo_client.get("/accounts").text
         data = build_accounts(ctx(demo_client), IKE_YEARLY_LIMIT_PLN)
-        assert html.count('href="/accounts?view=') == 3
+        assert html.count('href="/accounts?view=') == 4
         assert re.search(r'href="/accounts\?view=overview" aria-current="page">Konta<', html)
         assert pln(data.total_value_pln) in html
         assert pln(data.deposits_pln) in html
@@ -103,8 +103,8 @@ class TestEdgeCases:
         assert "Brak danych do wyświetlenia" in html
         assert 'class="tabs"' not in html
 
-    def test_view_names_are_the_known_three(self) -> None:
-        assert [key for key, _ in VIEWS] == ["overview", "dividends", "fees"]
+    def test_view_names_are_the_known_four(self) -> None:
+        assert [key for key, _ in VIEWS] == ["overview", "dividends", "fees", "tax"]
         assert parse_view("fees") == "fees"
         with pytest.raises(KeyError):
             parse_view("nope")

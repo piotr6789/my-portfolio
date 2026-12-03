@@ -19,6 +19,9 @@ from myportfolio.web.display import (
 USD_AMOUNT = "\\d[\\d\\s\N{NO-BREAK SPACE}]*,\\d+\N{NO-BREAK SPACE}USD"
 
 
+TAX_TOTAL = "Razem do zapłaty.*?(\\d[\\d\\s\N{NO-BREAK SPACE}]*,\\d\\d\N{NO-BREAK SPACE}zł)"
+
+
 def make(tmp_path: Path) -> TestClient:
     settings = Settings(data_dir=tmp_path, version="test", demo_mode=True, demo_latency_ms=0)
     return TestClient(create_app(settings), follow_redirects=False)
@@ -138,3 +141,21 @@ class TestModule:
         converted = from_pln(Decimal(100))
         assert (converted.amount, converted.currency) == (Decimal(25), Currency.USD)
         set_display(Display(Currency.PLN, Decimal(1)))
+
+
+class TestTaxTab:
+    def test_the_tax_estimate_is_in_pln_whatever_currency_is_chosen(self, tmp_path: Path) -> None:
+        with make(tmp_path) as client:
+            pln = client.get("/accounts?view=tax").text
+            choose(client, "USD")
+            usd = client.get("/accounts?view=tax").text
+        assert "Szacunek podatku od zysków (PIT-38)" in pln
+        assert "nie porada podatkowa" in pln
+        assert "Rok 2026" in pln
+        assert re.findall(TAX_TOTAL, pln, re.S)
+        assert re.findall(TAX_TOTAL, usd, re.S)
+
+    def test_without_data_the_tab_explains_what_to_do(self, tmp_path: Path) -> None:
+        settings = Settings(data_dir=tmp_path, version="test", demo_mode=False)
+        with TestClient(create_app(settings)) as client:
+            assert "Brak danych do wyświetlenia" in client.get("/accounts?view=tax").text

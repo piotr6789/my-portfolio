@@ -15,6 +15,7 @@ from myportfolio.domain.ledger import AccountKind
 from myportfolio.domain.money import Currency
 from myportfolio.domain.portfolio import value_portfolio
 from myportfolio.domain.returns import compute_returns
+from myportfolio.domain.tax import TaxYear, tax_estimate
 from myportfolio.services.dashboard import PortfolioContext, _month_starts
 
 ZERO = Decimal(0)
@@ -224,3 +225,20 @@ def build_fees(ctx: PortfolioContext) -> FeesData:
         deposits_pln=deposits,
         rows=rows,
     )
+
+
+@dataclass(frozen=True)
+class TaxData:
+    as_of: date
+    years: tuple[TaxYear, ...]
+    taxable_accounts: tuple[str, ...]
+
+
+def build_tax(ctx: PortfolioContext) -> TaxData:
+    valuation = value_portfolio(
+        ctx.entries, ctx.accounts, ctx.instruments, ctx.prices, ctx.fx, ctx.as_of
+    )
+    taxable = tuple(a.name for a in ctx.accounts if a.kind is AccountKind.TAXABLE)
+    ids = {a.id for a in ctx.accounts if a.kind is AccountKind.TAXABLE}
+    years = tax_estimate(valuation.realized_parts, ctx.entries, ctx.fx, ids, ctx.as_of)
+    return TaxData(ctx.as_of, years, taxable)

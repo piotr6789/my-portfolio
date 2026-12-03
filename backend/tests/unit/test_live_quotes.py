@@ -30,7 +30,7 @@ class TestTwelveData:
     @respx.mock
     def test_latest_price_is_an_exact_decimal(self, http: httpx.Client) -> None:
         route = respx.get("https://api.twelvedata.com/price").respond(json={"price": "81.86"})
-        assert TwelveDataClient("k", http).latest_price("APH") == Decimal("81.86")
+        assert TwelveDataClient("k", http).latest_price("ZZZ") == Decimal("81.86")
         assert "k" not in str(route.calls[0].request.url)  # the key is only in the header
 
     @respx.mock
@@ -48,13 +48,13 @@ class TestTwelveData:
     ) -> None:
         respx.get("https://api.twelvedata.com/price").mock(return_value=response)
         with pytest.raises(error):
-            TwelveDataClient("k", http).latest_price("APH")
+            TwelveDataClient("k", http).latest_price("ZZZ")
 
     @respx.mock
     def test_a_network_error_is_a_provider_error(self, http: httpx.Client) -> None:
         respx.get("https://api.twelvedata.com/price").mock(side_effect=httpx.ConnectError("x"))
         with pytest.raises(ProviderError, match="request failed"):
-            TwelveDataClient("k", http).latest_price("APH")
+            TwelveDataClient("k", http).latest_price("ZZZ")
 
 
 class TestEodhd:
