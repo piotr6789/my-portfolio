@@ -71,6 +71,13 @@
         <strong>Tryb demo</strong> · dane przykładowe: ceny z {{ request.app.state.demo.snapshot.as_of|date }}, konta i transakcje wygenerowane
       </div>
       {% endif %}
+      {% set fresh = freshness_of(request) %}
+      {% if fresh and fresh.needs_attention %}
+      <div class="data-notice data-notice--{{ fresh.level.value }}" role="status">
+        {{ fresh.message }}{% if fresh.updated_at %} Ostatnia aktualizacja: {{ updated_label(fresh) }}.{% endif %}
+        <a href="/import">Przejdź do importu</a>
+      </div>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
 

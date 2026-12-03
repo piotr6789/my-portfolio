@@ -77,4 +77,21 @@ if ("serviceWorker" in navigator) {
     if (!button) return;
     setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   });
+
+  /* htmx request failed (server error or no connection): say so instead of leaving a spinner. */
+  function showToast(message) {
+    var region = document.querySelector(".toast-region");
+    if (!region) return;
+    var toast = document.createElement("div");
+    toast.className = "toast";
+    toast.textContent = message;
+    region.appendChild(toast);
+    setTimeout(function () { toast.remove(); }, 4500);
+  }
+  document.body.addEventListener("htmx:responseError", function () {
+    showToast("Nie udało się wczytać danych. Spróbuj ponownie.");
+  });
+  document.body.addEventListener("htmx:sendError", function () {
+    showToast("Brak połączenia z aplikacją.");
+  });
 })();

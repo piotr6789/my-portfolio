@@ -7,6 +7,7 @@ from fastapi.templating import Jinja2Templates
 from myportfolio.domain.money import Currency, Money
 from myportfolio.web import formatting
 from myportfolio.web.display import CHOICES, current, from_pln
+from myportfolio.web.freshness_view import freshness_for, updated_label
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -40,4 +41,6 @@ def build_templates(version: str) -> Jinja2Templates:
     env.globals["display_choices"] = CHOICES
     env.globals["display_current"] = lambda: current().currency
     env.globals["app_version"] = version
+    env.globals["freshness_of"] = freshness_for
+    env.globals["updated_label"] = updated_label
     return templates

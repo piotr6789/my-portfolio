@@ -10,6 +10,7 @@ import structlog
 from fastapi import FastAPI
 
 from myportfolio.services import auto_refresh
+from myportfolio.services.freshness import ErrorKind, RefreshHealth
 from myportfolio.services.market_refresh import refresh_market, refresh_quotes
 from myportfolio.services.market_sources import build_fx_source, build_sources
 from myportfolio.web.refresh import reload_real_data
@@ -24,6 +25,14 @@ def start(app: FastAPI) -> "asyncio.Task[None] | None":
         return None
     log = structlog.get_logger("myportfolio.refresh")
 
+    def _record(priced: object, error: ErrorKind | None) -> None:
+        health: RefreshHealth = app.state.refresh_health
+        now = datetime.now(UTC)
+        if priced:
+            health.ok(now)
+        if error is not None:
+            health.failed(error, now)
+
     def providers() -> frozenset[str]:
         with httpx.Client() as http:
             return frozenset(build_sources(settings, http))
@@ -37,14 +46,17 @@ def start(app: FastAPI) -> "asyncio.Task[None] | None":
                 datetime.now(UTC).date(),
                 Path(settings.data_dir) / CACHE_DIR,
             )
+        _record(report.priced, report.error_kind)
         reload_real_data(app)
         return bool(report.priced)
 
     def quotes(which: frozenset[str]) -> None:
         with httpx.Client(timeout=30.0) as http:
-            refresh_quotes(
-                app.state.db, build_sources(settings, http), which, datetime.now(UTC).date()
+            errors: list[ErrorKind] = []
+            stored = refresh_quotes(
+                app.state.db, build_sources(settings, http), which, datetime.now(UTC).date(), errors
             )
+        _record(stored, errors[0] if errors else None)
         reload_real_data(app)
 
     return asyncio.create_task(

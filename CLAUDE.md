@@ -70,6 +70,10 @@ Dependency rule: `domain` imports nothing from other layers. `api`/`web` call
 
 ## 5. Commands
 
+On Windows `make` is usually missing: run the same steps from `backend/` (`uv run ruff check .`, `uv run ruff format --check .`,
+`uv run mypy`, `uv run pytest`) plus `python scripts/privacy_check.py` from the root. Use PowerShell/Git Bash; the bash-only
+deploy script tests are skipped on Windows and run in CI.
+
 Run from the repo root (see `Makefile`; `make help` lists everything):
 
 ```
@@ -161,9 +165,8 @@ Remote: `piotr6789/my-portfolio` (GitHub; **public** since 2026-12-03, but its h
 - The owner authorized (2026-12-01) Claude to **merge its own PRs once CI is green**, using merge
   commits (keeps the granular history), and to manage the self-hosted runner and repo settings.
   Never force-push or rewrite pushed history without explicit owner approval.
-- Branch protection is unavailable on this private free repo (GitHub 403); discipline replaces it:
-  never push to `main` directly, always PR + green CI. `scripts/harden_repo.py` applies protection and
-  the other public-repo settings right after the repo becomes public (`docs/PUBLISHING.md`).
+- The repo is public and `scripts/harden_repo.py` has applied the `protect-main` ruleset (PR + CI required, no force-push).
+  Still: never push to `main` directly, always PR + green CI.
 - Merging to `main` auto-deploys the app to the owner's local Docker (ADR-0006, once built):
   never break `main`, and keep `/ready` and the container healthcheck accurate.
 - The repo-local git identity is already configured (`piotr6789`); do not use the

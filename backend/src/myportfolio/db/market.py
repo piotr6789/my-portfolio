@@ -4,7 +4,7 @@ Closes are stored exactly as the provider quoted them (``price_unit`` says wheth
 major unit or pence), so a round trip through the database reproduces the snapshot bit for bit.
 The sleeve of an instrument is owner data: refreshing the market data never overwrites it."""
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import delete, select, text
@@ -155,6 +155,17 @@ def set_market_meta(session: Session, as_of: date, note: str, generated_at: str)
         (GENERATED_KEY, generated_at),
     ):
         session.merge(MetaRow(key=key, value=value))
+
+
+def market_updated_at(session: Session) -> datetime | None:
+    """When prices were last written by a refresh (real mode), or ``None``."""
+    row = session.get(MetaRow, GENERATED_KEY)
+    if row is None:
+        return None
+    try:
+        return datetime.fromisoformat(row.value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
 
 
 def has_market(session: Session) -> bool:
