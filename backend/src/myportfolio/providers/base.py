@@ -90,6 +90,10 @@ class DailyBudget:
         )
 
     @property
+    def calls_today(self) -> int:
+        return self._used()
+
+    @property
     def remaining(self) -> int:
         return self.limit - self._used()
 

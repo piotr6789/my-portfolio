@@ -56,8 +56,8 @@ def test_unexpected_error_does_not_leak_details(tmp_path: Path) -> None:
     assert client.get("/boom").text == "Internal Server Error"
 
 
-def test_demo_mode_has_no_freshness_notice(client: TestClient) -> None:
-    assert "data-notice" not in client.get("/").text
+def test_demo_mode_has_no_freshness_notice(demo_client: TestClient) -> None:
+    assert "data-notice" not in demo_client.get("/").text
 
 
 def test_real_mode_without_prices_shows_no_notice(tmp_path: Path) -> None:

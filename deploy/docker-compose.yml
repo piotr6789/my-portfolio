@@ -1,5 +1,8 @@
-name: myportfolio
+name: ${COMPOSE_PROJECT_NAME:-myportfolio}
 
+# Real mode by default. The owner's data (database, statements, backups, API keys) lives next to the
+# checkout by default, or in a separate production folder when PORTFOLIO_HOME is set (the deploy
+# workflow and the App Launcher do that), so a development checkout can never touch it.
 services:
   app:
     image: ${APP_IMAGE:-myportfolio:dev}
@@ -10,50 +13,34 @@ services:
         APP_VERSION: ${APP_VERSION:-dev}
     container_name: myportfolio
     restart: unless-stopped
-    # Run as the host user so the bind-mounted ./data is writable on Linux hosts and CI too.
+    # Run as the host user so the bind-mounted data directory is writable on Linux hosts and CI too.
     user: "${MYPORTFOLIO_UID:-10001}:${MYPORTFOLIO_GID:-10001}"
     ports:
-      - "${MYPORTFOLIO_BIND:-127.0.0.1}:8000:8000"
+      # 8010 on the host: 8000 belongs to another local app (MyInvoices)
+      - "${MYPORTFOLIO_BIND:-127.0.0.1}:${MYPORTFOLIO_PORT:-8010}:8000"
     volumes:
-      - ../data:/app/data
+      - ${PORTFOLIO_HOME:-..}/data:/app/data
     env_file:
       # the API keys (never baked into the image); the file is optional
-      - path: ../.env
+      - path: ${PORTFOLIO_HOME:-..}/.env
         required: false
     environment:
       MYPORTFOLIO_ENV: ${MYPORTFOLIO_ENV:-prod}
       MYPORTFOLIO_LOG_LEVEL: ${MYPORTFOLIO_LOG_LEVEL:-INFO}
-      MYPORTFOLIO_DEMO_MODE: ${MYPORTFOLIO_DEMO_MODE:-true} # demo until real data exists (Phase 7)
+      MYPORTFOLIO_DEMO_MODE: ${MYPORTFOLIO_DEMO_MODE:-false}
+    # Monitoring is done by the central hub (github.com/piotr6789/my-monitoring): its Prometheus
+    # scrapes /metrics over the shared `monitoring` network under the alias below, and its Alloy
+    # ships this container's logs because of the labels (docs/11-monitoring.md).
+    labels:
+      monitoring.logs: "true"
+      monitoring.app: ${COMPOSE_PROJECT_NAME:-myportfolio}
+    networks:
+      default:
+      monitoring:
+        aliases: ["${COMPOSE_PROJECT_NAME:-myportfolio}-app"]
 
-  # ---- optional monitoring: docker compose --profile monitoring up -d (see docs/11-monitoring.md)
-  prometheus:
-    profiles: ["monitoring"]
-    image: prom/prometheus:v3.16.0
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:9090:9090"
-    volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - prometheus-data:/prometheus
-    depends_on:
-      app:
-        condition: service_healthy
-
-  grafana:
-    profiles: ["monitoring"]
-    image: grafana/grafana:11.3.0
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:3000:3000"
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
-      GF_USERS_ALLOW_SIGN_UP: "false"
-    volumes:
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - grafana-data:/var/lib/grafana
-    depends_on:
-      - prometheus
-
-volumes:
-  prometheus-data:
-  grafana-data:
+networks:
+  # Same fixed name in every project that is monitored: whichever starts first creates it, so the
+  # app deploys with or without the hub installed.
+  monitoring:
+    name: monitoring

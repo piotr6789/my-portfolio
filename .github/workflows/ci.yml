@@ -57,16 +57,18 @@ jobs:
   docker:
     name: Docker build and smoke test
     runs-on: ubuntu-latest
+    env:
+      MYPORTFOLIO_PORT: "8000"  # the default host port (8010) avoids a local clash that CI does not have
     steps:
       - uses: actions/checkout@v7
       - name: Validate compose files
-        run: docker compose -f deploy/docker-compose.yml --profile monitoring config --quiet
+        run: docker compose -f deploy/docker-compose.yml config --quiet
       - name: Build and start the stack
         run: |
           mkdir -p data
           export MYPORTFOLIO_UID=$(id -u) MYPORTFOLIO_GID=$(id -g)
-          docker compose -f deploy/docker-compose.yml up -d --build --wait --wait-timeout 120
-      - name: Smoke test endpoints
+          MYPORTFOLIO_DEMO_MODE=true docker compose -f deploy/docker-compose.yml up -d --build --wait --wait-timeout 120
+      - name: Smoke test endpoints (demo mode)
         run: |
           curl --fail --silent http://localhost:8000/health
           curl --fail --silent http://localhost:8000/ready
@@ -75,9 +77,43 @@ jobs:
           curl --fail --silent -o /dev/null http://localhost:8000/static/css/tokens.css
           curl --fail --silent -o /dev/null http://localhost:8000/static/fonts/plus-jakarta-sans-latin-wght-normal.woff2
           curl --fail --silent http://localhost:8000/metrics | grep -q myportfolio_build_info
+      - name: Smoke test real mode (the default), empty data directory
+        run: |
+          export MYPORTFOLIO_UID=$(id -u) MYPORTFOLIO_GID=$(id -g)
+          docker compose -f deploy/docker-compose.yml up -d --no-build --wait --wait-timeout 120
+          curl --fail --silent http://localhost:8000/ready
+          curl --fail --silent http://localhost:8000/ | grep -q 'Brak danych'
+          curl --fail --silent http://localhost:8000/metrics | grep -q 'myportfolio_demo_mode 0.0'
+          curl --fail --silent -X POST -H 'content-type: application/json'             -d '{"name":"lcp","value":1.2,"path":"/"}' http://localhost:8000/api/telemetry/vitals
+          curl --fail --silent http://localhost:8000/metrics | grep -q 'myportfolio_web_vital_lcp_count{page="dashboard"} 1.0'
       - name: Show logs on failure
         if: failure()
         run: docker compose -f deploy/docker-compose.yml logs
       - name: Tear down
         if: always()
         run: docker compose -f deploy/docker-compose.yml down -v
+
+  lighthouse:
+    name: Lighthouse budgets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Start the demo app
+        working-directory: backend
+        run: |
+          uv sync --frozen --no-dev
+          MYPORTFOLIO_DEMO_MODE=true MYPORTFOLIO_DEMO_LATENCY_MS=0 MYPORTFOLIO_DATA_DIR=/tmp/lh-data             MYPORTFOLIO_STATIC_DIR=${{ github.workspace }}/frontend/static             nohup uv run uvicorn --factory myportfolio.main:create_app --port 8011 > /tmp/app.log 2>&1 &
+          for i in $(seq 1 30); do curl --silent --fail http://localhost:8011/ready && break; sleep 1; done
+      - name: Lighthouse CI (budgets are errors, a PR that breaks them fails)
+        run: npx --yes @lhci/cli@0.15.x autorun --config=deploy/lighthouserc.json  # privacy-ignore: a package version, not an e-mail
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-report
+          path: lighthouse-report
+          if-no-files-found: ignore
+      - name: Show app log on failure
+        if: failure()
+        run: cat /tmp/app.log
+

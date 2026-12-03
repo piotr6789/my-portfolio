@@ -2,6 +2,17 @@
 
 > Update this file at the end of every work chunk, in the same PR as the code.
 
+## Update 2026-12-03 (Docker real mode, backups, monitoring hub)
+
+- Docker defaults to **real mode** on host port **8010** (8000 is MyInvoices). `PORTFOLIO_HOME` points compose at a
+  production folder holding `data/` and `.env`; the deploy workflow reads it from the repository variable of the
+  same name.
+- Daily **restore-tested backup** of `data/` into `data/backups/` (`services/backup.py`, `web/backup_job.py`),
+  `make backup`, `make backup-verify`, `scripts/backup.py restore`.
+- Phase 4 done by plugging into the central hub `my-monitoring` (ADR-0009): metrics contract, Web Vitals beacon,
+  container labels and network alias, Lighthouse budgets in CI. Dashboards and rules live in the hub; the
+  App Launcher catalog carries the scrape target.
+
 ## Update 2026-12-03 (taking over on Windows, Phase 5 closed)
 
 - The project now runs and tests on Windows (tzdata, UTF-8 file IO, woff2 MIME type, LF line endings).

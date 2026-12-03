@@ -7,7 +7,7 @@ export MYPORTFOLIO_GID ?= $(shell id -g)
 PYTHON3 ?= python3
 
 .PHONY: privacy-check help install lint format typecheck test test-quick coverage-domain check run \
-        docker-build docker-up docker-down monitoring-up deploy demo-snapshot demo-summary hooks
+        docker-build docker-up docker-down backup backup-verify deploy demo-snapshot demo-summary hooks
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -44,14 +44,17 @@ run: ## Run the API locally with reload (http://localhost:8000)
 docker-build: ## Build the application image
 	$(COMPOSE) build
 
-docker-up: ## Start the app in Docker (http://localhost:8000)
+docker-up: ## Start the app in Docker, real mode (http://localhost:8010)
 	$(COMPOSE) up -d --build --wait
 
 docker-down: ## Stop the stack
-	$(COMPOSE) --profile monitoring down
+	$(COMPOSE) down
 
-monitoring-up: ## Start the app plus Prometheus (9090) and Grafana (3000)
-	$(COMPOSE) --profile monitoring up -d --build --wait
+backup: ## Verified backup of data/ (database + statements); also done daily by the app
+	cd $(BACKEND) && uv run python ../scripts/backup.py create --data ../data
+
+backup-verify: ## Restore the newest backup into a temp folder and check it
+	cd $(BACKEND) && uv run python ../scripts/backup.py verify --data ../data
 
 deploy: ## Health-gated deploy with rollback and old image cleanup (same script CI uses)
 	./scripts/deploy.sh

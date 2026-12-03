@@ -103,5 +103,8 @@ def refresh_prices(request: Request) -> Response:
         health.ok(datetime.now(UTC))
     if report.error_kind is not None:
         health.failed(report.error_kind, datetime.now(UTC))
+    request.app.state.metrics.refresh_runs.labels(
+        kind="manual", outcome="error" if report.error_kind is not None else "ok"
+    ).inc()
     reload_real_data(request.app)
     return RedirectResponse("/import?done=prices", status_code=303)
