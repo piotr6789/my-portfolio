@@ -22,7 +22,7 @@ def pln(amount: Decimal) -> str:
 class TestCore:
     def test_tabs_select_the_requested_sleeve(self, demo_client: TestClient) -> None:
         html = demo_client.get("/sleeves").text
-        assert html.count('href="/sleeves?sleeve=') == 3
+        assert html.count('href="/sleeves?sleeve=') == 4
         assert re.search(r'href="/sleeves\?sleeve=core" aria-current="page">Core<', html)
         satellite = demo_client.get("/sleeves", params={"sleeve": "satellite"}).text
         assert re.search(
@@ -74,7 +74,7 @@ class TestContracts:
 
 class TestEdgeCases:
     def test_an_unknown_sleeve_is_a_404(self, demo_client: TestClient) -> None:
-        assert demo_client.get("/sleeves", params={"sleeve": "crypto"}).status_code == 404
+        assert demo_client.get("/sleeves", params={"sleeve": "moon"}).status_code == 404
 
     def test_without_data_the_page_explains_what_to_do(self, client: TestClient) -> None:
         html = client.get("/sleeves").text
@@ -93,8 +93,8 @@ class TestEdgeCases:
 
 class TestViewModel:
     def test_tabs_follow_the_dashboard_sleeves(self) -> None:
-        assert [t.name for t in sleeve_tabs()] == ["Core", "Satellite", "Kontrakty"]
-        assert [t.key for t in sleeve_tabs()] == ["core", "satellite", "contracts"]
+        assert [t.name for t in sleeve_tabs()] == ["Core", "Satellite", "Crypto", "Kontrakty"]
+        assert [t.key for t in sleeve_tabs()] == ["core", "satellite", "crypto", "contracts"]
 
     def test_parse_accepts_keys_and_rejects_the_rest(self) -> None:
         assert parse_sleeve("contracts") is Sleeve.CONTRACTS

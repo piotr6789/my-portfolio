@@ -61,7 +61,7 @@ class TestAccounts:
         self, ctx: PortfolioContext
     ) -> None:
         data = build_accounts(ctx, IKE_YEARLY_LIMIT_PLN)
-        assert sum(a.positions_count for a in data.accounts) == 37
+        assert sum(a.positions_count for a in data.accounts) == 45
         pln_account = next(a for a in data.accounts if a.account_id == "pln")
         assert {c.currency.value for c in pln_account.cash} == {"PLN", "GBP"}
 

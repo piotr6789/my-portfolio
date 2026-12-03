@@ -265,7 +265,8 @@ async def update_instrument_route(request: Request, symbol: str) -> Response:
         raise HTTPException(status_code=404)
     form = parse_qs((await request.body()).decode("utf-8", "replace"))
     try:
-        sleeve = Sleeve(form.get("sleeve", [""])[0])
+        # the Crypto tick wins over the select; unticking falls back to the select (Core/Satellite)
+        sleeve = Sleeve.CRYPTO if "crypto" in form else Sleeve(form.get("sleeve", [""])[0])
     except ValueError:
         return _instruments_page(request, error="Nieznany portfel.", status=422)
     try:

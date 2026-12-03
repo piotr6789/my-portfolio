@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -20,14 +21,14 @@ def save(client: TestClient, body: str, origin: str | None = None) -> Response:
     return client.post("/settings/targets", content=body, headers=headers)
 
 
-GOOD = "core=60&satellite=40"
+GOOD = "core=60&satellite=30&crypto=10"
 
 
 def test_contracts_never_show_a_target(tmp_path: Path) -> None:
     with make(tmp_path) as client:
         save(client, GOOD)
         html = client.get("/").text
-        assert html.count('class="target-line muted"') == 2
+        assert html.count('class="target-line muted"') == 3  # core, satellite, crypto
         assert 'name="contracts"' not in client.get("/settings").text
 
 
@@ -52,39 +53,41 @@ def test_saving_targets_shows_the_gap_on_every_screen(tmp_path: Path) -> None:
 
 def test_the_gap_matches_the_engine(tmp_path: Path) -> None:
     with make(tmp_path) as client:
-        save(client, "core=50&satellite=50")
+        save(client, "core=50&satellite=30&crypto=20")
         context = client.app.state.portfolio  # type: ignore[attr-defined]
         data = build_dashboard_data(context, "1M")
-        core, satellite, contracts = data.sleeves
-        securities = core.value_pln + satellite.value_pln
+        core, satellite, crypto, contracts = data.sleeves
+        securities = core.value_pln + satellite.value_pln + crypto.value_pln
         assert contracts.gap is None  # exposure, not capital
-        for row in (core, satellite):
+        for row, target in ((core, 50), (satellite, 30), (crypto, 20)):
             assert row.gap is not None
-            assert row.gap.deviation_pp == row.value_pln / securities * 100 - 50
+            assert row.gap.deviation_pp == row.value_pln / securities * 100 - target
             assert row.gap.rebalance_pln == -row.gap.deviation_pp / 100 * securities
         assert core.gap
         assert satellite.gap
-        assert core.gap.rebalance_pln + satellite.gap.rebalance_pln == 0
+        assert crypto.gap
+        total = core.gap.rebalance_pln + satellite.gap.rebalance_pln + crypto.gap.rebalance_pln
+        assert abs(total) < Decimal("1e-9")
 
 
 def test_targets_survive_a_restart(tmp_path: Path) -> None:
     with make(tmp_path) as client:
-        save(client, "core=55,5&satellite=44,5")
+        save(client, "core=55,5&satellite=34,5&crypto=10")
     with make(tmp_path) as client:
         html = client.get("/settings").text
         assert 'value="55.5"' in html
-        assert 'value="44.5"' in html
+        assert 'value="34.5"' in html
 
 
 def test_bad_input_is_refused_and_the_typed_values_stay(tmp_path: Path) -> None:
     with make(tmp_path) as client:
-        wrong_sum = save(client, "core=60&satellite=30")
+        wrong_sum = save(client, "core=60&satellite=30&crypto=20")
         assert wrong_sum.status_code == 422
         assert "sumować się do 100%" in wrong_sum.text
-        assert 'value="30"' in wrong_sum.text
-        assert save(client, "core=abc&satellite=40").status_code == 422
-        assert save(client, "core=-10&satellite=110").status_code == 422
-        assert save(client, "core=&satellite=").status_code == 422
+        assert 'value="20"' in wrong_sum.text
+        assert save(client, "core=abc&satellite=40&crypto=0").status_code == 422
+        assert save(client, "core=-10&satellite=110&crypto=0").status_code == 422
+        assert save(client, "core=&satellite=&crypto=").status_code == 422
         assert client.app.state.portfolio.targets == {}  # type: ignore[attr-defined]
 
 

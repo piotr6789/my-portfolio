@@ -32,8 +32,8 @@ class TestSettings:
         html = demo_client.get("/settings").text
         assert "Demo (dane przykładowe)" in html
         assert "27.11.2026" in html
-        assert ">37<" in html  # instruments
-        assert ">128<" in html  # ledger entries
+        assert ">45<" in html  # instruments
+        assert ">147<" in html  # ledger entries
         assert 'href="/instruments"' in html
         assert 'href="/import"' in html
 
@@ -105,11 +105,14 @@ class TestInstruments:
     ) -> None:
         html = demo_client.get("/instruments").text
         symbols = re.findall(r'<div class="row-ticker">(\w+)</div>', html)
-        assert len(symbols) == 37
-        rows = instrument_rows(demo_client.app.state.demo.snapshot)  # type: ignore[attr-defined]
+        assert len(symbols) == 45
+        app = demo_client.app
+        stored = {s: i.sleeve for s, i in app.state.portfolio.instruments.items()}  # type: ignore[attr-defined]
+        rows = instrument_rows(app.state.demo.snapshot, stored)  # type: ignore[attr-defined]
         assert symbols == [r.symbol for r in rows]
         assert [r.sleeve for r in rows[:8]] == ["Core"] * 8
         assert [r.sleeve for r in rows[-8:]] == ["Kontrakty"] * 8
+        assert [r.sleeve for r in rows if r.sleeve == "Crypto"] == ["Crypto"] * 8
 
     def test_london_stocks_are_flagged_as_quoted_in_pence(self, demo_client: TestClient) -> None:
         rows = {
@@ -124,7 +127,7 @@ class TestInstruments:
 
     def test_it_explains_what_can_be_edited(self, demo_client: TestClient) -> None:
         html = demo_client.get("/instruments").text
-        assert "kontrakty zawsze należą do Kontrakty" in html
+        assert "Kontrakty zawsze należą do Kontrakty" in html
         assert 'method="post" action="/instruments/AAPL"' in html
 
     def test_without_data_it_explains_what_to_do(self, client: TestClient) -> None:

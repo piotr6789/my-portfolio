@@ -70,7 +70,11 @@ def assumptions() -> tuple[Assumption, ...]:
     )
 
 
-TARGET_SLEEVES = (Sleeve.CORE, Sleeve.SATELLITE)  # contracts are exposure, not capital
+TARGET_SLEEVES = (
+    Sleeve.CORE,
+    Sleeve.SATELLITE,
+    Sleeve.CRYPTO,
+)  # contracts are exposure, not capital
 
 
 @dataclass(frozen=True)
@@ -82,8 +86,9 @@ class TargetField:
 
 
 def parse_percent(text: str) -> Decimal:
-    """``"33,5"`` and ``"33.5"`` are both fine; anything else is an error for the owner to fix."""
-    cleaned = text.strip().replace(",", ".").removesuffix("%").strip()
+    """``"33,5"`` and ``"33.5"`` are both fine, an empty field means 0; anything else is an error
+    for the owner to fix."""
+    cleaned = text.strip().replace(",", ".").removesuffix("%").strip() or "0"
     try:
         value = Decimal(cleaned)
     except InvalidOperation:

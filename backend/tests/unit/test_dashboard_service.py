@@ -119,7 +119,7 @@ class TestBreakdowns:
         self, ctx: PortfolioContext
     ) -> None:
         data = build_dashboard_data(ctx, "1M")
-        assert len(data.positions) == 37
+        assert len(data.positions) == 45
         values = [p.value_pln for p in data.positions]
         assert values == sorted(values, reverse=True)
         assert {p.kind for p in data.positions} == {"stock", "etf", "future"}
@@ -132,10 +132,16 @@ class TestBreakdowns:
 
     def test_sleeves_partition_the_non_cash_value(self, ctx: PortfolioContext) -> None:
         data = build_dashboard_data(ctx, "1M")
-        assert [s.sleeve for s in data.sleeves] == [Sleeve.CORE, Sleeve.SATELLITE, Sleeve.CONTRACTS]
+        assert [s.sleeve for s in data.sleeves] == [
+            Sleeve.CORE,
+            Sleeve.SATELLITE,
+            Sleeve.CRYPTO,
+            Sleeve.CONTRACTS,
+        ]
         assert sum((s.value_pln for s in data.sleeves), D(0)) == data.total_pln - data.cash_pln
-        core, satellite, contracts = data.sleeves
+        core, satellite, crypto, contracts = data.sleeves
         assert core.value_pln > satellite.value_pln
+        assert 0 < crypto.value_pln < satellite.value_pln
         assert core.return_on_cost_pct is not None
         assert contracts.return_on_cost_pct is None  # futures have no cost basis
         assert contracts.exposure_pln is not None

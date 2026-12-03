@@ -42,6 +42,7 @@ Unmapped instruments appear in a "needs attention" list.
 |---|---|---|
 | **Core** | Long-term ETFs | `kind == etf` |
 | **Satellite** | Single stocks | `kind == stock` |
+| **Crypto** | Listed crypto exposure: crypto companies (e.g. miners, exchanges, treasury companies) and spot crypto ETFs, traded on regular exchanges (no coins, no wallets) | never a default: the owner ticks "Crypto" on the Instruments screen |
 | **Contracts** | Futures (GPW stock and index futures) | `kind == future` |
 
 A position belongs to exactly one sleeve (instrument-level assignment, override

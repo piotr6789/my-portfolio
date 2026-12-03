@@ -32,7 +32,7 @@ Tick boxes in the PR that completes the item.
 
 ## Phase 2 — Demo dataset
 - [x] `scripts/fetch_demo_snapshot.py` (`make demo-snapshot`): closing prices of 2026-11-27 from Twelve Data,
-      EODHD and NBP, cached locally, stored as a committed JSON snapshot (37 instruments, 23 KB)
+      EODHD and NBP, cached locally, stored as a committed JSON snapshot (45 instruments after Phase 9)
 - [x] Instruments: 8 ETFs, 8 GPW stocks, 8 US (Nasdaq/NYSE), 5 Europe (incl. two London stocks
       quoted in GBX), 8 GPW futures
 - [x] Synthetic accounts (IKE, PLN, EUR, USD, + futures account) and a 128-entry ledger (`demo/ledger.py`),
@@ -74,7 +74,7 @@ Tick boxes in the PR that completes the item.
 - [x] Import screen (`/import`: empty state explaining the future flow; preview and issues list arrive with
       the importers)
 - [x] Settings (`/settings`: data mode, theme choice, API key status without values, the unverified
-      assumptions, target allocation Core/Satellite with deviation and rebalance amount on Pulpit and Portfele)
+      assumptions, target allocation Core/Satellite/Crypto with deviation and rebalance amount on Pulpit and Portfele)
 
 ## Phase 6 — UX polish
 - [x] Accessibility pass: WCAG AA contrast of every token pair in both themes is a test; structure checks on
@@ -84,6 +84,15 @@ Tick boxes in the PR that completes the item.
       caches only static assets and an offline page, never pages with financial data
 - [x] Performance: payload budgets enforced by tests (HTML, CSS, JS gzipped). Moved to Phase 8 (mobile):
       the real-phone check over the LAN and installing the PWA over HTTPS; the web version comes first
+
+## Phase 9 — Crypto sleeve
+- [x] Fourth sleeve **Crypto** next to Core, Satellite and Contracts for crypto-related listings (companies and
+      spot crypto ETFs on regular XTB/IBKR exchanges); a "Crypto" tick on `/instruments` moves a stock or ETF
+      into it (futures can never be crypto); unticking returns it to the sleeve chosen in the select
+- [x] Demo: 8 crypto listings (5 stocks, 3 ETFs) with real prices in the snapshot (45 instruments), traded in
+      the demo ledger (147 entries); the snapshot carries an optional `sleeve` hint used only when seeding
+- [x] Crypto tab on `/sleeves`, a Crypto card on the dashboard, a Crypto target in the settings (targets are
+      Core/Satellite/Crypto; once any is set, an empty field counts as 0%)
 
 ## Phase 7 — Real data
 - [ ] Owner provides XTB samples (kept in `data/` only). Fixtures are hand-anonymized *text* files; follow

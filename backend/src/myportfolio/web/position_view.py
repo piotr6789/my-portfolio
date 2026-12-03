@@ -3,11 +3,12 @@
 from dataclasses import dataclass
 
 from myportfolio.domain.money import Money
+from myportfolio.domain.portfolio import Sleeve
 from myportfolio.services.position import PositionDetail
 from myportfolio.web.charts import AreaGeometry, area_chart, area_series
 from myportfolio.web.formatting import format_date, format_money
 
-SLEEVE_TABS = {"core": "core", "satellite": "satellite", "contracts": "contracts"}
+SLEEVE_TABS = {s.value: s.value for s in Sleeve}
 
 
 @dataclass(frozen=True)

@@ -32,6 +32,14 @@
 - Known: `fastapi.testclient` prints a deprecation warning about `httpx`; a suggested `httpx2`
   package was NOT installed (unverified). Revisit when FastAPI/Starlette documents the migration.
 
+## Crypto sleeve (`feat/crypto-sleeve`, roadmap Phase 9)
+
+Done: `Sleeve.CRYPTO`, the "Crypto" tick on `/instruments`, 8 demo crypto listings with real prices (snapshot
+45 instruments, ledger 147 entries), tab/card/target for Crypto. Decisions: Crypto is never a default sleeve (an
+explicit owner choice, or the snapshot `sleeve` hint while seeding); targets cover Core/Satellite/Crypto and a
+missing target counts as 0% once any is set; Contracts still have no target. Real broker data will arrive with
+the owner's own ticks in Phase 7.
+
 ## Owner decisions so far
 
 - Web first, mobile later (PWA first; native decision after real data).

@@ -73,13 +73,21 @@ def test_targets_that_do_not_add_up_or_leave_the_range_are_refused(
 
 @pytest.mark.parametrize(
     ("text", "expected"),
-    [("50", D(50)), ("33,5", D("33.5")), (" 12.25 ", D("12.25")), ("40%", D(40)), ("0", D(0))],
+    [
+        ("", D(0)),
+        ("   ", D(0)),
+        ("50", D(50)),
+        ("33,5", D("33.5")),
+        (" 12.25 ", D("12.25")),
+        ("40%", D(40)),
+        ("0", D(0)),
+    ],
 )
 def test_percent_input_accepts_polish_and_english_notation(text: str, expected: Decimal) -> None:
     assert parse_percent(text) == expected
 
 
-@pytest.mark.parametrize("text", ["", "abc", "1e2x", "NaN", "Infinity", "-"])
+@pytest.mark.parametrize("text", ["abc", "1e2x", "NaN", "Infinity", "-"])
 def test_percent_input_rejects_garbage(text: str) -> None:
     with pytest.raises(ValueError, match="nie jest liczbą"):
         parse_percent(text)
