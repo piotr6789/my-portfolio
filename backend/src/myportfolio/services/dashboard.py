@@ -43,7 +43,8 @@ MIN_CHART_DAYS = 7
 SLEEVE_META = {
     Sleeve.CORE: ("Core", "ETF", 1),
     Sleeve.SATELLITE: ("Satellite", "Akcje", 2),
-    Sleeve.CONTRACTS: ("Kontrakty", "Futures", 3),
+    Sleeve.CRYPTO: ("Crypto", "Krypto", 3),
+    Sleeve.CONTRACTS: ("Kontrakty", "Futures", 5),
 }
 
 
@@ -118,13 +119,14 @@ def sleeve_gap(
     """The gap of Core or Satellite to its target, as a share of the securities capital.
 
     Contracts have no target: their value is only the unrealized result, not committed capital,
-    so a share of the portfolio would say nothing about how much is invested in them."""
-    if sleeve not in targets or sleeve is Sleeve.CONTRACTS:
+    so a share of the portfolio would say nothing about how much is invested in them. Once any
+    target is set, a sleeve without one counts as a 0% target."""
+    if not targets or sleeve is Sleeve.CONTRACTS:
         return None
     base = sum((s.value_pln for k, s in by_sleeve.items() if k is not Sleeve.CONTRACTS), ZERO)
     if base <= 0:
         return None
-    return target_gap(by_sleeve[sleeve].value_pln / base * 100, targets[sleeve], base)
+    return target_gap(by_sleeve[sleeve].value_pln / base * 100, targets.get(sleeve, ZERO), base)
 
 
 def _sample_dates(period: str, as_of: date) -> list[date]:

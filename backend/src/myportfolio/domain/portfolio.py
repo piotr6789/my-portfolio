@@ -32,11 +32,13 @@ DEFAULT_MARGIN_RATE = Decimal("0.10")  # assumption for the margin estimate (unv
 class Sleeve(StrEnum):
     CORE = "core"
     SATELLITE = "satellite"
+    CRYPTO = "crypto"
     CONTRACTS = "contracts"
 
 
 def default_sleeve(kind: str) -> Sleeve:
-    """ETFs are Core, single stocks Satellite, futures Contracts (overridable per instrument)."""
+    """ETFs are Core, single stocks Satellite, futures Contracts. Crypto is never a default: the
+    owner marks an instrument as crypto (a snapshot hint, then the Instrumenty screen)."""
     mapping = {"etf": Sleeve.CORE, "stock": Sleeve.SATELLITE, "future": Sleeve.CONTRACTS}
     if kind not in mapping:
         raise ValueError(f"unknown instrument kind {kind!r}")

@@ -172,6 +172,7 @@ def assemble_snapshot(
                 provider_symbol=spec.provider_symbol,
                 synthetic=False,
                 closes=closes,
+                sleeve=spec.sleeve,
             )
         )
     by_symbol = {i.symbol: i for i in instruments}

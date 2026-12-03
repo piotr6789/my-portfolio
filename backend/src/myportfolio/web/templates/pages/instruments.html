@@ -28,10 +28,11 @@
           <td>
             <select class="field" name="sleeve" form="f-{{ r.symbol }}" aria-label="Portfel dla {{ r.symbol }}"{% if r.fixed_sleeve %} disabled{% endif %}>
               {% if r.fixed_sleeve %}<option value="contracts" selected>Kontrakty</option>
-              {% else %}<option value="core"{% if r.sleeve_key == "core" %} selected{% endif %}>Core</option>
-              <option value="satellite"{% if r.sleeve_key == "satellite" %} selected{% endif %}>Satellite</option>{% endif %}
+              {% else %}<option value="core"{% if r.base_sleeve_key == "core" %} selected{% endif %}>Core</option>
+              <option value="satellite"{% if r.base_sleeve_key == "satellite" %} selected{% endif %}>Satellite</option>{% endif %}
             </select>
-            {% if r.fixed_sleeve %}<input type="hidden" name="sleeve" value="contracts" form="f-{{ r.symbol }}">{% endif %}
+            {% if r.fixed_sleeve %}<input type="hidden" name="sleeve" value="contracts" form="f-{{ r.symbol }}">
+            {% else %}<label class="crypto-flag"><input type="checkbox" name="crypto" value="1" form="f-{{ r.symbol }}"{% if r.crypto %} checked{% endif %} aria-label="Oznacz {{ r.symbol }} jako Crypto"> Crypto</label>{% endif %}
           </td>
           <td>{{ r.currency }}{% if r.unit != "waluta główna" %}<div class="row-sub">{{ r.unit }}</div>{% endif %}</td>
           <td><input class="field field--mono" name="provider_symbol" form="f-{{ r.symbol }}" value="{{ r.provider_symbol }}" maxlength="64" required aria-label="Symbol u dostawcy dla {{ r.symbol }}">
@@ -42,7 +43,7 @@
       </tbody>
     </table>
   </div>
-  <p class="hint">Akcje i ETF-y możesz przypisać do Core lub Satellite; kontrakty zawsze należą do Kontrakty. Zmiana odświeża pulpit, portfele i konta. Jednostka ceny wynika z notowań dostawcy i nie jest edytowalna. Ceny londyńskie są podawane w groszach (GBX) i przeliczane na funty.</p>
+  <p class="hint">Akcje i ETF-y możesz przypisać do Core lub Satellite, a zaznaczenie „Crypto” przenosi instrument do portfela Crypto (np. spółki i fundusze związane z kryptowalutami). Kontrakty zawsze należą do Kontrakty. Zmiana odświeża pulpit, portfele i konta. Jednostka ceny wynika z notowań dostawcy i nie jest edytowalna. Ceny londyńskie są podawane w groszach (GBX) i przeliczane na funty.</p>
 </section>
 {% endif %}
 {% endblock %}

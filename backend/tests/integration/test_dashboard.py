@@ -156,14 +156,14 @@ class TestPositions:
         assert 'role="region"' in attributes
         assert "aria-label=" in attributes
         tickers = re.findall(r'<div class="row-ticker">(\w+)</div>', body)
-        assert len(tickers) == len(set(tickers)) == 37
+        assert len(tickers) == len(set(tickers)) == 45
         assert sum(t.startswith("F") and t.endswith("Z26") for t in tickers) == 8
 
     def test_heading_shows_the_count_and_the_card_fills_its_grid_row(
         self, demo_client: TestClient
     ) -> None:
         html = demo_client.get("/").text
-        assert re.search(r'Pozycje <span class="muted">37</span>', html)
+        assert re.search(r'Pozycje <span class="muted">45</span>', html)
         assert 'class="card card--fill"' in html
         assert 'class="rows-fill"' in html
 
@@ -188,7 +188,7 @@ class TestPositions:
 class TestSleevesAndSections:
     def test_sleeves_explain_what_their_figure_means(self, demo_client: TestClient) -> None:
         html = demo_client.get("/").text
-        assert html.count("wynik od zakupu") == 2  # Core and Satellite
+        assert html.count("wynik od zakupu") == 3  # Core, Satellite and Crypto
         assert html.count("ekspozycja") == 1  # futures show their notional instead
 
     def test_futures_without_a_cost_basis_show_a_dash_instead_of_a_return(

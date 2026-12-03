@@ -38,6 +38,9 @@ class DemoInstrument(BaseModel):
     multiplier: Decimal | None = None
     tick_size: Decimal | None = None
     expiry: date | None = None
+    sleeve: str | None = (
+        None  # a hint where the owner would put it (e.g. "crypto"); default by kind
+    )
 
     @field_validator("closes")
     @classmethod

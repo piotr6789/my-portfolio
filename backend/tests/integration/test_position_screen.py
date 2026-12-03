@@ -95,7 +95,7 @@ class TestLinks:
     def test_dashboard_rows_link_to_the_position(self, demo_client: TestClient) -> None:
         html = demo_client.get("/").text
         assert '<a class="row row--link" href="/positions/usd/SPY">' in html
-        assert html.count('class="row row--link"') == 37
+        assert html.count('class="row row--link"') == 45
 
     def test_the_sleeves_table_links_every_instrument(self, demo_client: TestClient) -> None:
         html = demo_client.get("/sleeves", params={"sleeve": "satellite"}).text

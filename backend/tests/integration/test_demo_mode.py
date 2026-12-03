@@ -19,7 +19,7 @@ def test_demo_summary_endpoint_returns_the_ledger_overview(demo_client: TestClie
     assert response.status_code == 200
     body = response.json()
     assert body["as_of"] == "2026-11-27"
-    assert body["instruments"] == 37
+    assert body["instruments"] == 45
     assert [a["id"] for a in body["accounts"]] == ["ike", "pln", "eur", "usd", "futures"]
     assert body["accounts"][3]["cash"] == {"USD": body["accounts"][3]["cash"]["USD"]}
 

@@ -16,6 +16,7 @@ from myportfolio.db.models import LedgerEntryRow, MetaRow
 from myportfolio.db.session import session_scope
 from myportfolio.demo.ledger import build_demo_ledger
 from myportfolio.demo.snapshot import load_snapshot
+from myportfolio.domain.portfolio import default_sleeve
 from myportfolio.main import create_app
 
 
@@ -93,6 +94,10 @@ def test_screens_still_render(tmp_path: Path, path: str) -> None:
 class TestMarketData:
     def test_the_snapshot_round_trips_through_the_database_exactly(self, tmp_path: Path) -> None:
         original = load_snapshot()
+        # the stored copy also carries the sleeve each instrument ended up in (the hint or the
+        # default of its kind), so give the original the same before comparing
+        for instrument in original.instruments:
+            instrument.sleeve = instrument.sleeve or default_sleeve(instrument.kind).value
         with TestClient(create_app(settings(tmp_path))) as client:
             assert client.app.state.demo.snapshot == original  # type: ignore[attr-defined]
 
