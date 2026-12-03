@@ -1,6 +1,6 @@
 {
  "as_of": "2026-11-27",
- "generated_at": "2026-12-01T09:52:56Z",
+ "generated_at": "2026-12-03T10:27:09Z",
  "note": "Demo data. Prices come from Twelve Data and EODHD (end of day); FX from NBP; futures are synthetic (derived from the underlying). Not for redistribution or trading.",
  "fx": {
   "USD": {
@@ -62,7 +62,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "QQQ",
@@ -88,7 +89,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "VTI",
@@ -114,7 +116,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "VGK",
@@ -140,7 +143,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "EEM",
@@ -166,7 +170,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "BND",
@@ -192,7 +197,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "VWCE",
@@ -219,7 +225,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "SXR8",
@@ -246,7 +253,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "AAPL",
@@ -272,7 +280,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "MSFT",
@@ -298,7 +307,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "NVDA",
@@ -324,7 +334,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "AMZN",
@@ -350,7 +361,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "KO",
@@ -376,7 +388,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "JPM",
@@ -402,7 +415,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "XOM",
@@ -428,7 +442,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "JNJ",
@@ -454,7 +469,224 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
+  },
+  {
+   "symbol": "MSTR",
+   "name": "Strategy (MicroStrategy)",
+   "kind": "stock",
+   "country": "US",
+   "exchange": "NASDAQ",
+   "currency": "USD",
+   "price_unit": "major",
+   "provider": "twelvedata",
+   "provider_symbol": "MSTR",
+   "synthetic": false,
+   "closes": {
+    "2026-11-17": "96.5",
+    "2026-11-18": "90.32000",
+    "2026-11-19": "86.13000",
+    "2026-11-20": "77.80000",
+    "2026-11-23": "84.40000",
+    "2026-11-24": "77.55000",
+    "2026-11-25": "79.96000",
+    "2026-11-27": "81.62000"
+   },
+   "underlying": null,
+   "multiplier": null,
+   "tick_size": null,
+   "expiry": null,
+   "sleeve": "crypto"
+  },
+  {
+   "symbol": "MARA",
+   "name": "MARA Holdings (Marathon Digital)",
+   "kind": "stock",
+   "country": "US",
+   "exchange": "NASDAQ",
+   "currency": "USD",
+   "price_unit": "major",
+   "provider": "twelvedata",
+   "provider_symbol": "MARA",
+   "synthetic": false,
+   "closes": {
+    "2026-11-17": "6.42000",
+    "2026-11-18": "6.56000",
+    "2026-11-19": "6.25",
+    "2026-11-20": "5.090000",
+    "2026-11-23": "5.58000",
+    "2026-11-24": "5.41000",
+    "2026-11-25": "5.42000",
+    "2026-11-27": "5.59000"
+   },
+   "underlying": null,
+   "multiplier": null,
+   "tick_size": null,
+   "expiry": null,
+   "sleeve": "crypto"
+  },
+  {
+   "symbol": "COIN",
+   "name": "Coinbase Global",
+   "kind": "stock",
+   "country": "US",
+   "exchange": "NASDAQ",
+   "currency": "USD",
+   "price_unit": "major",
+   "provider": "twelvedata",
+   "provider_symbol": "COIN",
+   "synthetic": false,
+   "closes": {
+    "2026-11-17": "115.019997",
+    "2026-11-18": "110.51000",
+    "2026-11-19": "108.87000",
+    "2026-11-20": "101.97000",
+    "2026-11-23": "108.78000",
+    "2026-11-24": "102.35000",
+    "2026-11-25": "103.72000",
+    "2026-11-27": "107.040001"
+   },
+   "underlying": null,
+   "multiplier": null,
+   "tick_size": null,
+   "expiry": null,
+   "sleeve": "crypto"
+  },
+  {
+   "symbol": "CRCL",
+   "name": "Circle Internet Group",
+   "kind": "stock",
+   "country": "US",
+   "exchange": "NYSE",
+   "currency": "USD",
+   "price_unit": "major",
+   "provider": "twelvedata",
+   "provider_symbol": "CRCL",
+   "synthetic": false,
+   "closes": {
+    "2026-11-17": "54.63000",
+    "2026-11-18": "53.31000",
+    "2026-11-19": "51.88000",
+    "2026-11-20": "47.51000",
+    "2026-11-23": "51.34000",
+    "2026-11-24": "47.72000",
+    "2026-11-25": "48.27000",
+    "2026-11-27": "49.29000"
+   },
+   "underlying": null,
+   "multiplier": null,
+   "tick_size": null,
+   "expiry": null,
+   "sleeve": "crypto"
+  },
+  {
+   "symbol": "RIOT",
+   "name": "Riot Platforms",
+   "kind": "stock",
+   "country": "US",
+   "exchange": "NASDAQ",
+   "currency": "USD",
+   "price_unit": "major",
+   "provider": "twelvedata",
+   "provider_symbol": "RIOT",
+   "synthetic": false,
+   "closes": {
+    "2026-11-17": "17.049999",
+    "2026-11-18": "18.24000",
+    "2026-11-19": "17.73000",
+    "2026-11-20": "16.23000",
+    "2026-11-23": "17.15000",
+    "2026-11-24": "16.34000",
+    "2026-11-25": "16.65000",
+    "2026-11-27": "17.65000"
+   },
+   "underlying": null,
+   "multiplier": null,
+   "tick_size": null,
+   "expiry": null,
+   "sleeve": "crypto"
+  },
+  {
+   "symbol": "IBIT",
+   "name": "iShares Bitcoin Trust ETF",
+   "kind": "etf",
+   "country": "US",
+   "exchange": "NASDAQ",
+   "currency": "USD",
+   "price_unit": "major",
+   "provider": "twelvedata",
+   "provider_symbol": "IBIT",
+   "synthetic": false,
+   "closes": {
+    "2026-11-17": "36.14000",
+    "2026-11-18": "35.36000",
+    "2026-11-19": "35.080002",
+    "2026-11-20": "33.020000",
+    "2026-11-23": "34.62000",
+    "2026-11-24": "33.76000",
+    "2026-11-25": "34.070000",
+    "2026-11-27": "33.86000"
+   },
+   "underlying": null,
+   "multiplier": null,
+   "tick_size": null,
+   "expiry": null,
+   "sleeve": "crypto"
+  },
+  {
+   "symbol": "FBTC",
+   "name": "Fidelity Wise Origin Bitcoin Fund",
+   "kind": "etf",
+   "country": "US",
+   "exchange": "CBOE",
+   "currency": "USD",
+   "price_unit": "major",
+   "provider": "twelvedata",
+   "provider_symbol": "FBTC",
+   "synthetic": false,
+   "closes": {
+    "2026-11-17": "55.55000",
+    "2026-11-18": "54.35000",
+    "2026-11-19": "53.90000",
+    "2026-11-20": "50.58000",
+    "2026-11-23": "53.15000",
+    "2026-11-24": "51.90000",
+    "2026-11-25": "52.35000",
+    "2026-11-27": "52"
+   },
+   "underlying": null,
+   "multiplier": null,
+   "tick_size": null,
+   "expiry": null,
+   "sleeve": "crypto"
+  },
+  {
+   "symbol": "ETHA",
+   "name": "iShares Ethereum Trust ETF",
+   "kind": "etf",
+   "country": "US",
+   "exchange": "NASDAQ",
+   "currency": "USD",
+   "price_unit": "major",
+   "provider": "twelvedata",
+   "provider_symbol": "ETHA",
+   "synthetic": false,
+   "closes": {
+    "2026-11-17": "40.65000",
+    "2026-11-18": "39.58000",
+    "2026-11-19": "39.74000",
+    "2026-11-20": "36.099998",
+    "2026-11-23": "38.99000",
+    "2026-11-24": "37.83000",
+    "2026-11-25": "38.17000",
+    "2026-11-27": "37.76000"
+   },
+   "underlying": null,
+   "multiplier": null,
+   "tick_size": null,
+   "expiry": null,
+   "sleeve": "crypto"
   },
   {
    "symbol": "PKO",
@@ -481,7 +713,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "PZU",
@@ -508,7 +741,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "KGH",
@@ -535,7 +769,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "PEO",
@@ -562,7 +797,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "CDR",
@@ -589,7 +825,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "LPP",
@@ -616,7 +853,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "DNP",
@@ -643,7 +881,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "ALE",
@@ -670,7 +909,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "ASML",
@@ -697,7 +937,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "SAP",
@@ -724,7 +965,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "MC",
@@ -751,7 +993,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "SHEL",
@@ -778,7 +1021,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "AZN",
@@ -805,7 +1049,8 @@
    "underlying": null,
    "multiplier": null,
    "tick_size": null,
-   "expiry": null
+   "expiry": null,
+   "sleeve": null
   },
   {
    "symbol": "FPKOZ26",
@@ -832,7 +1077,8 @@
    "underlying": "PKO",
    "multiplier": "10",
    "tick_size": "0.01",
-   "expiry": "2026-12-18"
+   "expiry": "2026-12-18",
+   "sleeve": null
   },
   {
    "symbol": "FPZUZ26",
@@ -859,7 +1105,8 @@
    "underlying": "PZU",
    "multiplier": "10",
    "tick_size": "0.01",
-   "expiry": "2026-12-18"
+   "expiry": "2026-12-18",
+   "sleeve": null
   },
   {
    "symbol": "FKGHZ26",
@@ -886,7 +1133,8 @@
    "underlying": "KGH",
    "multiplier": "10",
    "tick_size": "0.01",
-   "expiry": "2026-12-18"
+   "expiry": "2026-12-18",
+   "sleeve": null
   },
   {
    "symbol": "FPEOZ26",
@@ -913,7 +1161,8 @@
    "underlying": "PEO",
    "multiplier": "10",
    "tick_size": "0.01",
-   "expiry": "2026-12-18"
+   "expiry": "2026-12-18",
+   "sleeve": null
   },
   {
    "symbol": "FCDRZ26",
@@ -940,7 +1189,8 @@
    "underlying": "CDR",
    "multiplier": "10",
    "tick_size": "0.01",
-   "expiry": "2026-12-18"
+   "expiry": "2026-12-18",
+   "sleeve": null
   },
   {
    "symbol": "FLPPZ26",
@@ -967,7 +1217,8 @@
    "underlying": "LPP",
    "multiplier": "10",
    "tick_size": "0.01",
-   "expiry": "2026-12-18"
+   "expiry": "2026-12-18",
+   "sleeve": null
   },
   {
    "symbol": "FDNPZ26",
@@ -994,7 +1245,8 @@
    "underlying": "DNP",
    "multiplier": "10",
    "tick_size": "0.01",
-   "expiry": "2026-12-18"
+   "expiry": "2026-12-18",
+   "sleeve": null
   },
   {
    "symbol": "FALEZ26",
@@ -1021,7 +1273,8 @@
    "underlying": "ALE",
    "multiplier": "10",
    "tick_size": "0.01",
-   "expiry": "2026-12-18"
+   "expiry": "2026-12-18",
+   "sleeve": null
   }
  ]
 }

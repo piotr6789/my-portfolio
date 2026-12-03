@@ -34,7 +34,7 @@ def instruments_from_snapshot(
             name=i.name,
             kind=i.kind,
             currency=Currency(i.currency),
-            sleeve=sleeves.get(i.symbol) or default_sleeve(i.kind),
+            sleeve=sleeves.get(i.symbol) or Sleeve(i.sleeve or default_sleeve(i.kind).value),
             multiplier=i.multiplier or Decimal(1),
         )
         for i in snapshot.instruments

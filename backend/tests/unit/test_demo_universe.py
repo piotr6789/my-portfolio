@@ -1,6 +1,8 @@
 from collections import Counter
 
 from myportfolio.demo.universe import (
+    CRYPTO_ETFS,
+    CRYPTO_STOCKS,
     EUROPE_STOCKS,
     GPW_FUTURES,
     GPW_STOCKS,
@@ -22,7 +24,8 @@ def test_the_universe_covers_every_market_the_roadmap_asks_for() -> None:
     assert len(GPW_STOCKS) == 8
     assert len(EUROPE_STOCKS) >= 5
     assert len(GPW_FUTURES) == 8
-    assert len(UNIVERSE) == 8 + 8 + 8 + len(EUROPE_STOCKS) + 8
+    assert len(CRYPTO_STOCKS) + len(CRYPTO_ETFS) == 8
+    assert len(UNIVERSE) == 8 + 8 + 8 + len(EUROPE_STOCKS) + 8 + 8
 
 
 def test_symbols_are_unique() -> None:
@@ -41,7 +44,7 @@ def test_london_stocks_are_quoted_in_pence_and_everything_else_in_major_units() 
 
 def test_provider_split_matches_what_the_free_plans_cover() -> None:
     counts = Counter(spec.provider for spec in UNIVERSE)
-    assert counts[PROVIDER_TWELVE_DATA] == 6 + 8  # US ETFs and US stocks only
+    assert counts[PROVIDER_TWELVE_DATA] == 6 + 8 + 8  # US ETFs, US stocks and crypto listings
     assert counts[PROVIDER_SYNTHETIC] == 8
     assert counts[PROVIDER_EODHD] == 2 + 8 + len(EUROPE_STOCKS)
     for spec in UNIVERSE:

@@ -30,7 +30,7 @@ def save_market(session: Session, snapshot: Snapshot) -> None:
 
     for item in snapshot.instruments:
         row = session.get(InstrumentRow, item.symbol)
-        sleeve = row.sleeve if row is not None else default_sleeve(item.kind).value
+        sleeve = row.sleeve if row is not None else item.sleeve or default_sleeve(item.kind).value
         session.merge(
             InstrumentRow(
                 symbol=item.symbol,
@@ -92,6 +92,7 @@ def load_snapshot(session: Session) -> Snapshot:
             multiplier=r.multiplier,
             tick_size=r.tick_size,
             expiry=r.expiry,
+            sleeve=r.sleeve,
         )
         for r in session.scalars(select(InstrumentRow).order_by(text("instruments.rowid")))
     ]

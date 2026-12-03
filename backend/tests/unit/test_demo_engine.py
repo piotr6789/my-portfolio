@@ -37,7 +37,9 @@ def valuation(ledger: DemoLedger) -> PortfolioValuation:
 def test_adapters_map_the_snapshot(ledger: DemoLedger) -> None:
     snapshot = ledger.snapshot
     instruments = instruments_from_snapshot(snapshot)
-    assert len(instruments) == 37
+    assert len(instruments) == 45
+    assert instruments["MSTR"].sleeve is Sleeve.CRYPTO
+    assert instruments["IBIT"].sleeve is Sleeve.CRYPTO
     assert instruments["SPY"].sleeve is Sleeve.CORE
     assert instruments["AAPL"].sleeve is Sleeve.SATELLITE
     assert instruments["FPKOZ26"].sleeve is Sleeve.CONTRACTS
@@ -64,7 +66,7 @@ def test_adapters_map_the_snapshot(ledger: DemoLedger) -> None:
 
 def test_every_non_future_position_is_valued(valuation: PortfolioValuation) -> None:
     symbols = {p.symbol for p in valuation.positions}
-    assert len(symbols) == 29  # 8 ETFs + 8 US + 8 PL + 5 EU; futures arrive with the futures engine
+    assert len(symbols) == 37  # 8 ETFs + 8 US + 8 PL + 5 EU + 8 crypto; futures are valued apart
 
 
 def test_cross_check_against_an_independent_computation(

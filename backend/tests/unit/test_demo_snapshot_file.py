@@ -29,9 +29,9 @@ def test_it_is_dated_and_has_a_short_price_history(snap: Snapshot) -> None:
 
 def test_instrument_groups_match_the_roadmap(snap: Snapshot) -> None:
     kinds = Counter(i.kind for i in snap.instruments)
-    assert kinds["etf"] == 8
+    assert kinds["etf"] == 8 + 3  # plus the crypto ETFs
     assert kinds["future"] == 8
-    assert kinds["stock"] == 8 + 8 + 5
+    assert kinds["stock"] == 8 + 8 + 5 + 5  # US, PL, Europe and crypto stocks
     assert Counter(i.country for i in snap.instruments if i.kind == "stock")["PL"] == 8
 
 

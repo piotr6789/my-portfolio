@@ -106,12 +106,24 @@ BUYS: dict[str, tuple[Lot, ...]] = {
         ("JPM", "2025-12-15", "1.00", 2900),
         ("XOM", "2026-03-23", "1.02", 2200),
         ("JNJ", "2026-04-27", "1.04", 2100),
+        # crypto-related listings (the Crypto sleeve)
+        ("IBIT", "2025-08-11", "0.92", 7500),
+        ("IBIT", "2026-03-09", "0.88", 4500),
+        ("FBTC", "2025-11-24", "0.85", 3000),
+        ("ETHA", "2026-01-19", "0.80", 3200),
+        ("MSTR", "2025-09-08", "1.55", 3800),
+        ("MSTR", "2026-06-15", "1.10", 2200),
+        ("MARA", "2025-10-13", "1.35", 2400),
+        ("COIN", "2026-02-23", "1.25", 3000),
+        ("CRCL", "2025-12-08", "1.40", 2600),
+        ("RIOT", "2026-04-20", "1.15", 1800),
     ),
 }
 # (symbol, account, day, fraction of the held quantity sold, price factor)
 SELLS = (
     ("AAPL", "usd", "2026-06-12", "0.35", "1.12"),
     ("XOM", "usd", "2026-08-10", "0.40", "0.97"),
+    ("MARA", "usd", "2026-08-17", "0.50", "0.95"),
 )
 # (symbol, account, pay day, dividend per share as % of the snapshot close)
 DIVIDENDS = (

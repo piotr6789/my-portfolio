@@ -33,6 +33,7 @@ class InstrumentSpec:
     provider_symbol: str
     exchange: str | None = None  # None: taken from the provider response
     underlying: str | None = None  # futures only
+    sleeve: str | None = None  # "crypto" for crypto-related listings; otherwise by kind
 
 
 def _us(symbol: str, name: str, kind: str = "stock") -> InstrumentSpec:
@@ -76,6 +77,27 @@ US_STOCKS = (
     _us("XOM", "Exxon Mobil"),
     _us("JNJ", "Johnson & Johnson"),
 )
+
+
+def _crypto(symbol: str, name: str, kind: str = "stock") -> InstrumentSpec:
+    return InstrumentSpec(
+        symbol, name, kind, "US", "USD", MAJOR, PROVIDER_TWELVE_DATA, symbol, sleeve="crypto"
+    )
+
+
+# Listed crypto exposure: companies and ETFs traded on regular exchanges (no coins, no wallets).
+CRYPTO_STOCKS = (
+    _crypto("MSTR", "Strategy (MicroStrategy)"),
+    _crypto("MARA", "MARA Holdings (Marathon Digital)"),
+    _crypto("COIN", "Coinbase Global"),
+    _crypto("CRCL", "Circle Internet Group"),
+    _crypto("RIOT", "Riot Platforms"),
+)
+CRYPTO_ETFS = (
+    _crypto("IBIT", "iShares Bitcoin Trust ETF", "etf"),
+    _crypto("FBTC", "Fidelity Wise Origin Bitcoin Fund", "etf"),
+    _crypto("ETHA", "iShares Ethereum Trust ETF", "etf"),
+)
 GPW_STOCKS = tuple(
     _eodhd(symbol, name, "stock", "PL", "WAR", "PLN", "GPW")
     for symbol, name in (
@@ -116,6 +138,13 @@ def _future(stock: InstrumentSpec) -> InstrumentSpec:
 GPW_FUTURES = tuple(_future(stock) for stock in GPW_STOCKS)
 
 UNIVERSE: tuple[InstrumentSpec, ...] = (
-    US_ETFS + UCITS_ETFS + US_STOCKS + GPW_STOCKS + EUROPE_STOCKS + GPW_FUTURES
+    US_ETFS
+    + UCITS_ETFS
+    + US_STOCKS
+    + CRYPTO_STOCKS
+    + CRYPTO_ETFS
+    + GPW_STOCKS
+    + EUROPE_STOCKS
+    + GPW_FUTURES
 )
 FX_CURRENCIES = ("USD", "EUR", "GBP")  # NBP table A, rates are PLN per unit

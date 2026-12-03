@@ -128,9 +128,10 @@ class TestTrades:
             )
 
         sells = {e.symbol: e for e in ledger.entries if isinstance(e, Sell)}
-        assert set(sells) == {"AAPL", "XOM"}
+        assert set(sells) == {"AAPL", "XOM", "MARA"}
         assert sells["AAPL"].price > average_buy("AAPL")
         assert sells["XOM"].price < average_buy("XOM")
+        assert sells["MARA"].price < average_buy("MARA")
 
     def test_futures_are_opened_in_the_futures_account_with_the_contract_specs(
         self, ledger: DemoLedger
