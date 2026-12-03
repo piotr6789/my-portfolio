@@ -88,13 +88,18 @@ class TestSettingsModel:
 
 
 class TestImport:
-    def test_it_explains_that_import_comes_later_and_how_it_will_work(
-        self, client: TestClient
-    ) -> None:
+    def test_demo_mode_explains_that_import_needs_real_mode(self, demo_client: TestClient) -> None:
+        html = demo_client.get("/import").text
+        assert "Tryb demo" in html
+        assert "MYPORTFOLIO_DEMO_MODE=false" in html
+        assert "/import/run" not in html
+
+    def test_real_mode_offers_the_two_steps_and_how_it_works(self, client: TestClient) -> None:
         html = client.get("/import").text
-        assert "Import jeszcze niedostępny" in html
-        assert '<button class="btn btn--primary" type="button" disabled' in html
-        for promise in ("Podgląd", "Bezpieczeństwo", "Prywatność", "Eksport"):
+        assert 'action="/import/run"' in html
+        assert 'action="/import/prices"' in html
+        assert "Nic jeszcze nie zaimportowano" in html
+        for promise in ("Bezpieczeństwo", "Prywatność"):
             assert promise in html
         assert 'href="/settings"' in html
 

@@ -5,23 +5,68 @@
   <div>
     <p><a href="/settings">← Ustawienia</a></p>
     <h1>Import danych</h1>
-    <p>Pozycje trafiają do aplikacji z plików eksportu brokera</p>
+    <p>Wyciągi z XTB trafiają do aplikacji z pliku, nigdy z Twojego konta</p>
   </div>
 </header>
 
+{% if not real %}
 <section class="card empty-state" aria-labelledby="h-import">
-  <h2 id="h-import">Import jeszcze niedostępny</h2>
-  <p>Aplikacja działa na danych demonstracyjnych. Prawdziwe dane podłączymy na końcu: zaimportujesz eksport z XTB, a później z IBKR.</p>
-  <button class="btn btn--primary" type="button" disabled aria-disabled="true">Wybierz plik eksportu</button>
+  <h2 id="h-import">Tryb demo</h2>
+  <p>Aplikacja działa na danych przykładowych. Import włączysz, uruchamiając ją bez trybu demo (<code>MYPORTFOLIO_DEMO_MODE=false</code>).</p>
+</section>
+{% else %}
+{% if done == "import" %}<p class="notice notice--ok" role="status">Import zakończony.</p>{% endif %}
+{% if done == "prices" %}<p class="notice notice--ok" role="status">Ceny i kursy odświeżone.</p>{% endif %}
+
+<section class="card" aria-labelledby="h-run">
+  <h2 id="h-run">1. Wyciągi</h2>
+  <p class="hint">Wrzuć do katalogu <code>{{ directory }}</code> pliki pobrane z xStation (zip albo xlsx, po jednym na konto: nazwa zaczyna się od PLN_, EUR_, USD_, IKE_ lub IKZE_). Ponowny import tych samych plików niczego nie dubluje.</p>
+  <form method="post" action="/import/run"><button class="btn btn--primary" type="submit">Importuj wyciągi</button></form>
+  {% if report %}
+  <ul class="import-files">
+    {% for f in report.files %}
+    <li>
+      <strong>{{ f.name }}</strong>
+      {% if f.error %}<span class="muted"> · błąd: {{ f.error }}</span>
+      {% else %}<span class="muted"> · konto {{ f.account }} · nowych wpisów {{ f.added }}, pominiętych (już były) {{ f.skipped }}</span>{% endif %}
+      {% if f.issues %}
+      <details><summary>Do sprawdzenia: {{ f.issues|length }}</summary>
+        <ul>{% for issue in f.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Nic jeszcze nie zaimportowano.</p>
+  {% endif %}
 </section>
 
+<section class="card" aria-labelledby="h-prices">
+  <h2 id="h-prices">2. Ceny i kursy</h2>
+  <p class="hint">Pobiera publiczne ceny zamknięcia posiadanych instrumentów (Twelve Data, EODHD) i kursy NBP. Wysyłane są tylko tickery i daty, żadnych kwot ani danych konta. Pierwsze pobranie może potrwać około minuty (limit darmowego planu).</p>
+  {% if not has_keys %}<p class="notice notice--error" role="alert">Brak klucza Twelve Data w <code>.env</code>: ceny amerykańskich spółek nie zostaną pobrane.</p>{% endif %}
+  <form method="post" action="/import/prices"><button class="btn btn--primary" type="submit">Odśwież ceny</button></form>
+  {% if market %}
+  <p class="muted">Ceny z dnia {{ market.as_of|date if market.as_of else "—" }}, pobrano {{ market.priced|length }} instrumentów.</p>
+  {% if market.failed %}
+  <details open><summary>Bez ceny: {{ market.failed|length }}</summary>
+    <ul>{% for symbol, why in market.failed.items() %}<li>{{ symbol }}: {{ why }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% if market.fx_error %}<p class="notice notice--error" role="alert">Kursy NBP: {{ market.fx_error }}</p>{% endif %}
+  {% endif %}
+</section>
+
+{% if loaded %}<p><a class="btn" href="/">Przejdź do pulpitu</a></p>{% endif %}
+{% endif %}
+
 <section class="card" aria-labelledby="h-how">
-  <h2 id="h-how">Jak to będzie działać</h2>
+  <h2 id="h-how">Jak to działa</h2>
   <ol class="steps">
-    <li><strong>Eksport.</strong> Pobierasz z konta brokera historię operacji, pozycje otwarte i zamknięte.</li>
-    <li><strong>Podgląd.</strong> Widzisz, co zostanie dodane, co jest duplikatem i co wymaga uwagi, zanim cokolwiek zapiszemy.</li>
-    <li><strong>Bezpieczeństwo.</strong> Ponowny import tego samego pliku niczego nie zdubluje, a nierozpoznane wiersze trafiają na listę do sprawdzenia, nigdy nie są pomijane po cichu.</li>
-    <li><strong>Prywatność.</strong> Pliki zostają na Twoim komputerze. Aplikacja nie zna haseł do brokera.</li>
+    <li><strong>Bezpieczeństwo.</strong> Nierozpoznane wiersze trafiają na listę „Do sprawdzenia”, nigdy nie są pomijane po cichu.</li>
+    <li><strong>Prywatność.</strong> Pliki zostają na Twoim komputerze. Aplikacja nie zna haseł do brokera, a w repozytorium nie ma żadnych Twoich danych.</li>
+    <li><strong>Uwagi.</strong> Split akcji i brakujący zakup są odtwarzane automatycznie i oznaczane do potwierdzenia.</li>
   </ol>
 </section>
 {% endblock %}

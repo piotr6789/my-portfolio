@@ -106,6 +106,56 @@ def load_snapshot(session: Session) -> Snapshot:
     )
 
 
+def upsert_instrument(session: Session, item: DemoInstrument) -> None:
+    """Add an instrument or refresh its description; the owner's sleeve and symbol stay."""
+    row = session.get(InstrumentRow, item.symbol)
+    if row is None:
+        session.add(
+            InstrumentRow(
+                symbol=item.symbol,
+                name=item.name,
+                kind=item.kind,
+                currency=item.currency,
+                country=item.country,
+                exchange=item.exchange,
+                price_unit=item.price_unit,
+                sleeve=item.sleeve or default_sleeve(item.kind).value,
+                provider=item.provider,
+                provider_symbol=item.provider_symbol,
+                synthetic=False,
+            )
+        )
+        return
+    row.name, row.kind, row.currency = item.name, item.kind, item.currency
+
+
+def store_closes(session: Session, symbol: str, source: str, closes: dict[date, Decimal]) -> None:
+    """Replace the stored closes of one instrument."""
+    session.execute(delete(PricePointRow).where(PricePointRow.symbol == symbol))
+    session.add_all(
+        PricePointRow(symbol=symbol, day=d, close=c, source=source) for d, c in closes.items()
+    )
+
+
+def store_fx(session: Session, currency: str, rates: dict[date, Decimal]) -> None:
+    """Merge NBP rates of one currency (older stored days are kept)."""
+    for day, rate in rates.items():
+        session.merge(FxRateRow(currency=currency, day=day, rate=rate, source=FX_SOURCE))
+
+
+def set_market_meta(session: Session, as_of: date, note: str, generated_at: str) -> None:
+    for key, value in (
+        (NOTE_KEY, note),
+        (AS_OF_KEY, as_of.isoformat()),
+        (GENERATED_KEY, generated_at),
+    ):
+        session.merge(MetaRow(key=key, value=value))
+
+
+def has_market(session: Session) -> bool:
+    return session.get(MetaRow, AS_OF_KEY) is not None
+
+
 def load_sleeves(session: Session) -> dict[str, Sleeve]:
     return {r.symbol: Sleeve(r.sleeve) for r in session.scalars(select(InstrumentRow))}
 

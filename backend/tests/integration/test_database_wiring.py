@@ -79,10 +79,13 @@ def test_ready_reports_the_database(tmp_path: Path) -> None:
         client.app.state.db = real  # type: ignore[attr-defined]
 
 
-def test_without_demo_mode_there_is_no_database_yet(tmp_path: Path) -> None:
+def test_without_demo_mode_the_real_database_is_empty_until_an_import(tmp_path: Path) -> None:
     with TestClient(create_app(settings(tmp_path, demo=False))) as client:
-        assert not hasattr(client.app.state, "db")
-        assert "database" not in client.get("/ready").json()["checks"]
+        assert (tmp_path / "myportfolio.db").exists()
+        assert not (tmp_path / "demo.db").exists()
+        assert client.get("/ready").json()["checks"]["database"] is True
+        assert not hasattr(client.app.state, "portfolio")
+        assert "Brak danych" in client.get("/settings").text
 
 
 @pytest.mark.parametrize("path", ["/", "/accounts", "/settings"])

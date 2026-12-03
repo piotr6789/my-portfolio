@@ -6,7 +6,7 @@
       <div class="hero-head">
         <div class="stat">
           <span class="stat-label">Wartość portfela</span>
-          <span class="stat-value num" data-countup="{{ view.total.amount }}" data-suffix="zł">{{ view.total|money }}</span>
+          <span class="stat-value num" data-countup="{{ view.total.amount }}" data-suffix="{{ view.total.currency|csym }}">{{ view.total|money }}</span>
           <div class="stat-delta">
             {{ pill(view.return_pct) }}
             <span class="num text-{{ view.change.amount|signclass }}">{{ view.change|smoney }}</span>

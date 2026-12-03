@@ -216,3 +216,9 @@
 .swatch-chip { height: 3rem; border-radius: var(--radius-sm); border: 1px solid var(--border); }
 .type-sample { display: grid; gap: var(--space-2); }
 .stack { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+
+/* Currency the results are shown in: a small segmented control, text only. */
+.display-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--border); }
+.display-switch a { padding: 2px var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 600; color: var(--text-muted); text-decoration: none; }
+.display-switch a[aria-current="true"] { background: var(--primary); color: #fff; }
+.display-switch a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

@@ -15,7 +15,7 @@ def test_health_reports_ok_and_version(client: TestClient) -> None:
 def test_ready_when_data_dir_is_writable(client: TestClient) -> None:
     response = client.get("/ready")
     assert response.status_code == 200
-    assert response.json() == {"status": "ready", "checks": {"data_dir": True}}
+    assert response.json() == {"status": "ready", "checks": {"data_dir": True, "database": True}}
 
 
 def test_not_ready_when_data_dir_is_unusable(tmp_path: Path) -> None:

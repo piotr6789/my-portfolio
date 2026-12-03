@@ -10,7 +10,7 @@ from decimal import Decimal
 from sqlalchemy import Engine, delete, select
 
 from myportfolio.config import Settings
-from myportfolio.db.market import load_sleeves, load_snapshot, save_market
+from myportfolio.db.market import has_market, load_sleeves, load_snapshot, save_market
 from myportfolio.db.models import LedgerEntryRow, MetaRow
 from myportfolio.db.repository import (
     load_accounts,
@@ -63,6 +63,20 @@ def load_demo_ledger(engine: Engine) -> DemoLedger:
         return DemoLedger(
             accounts=tuple(load_accounts(session)),
             entries=tuple(load_entries(session)),
+            snapshot=load_snapshot(session),
+        )
+
+
+def load_real_ledger(engine: Engine) -> DemoLedger | None:
+    """The imported ledger with its market data, or None until both exist (import, then refresh).
+    The type is the demo's: it is just accounts, entries and market data."""
+    with session_scope(engine) as session:
+        entries = load_entries(session)
+        if not entries or not has_market(session):
+            return None
+        return DemoLedger(
+            accounts=tuple(load_accounts(session)),
+            entries=tuple(entries),
             snapshot=load_snapshot(session),
         )
 

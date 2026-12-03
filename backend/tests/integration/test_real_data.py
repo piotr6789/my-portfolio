@@ -1,0 +1,192 @@
+import zipfile
+from datetime import date, timedelta
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from myportfolio.config import Settings
+from myportfolio.main import create_app
+from myportfolio.providers.base import DailyClose, NotFoundError, PriceSeries
+from tests.xtb_support import sheets, write_xlsx
+
+D = Decimal
+HEADERS = {"content-type": "application/x-www-form-urlencoded"}
+
+
+class FakeSource:
+    def __init__(self, fail: set[str] | None = None) -> None:
+        self.calls: list[str] = []
+        self.fail = fail or set()
+
+    def daily_closes(self, symbol: str, start: date, end: date) -> PriceSeries:
+        self.calls.append(symbol)
+        if symbol in self.fail:
+            raise NotFoundError(f"{symbol} unknown")
+        days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+        closes = tuple(
+            DailyClose(day, D("100") + D(i) / 10) for i, day in enumerate(days) if day.weekday() < 5
+        )
+        return PriceSeries(symbol, closes)
+
+
+class FakeFx:
+    def rates(self, currency: str, start: date, end: date) -> dict[date, Decimal]:
+        days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+        return {day: D("4.0") for day in days if day.weekday() < 5}
+
+
+@pytest.fixture
+def source(monkeypatch: pytest.MonkeyPatch) -> FakeSource:
+    fake = FakeSource()
+    monkeypatch.setattr(
+        "myportfolio.web.import_screen.build_sources", lambda s, h: {"twelvedata": fake}
+    )
+    monkeypatch.setattr("myportfolio.web.import_screen.build_fx_source", lambda h: FakeFx())
+    return fake
+
+
+def make(tmp_path: Path, key: bool = True) -> TestClient:
+    settings = Settings(
+        data_dir=tmp_path,
+        version="test",
+        demo_mode=False,
+        TWELVE_DATA_API_KEY="k" if key else None,  # type: ignore[call-arg]
+    )
+    return TestClient(create_app(settings), follow_redirects=False)
+
+
+def statement(tmp_path: Path, name: str = "USD_1_2006.xlsx") -> Path:
+    directory = tmp_path / "imports"
+    directory.mkdir(exist_ok=True)
+    return write_xlsx(directory / name, sheets())
+
+
+def post(client: TestClient, path: str, origin: str | None = None) -> int:
+    headers = dict(HEADERS)
+    if origin:
+        headers["origin"] = origin
+    return client.post(path, headers=headers).status_code
+
+
+class TestImporting:
+    def test_without_statements_the_report_is_empty_and_the_app_has_no_data(
+        self, tmp_path: Path
+    ) -> None:
+        with make(tmp_path) as client:
+            assert post(client, "/import/run") == 303
+            assert client.get("/import?done=import").status_code == 200
+            assert "Brak danych" in client.get("/settings").text
+            assert client.get("/").status_code == 200
+
+    def test_a_statement_is_imported_with_its_issues_listed(self, tmp_path: Path) -> None:
+        statement(tmp_path)
+        with make(tmp_path) as client:
+            assert post(client, "/import/run") == 303
+            html = client.get("/import").text
+            assert "USD_1_2006.xlsx" in html
+            assert "konto usd" in html
+            assert "nowych wpisów" in html
+            assert "Do sprawdzenia" in html
+            assert "Margin call" in html  # the unknown operation is shown, not hidden
+            assert "Odśwież ceny" in html
+
+    def test_importing_twice_adds_nothing_the_second_time(self, tmp_path: Path) -> None:
+        statement(tmp_path)
+        with make(tmp_path) as client:
+            post(client, "/import/run")
+            first = client.get("/import").text
+            post(client, "/import/run")
+            second = client.get("/import").text
+        assert "pominiętych (już były) 0" in first
+        assert "nowych wpisów 0," in second
+
+    def test_zips_are_opened_and_a_broken_file_does_not_stop_the_others(
+        self, tmp_path: Path
+    ) -> None:
+        directory = tmp_path / "imports"
+        statement(tmp_path, "USD_1_2006.xlsx")
+        (directory / "PLN_9_2006.xlsx").write_text("not a workbook")
+        with zipfile.ZipFile(directory / "pack.zip", "w") as archive:
+            archive.writestr("deep/EUR_2_2006.xlsx", (directory / "USD_1_2006.xlsx").read_bytes())
+            archive.writestr("notes.txt", "ignored")
+        (directory / "broken.zip").write_text("nope")
+        with make(tmp_path) as client:
+            post(client, "/import/run")
+            html = client.get("/import").text
+        assert "konto eur" in html
+        assert "konto usd" in html
+        assert "PLN_9_2006.xlsx" in html
+        assert "błąd" in html
+
+    def test_an_unknown_file_prefix_is_reported_as_an_error(self, tmp_path: Path) -> None:
+        directory = tmp_path / "imports"
+        statement(tmp_path, "whatever.xlsx")
+        with make(tmp_path) as client:
+            post(client, "/import/run")
+            assert "cannot tell the account" in client.get("/import").text
+        assert directory.exists()
+
+
+class TestPricesAndScreens:
+    def test_after_importing_and_refreshing_prices_the_portfolio_is_shown(
+        self, tmp_path: Path, source: FakeSource
+    ) -> None:
+        statement(tmp_path)
+        with make(tmp_path) as client:
+            post(client, "/import/run")
+            assert not hasattr(client.app.state, "portfolio")  # no prices yet
+            assert post(client, "/import/prices") == 303
+            assert sorted(set(source.calls)) == ["AAA", "BBB", "CCC"]
+            html = client.get("/import?done=prices").text
+            assert "pobrano 3 instrumentów" in html
+            assert "Bez ceny" not in html
+            dashboard = client.get("/").text
+            assert "AAA.US" in dashboard
+            assert "Tryb demo" not in dashboard
+            assert "Dane z wyciągów XTB" in client.get("/settings").text
+            assert client.get("/positions/usd/AAA.US").status_code == 200
+            assert client.get("/instruments").status_code == 200
+            assert client.get("/accounts").status_code == 200
+
+    def test_the_data_survives_a_restart(self, tmp_path: Path, source: FakeSource) -> None:
+        statement(tmp_path)
+        with make(tmp_path) as client:
+            post(client, "/import/run")
+            post(client, "/import/prices")
+        with make(tmp_path) as client:
+            assert "AAA.US" in client.get("/").text
+
+    def test_an_instrument_without_a_price_is_listed_and_priced_from_its_trades(
+        self, tmp_path: Path, source: FakeSource
+    ) -> None:
+        source.fail = {"BBB"}
+        statement(tmp_path)
+        with make(tmp_path) as client:
+            post(client, "/import/run")
+            post(client, "/import/prices")
+            html = client.get("/import?done=prices").text
+            assert "Bez ceny: 1" in html
+            assert "BBB.US: BBB unknown" in html
+            assert "BBB.US" in client.get("/").text
+
+    def test_without_an_api_key_the_us_prices_are_reported_missing(self, tmp_path: Path) -> None:
+        statement(tmp_path)
+        with make(tmp_path, key=False) as client:
+            post(client, "/import/run")
+            html = client.get("/import").text
+            assert "Brak klucza Twelve Data" in html
+
+    def test_the_import_actions_refuse_cross_site_posts_and_demo_mode(
+        self, tmp_path: Path, source: FakeSource
+    ) -> None:
+        with make(tmp_path) as client:
+            assert post(client, "/import/run", origin="http://evil.example") == 403
+            assert post(client, "/import/prices", origin="http://evil.example") == 403
+        demo = Settings(
+            data_dir=tmp_path / "demo", version="test", demo_mode=True, demo_latency_ms=0
+        )
+        with TestClient(create_app(demo), follow_redirects=False) as client:
+            assert post(client, "/import/run") == 404
+            assert post(client, "/import/prices") == 404

@@ -91,3 +91,8 @@ code { font-size: 0.9em; padding: 0.1em 0.4em; background: var(--surface-2); bor
 .targets-form { display: grid; gap: var(--space-3); }
 .target-field { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .target-line { font-size: var(--text-sm); margin-top: var(--space-1); }
+
+.import-files { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: grid; gap: var(--space-3); }
+.import-files details { margin-top: var(--space-1); }
+.import-files summary { cursor: pointer; font-weight: 600; }
+.import-files ul { margin: var(--space-2) 0 0; padding-left: var(--space-4); color: var(--text-muted); font-size: var(--text-sm); }
