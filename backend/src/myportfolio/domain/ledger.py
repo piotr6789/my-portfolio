@@ -18,6 +18,7 @@ from myportfolio.domain.money import Currency, Money
 
 class AccountKind(StrEnum):
     IKE = "ike"
+    IKZE = "ikze"
     TAXABLE = "taxable"
     FUTURES = "futures"
 
@@ -136,6 +137,28 @@ class Fee(Entry):
 
 
 @dataclass(frozen=True)
+class Interest(Entry):
+    """Interest paid on idle cash (its tax is booked as a :class:`Fee`)."""
+
+    amount: Money
+
+    def __post_init__(self) -> None:
+        _need(self.amount.amount > 0, "interest must be positive")
+
+
+@dataclass(frozen=True)
+class StockSplit(Entry):
+    """A split (``factor`` > 1) or reverse split (< 1): holdings are multiplied by ``factor`` and
+    the price per unit divided by it, so cost and value stay the same."""
+
+    symbol: str
+    factor: Decimal
+
+    def __post_init__(self) -> None:
+        _need(self.factor > 0 and self.factor != 1, "a split factor must be positive and not 1")
+
+
+@dataclass(frozen=True)
 class FutureTrade(Entry):
     """Opening or closing futures contracts. Margin and daily settlement are the engine's job;
     the only direct cash effect here is the commission."""
@@ -160,7 +183,18 @@ class FutureTrade(Entry):
         return Money(self.price * self.multiplier * self.contracts, self.currency)
 
 
-AnyEntry = Deposit | Withdrawal | FxConversion | Buy | Sell | Dividend | Fee | FutureTrade
+AnyEntry = (
+    Deposit
+    | Withdrawal
+    | FxConversion
+    | Buy
+    | Sell
+    | Dividend
+    | Fee
+    | Interest
+    | StockSplit
+    | FutureTrade
+)
 
 
 def cash_effects(entry: AnyEntry) -> tuple[Money, ...]:
@@ -180,6 +214,10 @@ def cash_effects(entry: AnyEntry) -> tuple[Money, ...]:
             return (entry.net,)
         case Fee():
             return (-entry.amount,)
+        case Interest():
+            return (entry.amount,)
+        case StockSplit():
+            return ()
         case FutureTrade():
             return (-entry.commission,)
 
@@ -217,6 +255,10 @@ def positions(entries: Iterable[AnyEntry]) -> dict[tuple[str, str], Decimal]:
                 held[(entry.account_id, entry.symbol)] += entry.quantity
             case Sell():
                 held[(entry.account_id, entry.symbol)] -= entry.quantity
+            case StockSplit():
+                key = (entry.account_id, entry.symbol)
+                if key in held:
+                    held[key] *= entry.factor
             case FutureTrade():
                 sign = 1 if entry.side == "open" else -1
                 held[(entry.account_id, entry.symbol)] += sign * entry.contracts

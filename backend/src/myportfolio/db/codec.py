@@ -14,7 +14,9 @@ from myportfolio.domain.ledger import (
     Fee,
     FutureTrade,
     FxConversion,
+    Interest,
     Sell,
+    StockSplit,
     Withdrawal,
 )
 from myportfolio.domain.money import Currency, Money
@@ -27,6 +29,8 @@ KINDS: dict[str, type] = {
     "sell": Sell,
     "dividend": Dividend,
     "fee": Fee,
+    "interest": Interest,
+    "stock_split": StockSplit,
     "future_trade": FutureTrade,
 }
 KIND_OF = {cls: kind for kind, cls in KINDS.items()}
