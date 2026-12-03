@@ -188,3 +188,23 @@ class TestPositions:
         oversold = [Sell("a", DAY, "k", "AAA", D(1), D(1), PLN, m("0"))]
         with pytest.raises(ValueError, match="negative position"):
             positions(oversold)
+
+
+def test_a_receipt_forms_a_lot_but_moves_no_cash() -> None:
+    from myportfolio.db.codec import KIND_OF, KINDS
+    from myportfolio.domain.ledger import Buy, Receipt, cash_effects, positions
+
+    receipt = Receipt(
+        "a",
+        date(2026, 1, 5),
+        "a:r",
+        "XYZ",
+        Decimal(3),
+        Decimal(10),
+        Currency.USD,
+        Money(Decimal(0), Currency.USD),
+    )
+    assert cash_effects(receipt) == ()
+    assert positions([receipt]) == {("a", "XYZ"): Decimal(3)}
+    assert isinstance(receipt, Buy)
+    assert KINDS[KIND_OF[Receipt]] is Receipt

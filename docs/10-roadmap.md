@@ -107,7 +107,8 @@ Tick boxes in the PR that completes the item.
 - [x] NBP FX provider with DB cache; prices: Twelve Data for US listings, EODHD for the rest (free-plan limits)
 - [ ] GPW futures importer (broker/export format to be confirmed with owner)
 - [x] Dividends/WHT from exports, PIT-38 estimate (taxable accounts): Konta, tab Podatek
-- [ ] Golden E2E fixture verified by hand against XTB UI
+- [x] Golden E2E (`tests/golden`): invented statement through import, prices and screens, every headline
+      figure worked out by hand. Still open: compare a real portfolio with XTB at the same moment
 
 ## Phase 8 — Mobile
 - [ ] PWA hardening; decide native (Flutter / React Native) based on real need

@@ -13,10 +13,10 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import Engine
+from sqlalchemy import Engine, delete
 
 from myportfolio.db.market import upsert_instrument
-from myportfolio.db.models import MetaRow
+from myportfolio.db.models import LedgerEntryRow, MetaRow
 from myportfolio.db.repository import save_accounts, save_entries
 from myportfolio.db.session import session_scope
 from myportfolio.demo.snapshot import DemoInstrument
@@ -108,6 +108,14 @@ def _instrument(seen: SeenInstrument) -> DemoInstrument:
 
 def _store(engine: Engine, mapped: MappedStatement) -> tuple[int, int]:
     with session_scope(engine) as session:
+        # Shares rebuilt from Closed Positions used to be stored as cash purchases; they are
+        # receipts now (no cash moves), so replace the old rows with the corrected entries.
+        session.execute(
+            delete(LedgerEntryRow).where(
+                LedgerEntryRow.kind == "buy",
+                LedgerEntryRow.natural_key.like("%:pos:%:open"),
+            )
+        )
         for seen in mapped.instruments.values():
             upsert_instrument(session, _instrument(seen))
         session.flush()

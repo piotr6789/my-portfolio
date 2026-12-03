@@ -139,8 +139,8 @@ class TestEntries:
             (op.amount for op in parse_sheets(sheets()).cash if op.type != "Margin call"), D(0)
         )
         (balance,) = cash_balances(result.entries).values()
-        # the rebuilt purchase of the free-standing sale costs 40; the sheet has no such row
-        assert balance == total - D(40)
+        # the rebuilt lot of the free-standing sale is a receipt: it moves no cash
+        assert balance == total
         assert positions(result.entries)[("usd", "BBB.US")] == D(4)
 
     def test_unknown_operation_types_stay_issues_only(self) -> None:

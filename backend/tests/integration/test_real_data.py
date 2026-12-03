@@ -209,3 +209,10 @@ class TestConfirmedIssues:
         from myportfolio.services.importing import confirmed_notes
 
         assert confirmed_notes(tmp_path) == ()
+
+
+def test_the_empty_dashboard_points_to_the_import_screen(tmp_path: Path) -> None:
+    with make(tmp_path) as client:
+        html = client.get("/").text
+    assert "Brak danych do wyświetlenia" in html
+    assert 'href="/import"' in html

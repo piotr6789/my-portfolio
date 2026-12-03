@@ -102,6 +102,12 @@ class Buy(_Trade):
 
 
 @dataclass(frozen=True)
+class Receipt(Buy):
+    """Shares that arrived without a cash purchase (a spin-off, a free share). They form a lot at
+    ``price`` like a purchase, but no cash moves."""
+
+
+@dataclass(frozen=True)
 class Sell(_Trade):
     pass
 
@@ -188,6 +194,7 @@ AnyEntry = (
     | Withdrawal
     | FxConversion
     | Buy
+    | Receipt
     | Sell
     | Dividend
     | Fee
@@ -206,6 +213,8 @@ def cash_effects(entry: AnyEntry) -> tuple[Money, ...]:
             return (-entry.amount,)
         case FxConversion():
             return (-entry.sold, entry.bought)
+        case Receipt():
+            return ()
         case Buy():
             return (-(entry.gross + entry.commission),)
         case Sell():
