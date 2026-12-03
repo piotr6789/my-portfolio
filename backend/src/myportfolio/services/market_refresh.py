@@ -19,7 +19,12 @@ from myportfolio.db.session import session_scope
 from myportfolio.demo.fetch import DailyCloseSource, FxSource, collect_series
 from myportfolio.demo.universe import InstrumentSpec
 from myportfolio.domain.ledger import Account, AnyEntry, Buy, positions
-from myportfolio.providers.base import ProviderError
+from myportfolio.providers.base import (
+    DailyClose,
+    PriceSeries,
+    ProviderError,
+    QuotaExceededError,
+)
 from myportfolio.providers.symbols import PROVIDER_MANUAL
 
 NOTE = "Real data: end-of-day prices (Twelve Data, EODHD) and NBP table A rates."
@@ -34,6 +39,7 @@ class MarketReport:
     as_of: date | None
     currencies: tuple[str, ...]
     fx_error: str | None = None
+    live: tuple[str, ...] = ()  # instruments priced with a latest quote rather than a close
 
 
 def _fx_rates(source: FxSource, currency: str, start: date, end: date) -> dict[date, Decimal]:
@@ -90,6 +96,7 @@ def refresh_market(
     start = min(first_buy.values(), default=today) - timedelta(days=HISTORY_MARGIN_DAYS)
     collected = collect_series(specs, sources, start, today, cache_dir, log)
     failed.update(collected.failures)
+    live = _apply_latest(specs, sources, collected.series, today)
 
     currencies = sorted(_currencies(entries, rows, accounts) - {"PLN"})
     fx_error = None
@@ -103,7 +110,7 @@ def refresh_market(
             fx_error = str(error)
 
     last_days = [last.day for s in collected.series.values() if (last := s.last()) is not None]
-    as_of = min(last_days) if last_days else None
+    as_of = max(last_days) if last_days else None
     with session_scope(engine) as session:
         for symbol, series in collected.series.items():
             row = rows[symbol]
@@ -122,7 +129,42 @@ def refresh_market(
         as_of=as_of,
         currencies=tuple(currencies),
         fx_error=fx_error,
+        live=live,
     )
+
+
+def _apply_latest(
+    specs: list[InstrumentSpec],
+    sources: dict[str, DailyCloseSource],
+    series: dict[str, PriceSeries],
+    today: date,
+) -> tuple[str, ...]:
+    """Replace today's close with the latest quote where the provider offers one. A failed quote
+    is not an error: the last close stays."""
+    live: list[str] = []
+    exhausted: set[str] = set()
+    for spec in specs:
+        current = series.get(spec.symbol)
+        fetch = getattr(sources[spec.provider], "latest_price", None)
+        if current is None or fetch is None or spec.provider in exhausted:
+            continue
+        try:
+            price = fetch(spec.provider_symbol)
+        except QuotaExceededError:
+            exhausted.add(spec.provider)
+            continue
+        except ProviderError:
+            continue
+        closes = {c.day: c.close for c in current.closes}
+        closes[today] = price
+        series[spec.symbol] = PriceSeries(
+            current.symbol,
+            tuple(DailyClose(d, c) for d, c in sorted(closes.items())),
+            current.currency,
+            current.exchange,
+        )
+        live.append(spec.symbol)
+    return tuple(live)
 
 
 def _currencies(

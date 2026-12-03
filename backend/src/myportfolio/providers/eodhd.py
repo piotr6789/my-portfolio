@@ -32,6 +32,33 @@ class EodhdClient:
         self._http = http
         self._budget = budget
 
+    def latest_price(self, symbol: str) -> Decimal:
+        """The latest price (delayed by 15-20 minutes on most exchanges). Costs one call."""
+        if self._budget:
+            self._budget.spend()
+        try:
+            response = self._http.get(
+                f"{BASE_URL}/real-time/{symbol}",
+                params={"api_token": self._token, "fmt": "json"},
+            )
+        except httpx.HTTPError as error:
+            raise ProviderError(f"EODHD request failed ({type(error).__name__})") from None
+        status = response.status_code
+        if status == 404:
+            raise NotFoundError(f"EODHD has no ticker {symbol}")
+        if status in (402, 429):
+            raise QuotaExceededError("EODHD daily or rate limit reached")
+        if status != 200:
+            raise ProviderError(f"EODHD returned HTTP {status} for {symbol}")
+        body = parse_json(response.text)
+        try:
+            price = Decimal(str(body["close"]))
+        except (KeyError, TypeError, ArithmeticError) as error:
+            raise ProviderError(f"EODHD returned no price for {symbol}") from error
+        if not price.is_finite() or price <= 0:
+            raise ProviderError(f"EODHD returned no price for {symbol}")
+        return price
+
     def daily_closes(self, symbol: str, start: date, end: date) -> PriceSeries:
         """``symbol`` is ``TICKER.EXCHANGE``, e.g. ``ABC.WAR`` (Warsaw), ``.AS``, ``.LSE``."""
         if self._budget:
