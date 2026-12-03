@@ -25,7 +25,7 @@ to public would publish all of it, and rewriting history does not help because G
 4. **Self-hosted runner.** On a public repository it must only ever run code merged to `main`:
    `backend/tests/scripts/test_workflow_safety.py` fails the build if a workflow using it gets a
    pull-request-like trigger, and `deploy.yml` is limited to `refs/heads/main` of this repository.
-   Register the runner for the new repository, keep it under a normal (non-admin) macOS account, and
+   Register the runner for the new repository, keep it under a normal (non-admin) OS account, and
    remove the old registration.
 5. **License.** MIT (`LICENSE`).
 6. **Read the README once as a stranger would.** Local-only files (`.env`, `data/`,

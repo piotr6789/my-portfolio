@@ -2,6 +2,13 @@
 
 > Update this file at the end of every work chunk, in the same PR as the code.
 
+## Update 2026-12-03 (taking over on Windows, Phase 5 closed)
+
+- The project now runs and tests on Windows (tzdata, UTF-8 file IO, woff2 MIME type, LF line endings).
+- Phase 5 is closed: friendly error pages (`web/errors.py`), a data-freshness notice and a "Ceny: dziś HH:MM"
+  pill in real mode (`services/freshness.py`; stored price time plus an in-memory record of refresh failures
+  with quota / provider / network reasons), and toasts when an htmx request fails.
+
 ## Update 2026-12-03 (auto refresh)
 
 - Prices refresh by themselves in real mode (needs the API keys in `.env`; Docker passes `../.env` to the

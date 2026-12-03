@@ -7,7 +7,9 @@
     <h1>Pulpit</h1>
     <p>Twoje inwestycje w jednym miejscu</p>
   </div>
-  {{ label_pill("Dane przykładowe") }}
+  {% set fresh = freshness_of(request) %}
+  {% if fresh is none %}{{ label_pill("Dane przykładowe") }}
+  {% elif fresh.updated_at %}{{ label_pill("Ceny: " ~ updated_label(fresh)) }}{% endif %}
 </header>
 
 {% if not view %}
