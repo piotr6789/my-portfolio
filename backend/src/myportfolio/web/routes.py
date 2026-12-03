@@ -31,6 +31,13 @@ from myportfolio.web.design_gallery import (
     color_token_names,
     sample_value_series,
 )
+from myportfolio.web.display import (
+    COOKIE,
+    MAX_AGE,
+    current,
+    parse_currency,
+    safe_next,
+)
 from myportfolio.web.instruments_view import instrument_rows
 from myportfolio.web.position_view import build_position_screen
 from myportfolio.web.refresh import refresh_portfolio
@@ -63,10 +70,11 @@ def _dashboard_view(request: Request, period: str) -> DashboardView | None:
     context = getattr(request.app.state, "portfolio", None)
     if context is None:
         return None
-    cache: dict[str, DashboardView] = request.app.state.dashboard_cache
-    if period not in cache:
-        cache[period] = build_dashboard_view(build_dashboard_data(context, period))
-    return cache[period]
+    cache: dict[tuple[str, str], DashboardView] = request.app.state.dashboard_cache
+    key = (period, current().currency.value)  # the view holds already formatted amounts
+    if key not in cache:
+        cache[key] = build_dashboard_view(build_dashboard_data(context, period))
+    return cache[key]
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -190,6 +198,16 @@ def _settings_page(
     return response
 
 
+@router.get("/display")
+async def choose_display_currency(
+    currency: str = "PLN", back: Annotated[str, Query(alias="next")] = "/"
+) -> Response:
+    """Remember the currency results are shown in (a preference cookie, nothing sensitive)."""
+    response = RedirectResponse(safe_next(back), status_code=303)
+    response.set_cookie(COOKIE, parse_currency(currency).value, max_age=MAX_AGE, samesite="lax")
+    return response
+
+
 @router.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request, saved: bool = False) -> HTMLResponse:
     return _settings_page(request, saved=saved)
@@ -200,7 +218,7 @@ async def update_targets_route(request: Request) -> Response:
     if not _same_origin(request):
         raise HTTPException(status_code=403, detail="cross-site request")
     engine = getattr(request.app.state, "db", None)
-    if engine is None:
+    if engine is None or not hasattr(request.app.state, "portfolio"):
         raise HTTPException(status_code=404)
     form = parse_qs((await request.body()).decode("utf-8", "replace"))
     typed = {s.value: form.get(s.value, [""])[0] for s in TARGET_SLEEVES}
@@ -214,11 +232,6 @@ async def update_targets_route(request: Request) -> Response:
         return _settings_page(request, typed=typed, error=str(error), status=422)
     refresh_portfolio(request.app)
     return RedirectResponse("/settings?saved=true#h-targets", status_code=303)
-
-
-@router.get("/import", response_class=HTMLResponse)
-async def import_page(request: Request) -> HTMLResponse:
-    return _render(request, "pages/import.html", active="settings", page_title="Import")
 
 
 def _instruments_page(

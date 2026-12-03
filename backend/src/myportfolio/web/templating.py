@@ -4,8 +4,8 @@ from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
 
-from myportfolio.domain.money import Currency, Money
 from myportfolio.web import formatting
+from myportfolio.web.display import CHOICES, current, from_pln
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -28,11 +28,14 @@ def build_templates(version: str) -> Jinja2Templates:
         pp=formatting.format_points,
         date=formatting.format_date,
         signclass=formatting.sign_class,
+        csym=formatting.currency_symbol,
         tone=formatting.badge_tone,
-        spln=lambda value: formatting.format_signed_money(Money(value, Currency.PLN)),
-        pln=lambda value: formatting.format_money(Money(value, Currency.PLN)),
+        spln=lambda value: formatting.format_signed_money(from_pln(value)),
+        pln=lambda value: formatting.format_money(from_pln(value)),
     )
     env.globals["asset"] = lambda path: f"/static/{path}?v={version}"
     env.globals["nav_items"] = NAV_ITEMS
+    env.globals["display_choices"] = CHOICES
+    env.globals["display_current"] = lambda: current().currency
     env.globals["app_version"] = version
     return templates

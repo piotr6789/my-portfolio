@@ -213,10 +213,10 @@ class TestCachingAndEmptyState:
     def test_each_period_is_computed_once(self, demo_client: TestClient) -> None:
         demo_client.get("/", params={"period": "3M"})
         cache = demo_client.app.state.dashboard_cache  # type: ignore[attr-defined]
-        assert set(cache) == {"3M"}
-        first = cache["3M"]
+        assert set(cache) == {("3M", "PLN")}
+        first = cache[("3M", "PLN")]
         demo_client.get("/partials/dashboard", params={"period": "3M"})
-        assert cache["3M"] is first
+        assert cache[("3M", "PLN")] is first
 
     def test_without_data_the_page_explains_what_to_do(self, client: TestClient) -> None:
         html = client.get("/").text

@@ -33,7 +33,7 @@ class DemoInstrument(BaseModel):
     provider: str
     provider_symbol: str
     synthetic: bool
-    closes: dict[date, Decimal]
+    closes: dict[date, Decimal]  # may be empty for instruments that are no longer held
     underlying: str | None = None
     multiplier: Decimal | None = None
     tick_size: Decimal | None = None
@@ -45,8 +45,6 @@ class DemoInstrument(BaseModel):
     @field_validator("closes")
     @classmethod
     def _closes_positive(cls, closes: dict[date, Decimal]) -> dict[date, Decimal]:
-        if not closes:
-            raise ValueError("an instrument needs at least one close")
         if any(price <= 0 for price in closes.values()):
             raise ValueError("closing prices must be positive")
         return closes
@@ -67,7 +65,8 @@ class Snapshot(BaseModel):
         symbols = [i.symbol for i in self.instruments]
         if len(symbols) != len(set(symbols)):
             raise ValueError("duplicate instrument symbols")
-        missing = [i.symbol for i in self.instruments if self.as_of not in i.closes]
+        # an instrument with no closes at all (e.g. long sold) is priced from its trades instead
+        missing = [i.symbol for i in self.instruments if i.closes and self.as_of not in i.closes]
         if missing:
             raise ValueError(f"no close on the as-of date for: {', '.join(missing)}")
         for currency, rates in self.fx.items():

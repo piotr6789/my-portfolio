@@ -55,6 +55,7 @@
       </nav>
       <div class="sidebar-footer">
         <span class="muted num">{{ app_version[:7] }}</span>
+        {% include "partials/display_switch.html" %}
         {% include "partials/theme_toggle.html" %}
       </div>
     </aside>
@@ -62,6 +63,7 @@
     <main id="main" class="content">
       <div class="topbar">
         <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>MyPortfolio</a>
+        {% include "partials/display_switch.html" %}
         {% include "partials/theme_toggle.html" %}
       </div>
       {% if request.app.state.settings.demo_mode %}

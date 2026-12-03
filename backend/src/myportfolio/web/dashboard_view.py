@@ -4,7 +4,7 @@ fragments, money objects and chart geometry. No calculations of its own."""
 from dataclasses import dataclass
 from decimal import Decimal
 
-from myportfolio.domain.money import Currency, Money
+from myportfolio.domain.money import Money
 from myportfolio.domain.targets import TargetGap
 from myportfolio.services.dashboard import DashboardData, SleeveRow
 from myportfolio.web.charts import (
@@ -16,6 +16,7 @@ from myportfolio.web.charts import (
     bar_chart,
     donut,
 )
+from myportfolio.web.display import from_pln
 from myportfolio.web.formatting import format_date, format_money, format_percent
 
 PERIODS = tuple((key, key) for key in ("1D", "1W", "1M", "3M", "1Y"))
@@ -32,7 +33,7 @@ TOP_POSITIONS_IN_DONUT = 4
 
 
 def _pln(amount: Decimal) -> Money:
-    return Money(amount, Currency.PLN)
+    return from_pln(amount)
 
 
 @dataclass(frozen=True)

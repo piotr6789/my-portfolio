@@ -73,8 +73,7 @@ class TestModel:
             snap.instrument("NOPE")
 
     def test_instrument_needs_positive_closes(self) -> None:
-        with pytest.raises(ValidationError, match="at least one close"):
-            instrument(closes={})
+        assert instrument(closes={}).closes == {}  # a long-sold instrument has no closes
         with pytest.raises(ValidationError, match="positive"):
             instrument(closes={DAY: D("0")})
 

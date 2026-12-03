@@ -1,10 +1,13 @@
 """Application factory. Run with ``uvicorn --factory myportfolio.main:create_app``."""
 
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
+from decimal import Decimal
 
 import structlog
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.gzip import GZipMiddleware
 
 from myportfolio.api import demo as demo_api
@@ -17,12 +20,14 @@ from myportfolio.db.bootstrap import (
 )
 from myportfolio.demo.ledger import IKE_YEARLY_LIMIT_PLN, build_demo_ledger
 from myportfolio.demo.snapshot import load_snapshot
+from myportfolio.domain.money import Currency
 from myportfolio.observability.logging import configure_logging
 from myportfolio.observability.metrics import Metrics
 from myportfolio.observability.middleware import ObservabilityMiddleware
-from myportfolio.web import pwa
+from myportfolio.web import import_screen, pwa
 from myportfolio.web import routes as web_routes
-from myportfolio.web.refresh import build_portfolio
+from myportfolio.web.display import COOKIE, Display, parse_currency, set_display
+from myportfolio.web.refresh import build_portfolio, reload_real_data
 from myportfolio.web.static_files import VersionedStaticFiles
 from myportfolio.web.templating import build_templates
 
@@ -49,6 +54,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.dashboard_cache = {}
     app.state.ike_limits = {}
     app.add_middleware(GZipMiddleware, minimum_size=500)
+
+    @app.middleware("http")
+    async def display_currency(request: Request, call_next: RequestResponseEndpoint) -> Response:
+        """The viewing currency of this request, from the cookie and the current NBP rate."""
+        display = Display(Currency.PLN, Decimal(1))
+        chosen = parse_currency(request.cookies.get(COOKIE))
+        context = getattr(request.app.state, "portfolio", None)
+        if chosen is not Currency.PLN and context is not None:
+            with suppress(KeyError):
+                display = Display(chosen, context.fx.rate_on_or_before(chosen, context.as_of))
+        set_display(display)
+        return await call_next(request)
+
     app.add_middleware(ObservabilityMiddleware, metrics=metrics)
     app.include_router(health.router)
     if settings.demo_mode:
@@ -60,7 +78,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.portfolio = build_portfolio(app.state.demo, app.state.db)
         app.state.ike_limits = IKE_YEARLY_LIMIT_PLN
         app.include_router(demo_api.router)
+    else:
+        try:
+            app.state.db = open_database(settings)
+        except (OSError, SQLAlchemyError):
+            # an unusable data directory must not stop the app: /ready reports it
+            structlog.get_logger("myportfolio").error("database_unavailable")
+        else:
+            app.state.ike_limits = IKE_YEARLY_LIMIT_PLN
+            reload_real_data(app)
     app.include_router(pwa.router)
+    app.include_router(import_screen.router)
     app.include_router(web_routes.router)
     app.mount("/static", VersionedStaticFiles(directory=settings.static_dir), name="static")
     return app

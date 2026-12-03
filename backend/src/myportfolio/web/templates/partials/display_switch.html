@@ -1,0 +1,5 @@
+<nav class="display-switch" aria-label="Waluta podglądu">
+  {% for c in display_choices %}
+  <a href="/display?currency={{ c.value }}&amp;next={{ request.url.path|urlencode }}%3F{{ request.url.query|urlencode }}"{% if c == display_current() %} aria-current="true"{% endif %} title="Pokaż wartości w {{ c.value }} po bieżącym kursie">{{ c.value }}</a>
+  {% endfor %}
+</nav>

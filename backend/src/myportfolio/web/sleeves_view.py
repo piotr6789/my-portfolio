@@ -3,12 +3,13 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from myportfolio.domain.money import Currency, Money
+from myportfolio.domain.money import Money
 from myportfolio.domain.portfolio import Sleeve
 from myportfolio.domain.targets import TargetGap
 from myportfolio.services.dashboard import SLEEVE_META
 from myportfolio.services.holdings import FutureRow, HoldingRow, SleevePage
 from myportfolio.web.charts import DonutGeometry, donut
+from myportfolio.web.display import from_pln
 from myportfolio.web.formatting import format_percent
 
 HUNDRED = Decimal(100)
@@ -16,7 +17,7 @@ TOP_IN_DONUT = 5
 
 
 def _pln(amount: Decimal) -> Money:
-    return Money(amount, Currency.PLN)
+    return from_pln(amount)
 
 
 @dataclass(frozen=True)

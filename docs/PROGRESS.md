@@ -2,6 +2,17 @@
 
 > Update this file at the end of every work chunk, in the same PR as the code.
 
+## Update 2026-12-03 — Phase 7 (real data) wired end to end
+
+- Real mode: statements dropped in `data/imports/` (zip or xlsx, file-name prefix PLN_/EUR_/USD_/IKE_/IKZE_)
+  are imported idempotently from `/import`; "Odśwież ceny" fetches closes of held instruments and NBP rates.
+  Data lives in `data/myportfolio.db`; demo keeps `demo.db`. Start with `MYPORTFOLIO_DEMO_MODE=false`.
+- Display currency PLN/USD/EUR (cookie): PLN figures are converted at the latest NBP rate; percentages and
+  native-currency prices are not converted.
+- Checked against the owner's own screenshots: position counts match; totals are within about 0.2%, the
+  rest being end-of-day closes versus live prices. Open: real-time quotes, confirm the inferred split and
+  the rebuilt free share, futures format (no contracts yet), PIT-38 estimate, golden E2E.
+
 ## Current state (2026-12-01)
 
 > **Phase 0 and Phase 1 are done and approved by the owner.** Next: Phase 2 (demo dataset), which needs

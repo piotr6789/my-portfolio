@@ -13,7 +13,7 @@
   <section class="card" aria-labelledby="h-data">
     <h2 id="h-data">Dane</h2>
     <dl class="account-facts">
-      <div><dt>Tryb</dt><dd>{% if demo %}Demo (dane przykładowe){% else %}Brak danych{% endif %}</dd></div>
+      <div><dt>Tryb</dt><dd>{% if demo %}{% if request.app.state.settings.demo_mode %}Demo (dane przykładowe){% else %}Dane z wyciągów XTB{% endif %}{% else %}Brak danych{% endif %}</dd></div>
       {% if demo %}
       <div><dt>Ceny z dnia</dt><dd class="num">{{ demo.snapshot.as_of|date }}</dd></div>
       <div><dt>Instrumenty</dt><dd class="num">{{ demo.snapshot.instruments|length }}</dd></div>
@@ -56,7 +56,7 @@
       <button type="button" data-theme-set="light" aria-pressed="false">Jasny</button>
       <button type="button" data-theme-set="dark" aria-pressed="false">Ciemny</button>
     </div>
-    <p class="hint">Waluta wyświetlania: złoty (PLN). Inne waluty pojawią się, gdy będą potrzebne.</p>
+    <p class="hint">Waluta podglądu wybierasz przyciskami PLN, USD i EUR u góry: wartości i wyniki są wtedy przeliczane po bieżącym kursie NBP, a procenty zostają liczone w PLN.</p>
   </section>
 
   <section class="card" aria-labelledby="h-sources">

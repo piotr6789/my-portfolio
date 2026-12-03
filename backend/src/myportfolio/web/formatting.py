@@ -21,6 +21,10 @@ _CURRENCY_SUFFIX = {
 }
 
 
+def currency_symbol(currency: Currency) -> str:
+    return _CURRENCY_SUFFIX[currency]
+
+
 def _decimal(value: Decimal | int | str) -> Decimal:
     if isinstance(value, float):
         raise TypeError("float is not allowed for formatting; use Decimal")
