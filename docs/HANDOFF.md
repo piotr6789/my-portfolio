@@ -17,13 +17,13 @@ write English. Docs and commits are English. The UI is Polish.
 
 ## 2. State in one paragraph
 
-Phases 0-3, 6, 7 and 9 of the roadmap are done, and Phase 5 except its first item (error states for a failing
-provider or a bad request; loading and empty states exist): engineering foundation, design system, demo dataset, the
+Phases 0-3, 6, 7 and 9 of the roadmap are done, and Phase 4 (via the central monitoring hub, ADR-0009) and Phase 5: engineering foundation, design system, demo dataset, the
 calculation engine, all screens, UX/accessibility/performance budgets, the real XTB data pipeline, the Crypto
 sleeve. **Real mode works end to end** (import → prices → screens → PIT-38 estimate → display currency PLN/USD/EUR →
-background price refresh). About 865 tests, ~98% coverage, `make check` green, CI green, merge to `main`
-auto-deploys. What is left is mostly operational (Docker real mode as default, backups), verification against
-the broker's own screens, and optional phases (monitoring, mobile). See section 7.
+background price refresh). About 865 tests, ~98% coverage, `make check` green, CI green (Windows is supported), merge to `main`
+auto-deploys. Docker defaults to real mode on port 8010, a verified backup is written daily, and the app is
+plugged into `my-monitoring` and the App Launcher. What is left is mostly verification against
+the broker's own screens, PIT-38 depth and the optional mobile phase. See section 7.
 
 ## 3. Setting up on a new computer
 
@@ -48,10 +48,15 @@ The owner's real data is **not in git** and must be provided by hand. Never ask 
 7. Run locally in real mode:
    `cd backend && MYPORTFOLIO_DATA_DIR=../data MYPORTFOLIO_DEMO_MODE=false uv run uvicorn --factory myportfolio.main:create_app --port 8010`.
    Open `/import`, press "Importuj wyciągi", then "Odśwież ceny". Both are idempotent.
-8. **Self-hosted runner.** `deploy.yml` runs on a self-hosted GitHub Actions runner with label `myportfolio`, on
-   the machine where the app runs (ADR-0006). On the new computer install a runner with that label (and remove
-   the old one), otherwise merges to `main` queue the deploy job forever. Deploys never run for pull requests.
-9. Docker: `make docker-up` (demo by default, see 6.4). The container reads the optional `../.env` for keys.
+8. **Self-hosted runner.** `deploy.yml` runs on a self-hosted GitHub Actions runner labelled `myportfolio`, on
+   the machine where the app runs (ADR-0006), with `shell: bash` (Git Bash on Windows). Other apps keep their
+   runners in `C:ctions-runner-<name>` and start them from a Startup shortcut; do the same for this one,
+   otherwise merges to `main` queue the deploy job forever. Deploys never run for pull requests.
+   Set the repository variable `PORTFOLIO_HOME` to the production folder (`C:/projekty/my-portfolio-prod`, holding
+   `data/` and `.env`) so a deploy and the launcher use the same data.
+9. Docker: `make docker-up` (real mode, http://localhost:8010). The container reads `${PORTFOLIO_HOME:-..}/.env` for
+   the keys and `${PORTFOLIO_HOME:-..}/data`. It joins the shared `monitoring` network (alias `myportfolio-app`).
+   On Windows there is no `make`: see the Commands note in CLAUDE.md.
 
 ## 4. Rules that must not be broken
 
@@ -110,9 +115,8 @@ The owner's real data is **not in git** and must be provided by hand. Never ask 
 3. **Spin-off cost basis.** The rebuilt lot uses XTB's open price, which is not necessarily the tax cost (Polish
    demerger rules split the old cost between both companies). The owner decided **not** to adjust it, so profit
    is not understated; revisit only if they get the allocation.
-4. **Docker still defaults to demo mode** (`deploy/docker-compose.yml`, `MYPORTFOLIO_DEMO_MODE:-true`), so
-   `localhost:8000` shows demo data. Real mode in Docker has been tested with a temporary container only.
-   Switching the default is the owner's call; the container already receives the keys from `../.env`.
+4. **Docker real mode** is the default now; with no statements imported the dashboard shows the empty state
+   linking to `/import`. A daily verified backup goes to `data/backups/` on the same disk: copy it elsewhere.
 5. **No authentication.** The app is safe only on `localhost` (`MYPORTFOLIO_BIND=127.0.0.1`). Phone access over
    the network needs HTTPS and a login first (Phase 8).
 6. **Free plan limits.** Twelve Data free covers US listings only, 8 requests a minute, 800 a day. EODHD free is
@@ -134,22 +138,17 @@ The owner's real data is **not in git** and must be provided by hand. Never ask 
 
 ## 7. What to do next, in order
 
-1. **Make real mode the Docker default** once the owner agrees, add a restore-tested **backup** of `data/` (the
-   deploy script only backs up before a deploy), and check that auto refresh runs inside the container (logs
-   show `auto_refresh_full` / `auto_refresh_quotes`).
-2. **Verify against the broker** per position at one moment (see 6.1), then fix whatever systematic difference
+1. **Verify against the broker** per position at one moment (see 6.1), then fix whatever systematic difference
    remains (bid versus last trade, FX source). Extend the golden test with the finding.
-3. **UX on real data** (Phase 6 follow-ups): show data freshness ("prices from HH:MM") on the dashboard, a clear
-   state when a provider is rate-limited or offline, and the period return and chart for instruments that have
-   been sold (their history is only approximate).
-4. **PIT-38 depth**: loss carry-over across years, rounding to whole zloty, and a check of the rules with
+2. **UX on real data** (Phase 6 follow-ups): the period return and chart for instruments that have been sold
+   (their history is only approximate). Freshness and error states exist now.
+3. **PIT-38 depth**: loss carry-over across years, rounding to whole zloty, and a check of the rules with
    the owner's accountant. Keep the "estimate only" labelling.
-5. **Futures importer** when the owner has a statement with contracts (store an anonymised text copy in
+4. **Futures importer** when the owner has a statement with contracts (store an anonymised text copy in
    `tests/fixtures/`, document the format in `docs/05-xtb-import.md`, then write the parser).
-6. **Monitoring** (Phase 4: Prometheus, Grafana, Loki) and **mobile** (Phase 8: PWA over HTTPS with login). Both
-   are optional and the owner postponed them.
-7. **IBKR importer** behind the existing importer interface (`docs/06-ibkr-import.md`), when the owner opens an account.
-8. Decide about a clean public showcase repository (6.8).
+5. **Mobile** (Phase 8: PWA over HTTPS with login). Optional; the owner postponed it.
+6. **IBKR importer** behind the existing importer interface (`docs/06-ibkr-import.md`), when the owner opens an account.
+7. Decide about a clean public showcase repository (6.8).
 
 ## 8. Quick orientation
 
