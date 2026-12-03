@@ -9,7 +9,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "xtb" / "statement_usd.json"
 
 
 def sheets() -> dict[str, list[list[str | None]]]:
-    return json.loads(FIXTURE.read_text())["sheets"]  # type: ignore[no-any-return]
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))["sheets"]  # type: ignore[no-any-return]
 
 
 def column_letter(index: int) -> str:
