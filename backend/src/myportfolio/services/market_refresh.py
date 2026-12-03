@@ -4,7 +4,7 @@ Only public lookups leave the machine: tickers and dates, never amounts or accou
 are cached on disk by the same machinery the demo snapshot uses, so a re-run does not repeat calls
 that already answered (the free plans are small)."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from sqlalchemy import Engine, select
 
-from myportfolio.db.market import set_market_meta, store_closes, store_fx
+from myportfolio.db.market import set_market_meta, store_close, store_closes, store_fx
 from myportfolio.db.models import InstrumentRow
 from myportfolio.db.repository import load_accounts, load_entries
 from myportfolio.db.session import session_scope
@@ -131,6 +131,43 @@ def refresh_market(
         fx_error=fx_error,
         live=live,
     )
+
+
+def refresh_quotes(
+    engine: Engine,
+    sources: dict[str, DailyCloseSource],
+    providers: Collection[str],
+    today: date,
+) -> tuple[str, ...]:
+    """Only the latest quotes of held instruments from the given providers, stored as today's
+    price (history and FX stay as they are). A failed quote keeps the previous price."""
+    with session_scope(engine) as session:
+        held = {symbol for (_, symbol) in positions(load_entries(session))}
+        rows = [
+            r
+            for r in session.scalars(select(InstrumentRow))
+            if r.symbol in held and r.provider in providers and r.provider in sources
+        ]
+        targets = [(r.symbol, r.provider, r.provider_symbol) for r in rows]
+    stored: dict[str, Decimal] = {}
+    exhausted: set[str] = set()
+    for symbol, provider, provider_symbol in targets:
+        fetch = getattr(sources[provider], "latest_price", None)
+        if fetch is None or provider in exhausted:
+            continue
+        try:
+            stored[symbol] = fetch(provider_symbol)
+        except QuotaExceededError:
+            exhausted.add(provider)
+        except ProviderError:
+            continue
+    if stored:
+        with session_scope(engine) as session:
+            for row in rows:
+                if row.symbol in stored:
+                    store_close(session, row.symbol, row.provider, today, stored[row.symbol])
+            set_market_meta(session, today, NOTE, datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return tuple(sorted(stored))
 
 
 def _apply_latest(

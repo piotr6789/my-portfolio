@@ -63,6 +63,8 @@ async def import_page(request: Request, done: str = "") -> HTMLResponse:
             "market": getattr(state, "last_market_report", None),
             "done": done,
             "has_keys": state.settings.twelve_data_api_key is not None,
+            "auto": state.settings.auto_refresh,
+            "minutes": state.settings.refresh_minutes,
             "now": datetime.now(UTC),
         },
     )

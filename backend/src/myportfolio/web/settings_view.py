@@ -10,9 +10,9 @@ from myportfolio.demo.ledger import (
     COMMISSION_RATE,
     FUTURE_COMMISSION_PLN,
     FX_FEE_RATE,
-    IKE_YEARLY_LIMIT_PLN,
     WITHHOLDING_PERCENT,
 )
+from myportfolio.domain.limits import IKE_YEARLY_LIMIT_PLN
 from myportfolio.domain.portfolio import DEFAULT_MARGIN_RATE, Sleeve
 from myportfolio.services.dashboard import SLEEVE_META
 

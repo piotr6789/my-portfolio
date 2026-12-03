@@ -1,10 +1,12 @@
 """The price providers configured with the owner's keys (a missing key means no such provider)."""
 
+from pathlib import Path
+
 import httpx
 
 from myportfolio.config import Settings
 from myportfolio.demo.fetch import DailyCloseSource
-from myportfolio.providers.base import CallBudget, RateLimiter
+from myportfolio.providers.base import DailyBudget, RateLimiter
 from myportfolio.providers.eodhd import FREE_PLAN_DAILY_CALLS, EodhdClient
 from myportfolio.providers.nbp import NbpClient
 from myportfolio.providers.symbols import PROVIDER_EODHD, PROVIDER_TWELVE_DATA
@@ -21,7 +23,12 @@ def build_sources(settings: Settings, http: httpx.Client) -> dict[str, DailyClos
         )
     if settings.eodhd_api_key is not None:
         sources[PROVIDER_EODHD] = EodhdClient(
-            settings.eodhd_api_key.get_secret_value(), http, CallBudget(FREE_PLAN_DAILY_CALLS)
+            settings.eodhd_api_key.get_secret_value(),
+            http,
+            # one call stays unused: the provider also bills failed calls we cannot see
+            DailyBudget(
+                Path(settings.data_dir) / "cache" / "eodhd_budget.json", FREE_PLAN_DAILY_CALLS - 1
+            ),
         )
     return sources
 

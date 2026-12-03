@@ -16,6 +16,10 @@ services:
       - "${MYPORTFOLIO_BIND:-127.0.0.1}:8000:8000"
     volumes:
       - ../data:/app/data
+    env_file:
+      # the API keys (never baked into the image); the file is optional
+      - path: ../.env
+        required: false
     environment:
       MYPORTFOLIO_ENV: ${MYPORTFOLIO_ENV:-prod}
       MYPORTFOLIO_LOG_LEVEL: ${MYPORTFOLIO_LOG_LEVEL:-INFO}

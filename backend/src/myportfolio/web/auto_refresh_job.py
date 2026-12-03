@@ -1,0 +1,59 @@
+"""Glue between the app and the auto-refresh scheduler: builds the provider clients from the
+settings and reloads the screens' data after a refresh."""
+
+import asyncio
+from datetime import UTC, datetime
+from pathlib import Path
+
+import httpx
+import structlog
+from fastapi import FastAPI
+
+from myportfolio.services import auto_refresh
+from myportfolio.services.market_refresh import refresh_market, refresh_quotes
+from myportfolio.services.market_sources import build_fx_source, build_sources
+from myportfolio.web.refresh import reload_real_data
+
+CACHE_DIR = "cache/providers"
+
+
+def start(app: FastAPI) -> "asyncio.Task[None] | None":
+    """Start the background loop, or ``None`` when it is switched off or there is no key."""
+    settings = app.state.settings
+    if settings.demo_mode or not settings.auto_refresh or not hasattr(app.state, "db"):
+        return None
+    log = structlog.get_logger("myportfolio.refresh")
+
+    def providers() -> frozenset[str]:
+        with httpx.Client() as http:
+            return frozenset(build_sources(settings, http))
+
+    def full() -> bool:
+        with httpx.Client(timeout=30.0) as http:
+            report = refresh_market(
+                app.state.db,
+                build_sources(settings, http),
+                build_fx_source(http),
+                datetime.now(UTC).date(),
+                Path(settings.data_dir) / CACHE_DIR,
+            )
+        reload_real_data(app)
+        return bool(report.priced)
+
+    def quotes(which: frozenset[str]) -> None:
+        with httpx.Client(timeout=30.0) as http:
+            refresh_quotes(
+                app.state.db, build_sources(settings, http), which, datetime.now(UTC).date()
+            )
+        reload_real_data(app)
+
+    return asyncio.create_task(
+        auto_refresh.run(
+            app.state.db,
+            providers,
+            full,
+            quotes,
+            settings.refresh_minutes,
+            log=lambda event, **kw: log.info(event, **kw),
+        )
+    )

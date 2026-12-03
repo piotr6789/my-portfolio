@@ -37,6 +37,15 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("EODHD_API_KEY", "MYPORTFOLIO_EODHD_API_KEY"),
         description="EODHD key (Warsaw, Europe prices); never shown or logged",
     )
+    auto_refresh: bool = Field(
+        default=True, description="Refresh real prices in the background (real mode, needs keys)"
+    )
+    refresh_minutes: int = Field(
+        default=60,
+        ge=15,
+        le=1440,
+        description="How often US quotes are refreshed during the session; Europe uses double",
+    )
     demo_mode: bool = Field(default=False, description="Use the seeded demo dataset")
     version: str = Field(default="0.1.0", description="Build version, e.g. a git SHA")
 

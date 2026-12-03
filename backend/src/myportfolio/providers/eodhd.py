@@ -11,6 +11,7 @@ import httpx
 
 from myportfolio.providers.base import (
     CallBudget,
+    DailyBudget,
     DailyClose,
     NotFoundError,
     PriceSeries,
@@ -26,7 +27,7 @@ FREE_PLAN_DAILY_CALLS = 20
 
 class EodhdClient:
     def __init__(
-        self, api_token: str, http: httpx.Client, budget: CallBudget | None = None
+        self, api_token: str, http: httpx.Client, budget: CallBudget | DailyBudget | None = None
     ) -> None:
         self._token = api_token
         self._http = http

@@ -2,6 +2,15 @@
 
 > Update this file at the end of every work chunk, in the same PR as the code.
 
+## Update 2026-12-03 (auto refresh)
+
+- Prices refresh by themselves in real mode (needs the API keys in `.env`; Docker passes `../.env` to the
+  container). Budget: Twelve Data 800 calls/day (hourly US quotes cost about 7 per run), EODHD 20/day
+  with a persistent counter in `data/cache/eodhd_budget.json` (one call kept spare). No paid plan is needed.
+- IKE limit lives in `domain/limits.py`; 2026 is verified against the broker's remaining-limit figure.
+- Compared with the broker screens at the same minute: IKE cash within 0.02 PLN; market values were
+  0.3-0.8% higher (we use last trade prices, the broker probably values at bid and its own FX rate).
+
 ## Update 2026-12-03 (golden test)
 
 - Golden E2E test found a real bug: a purchase rebuilt from Closed Positions used to take cash that never

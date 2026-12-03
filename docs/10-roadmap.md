@@ -105,6 +105,8 @@ Tick boxes in the PR that completes the item.
       `MYPORTFOLIO_DEMO_MODE=false`); real closes for held instruments, NBP rates stored in the DB
 - [x] Display currency: show values and results in PLN, USD or EUR at the current rate
 - [x] NBP FX provider with DB cache; prices: Twelve Data for US listings, EODHD for the rest (free-plan limits)
+- [x] Automatic price refresh in real mode (`services/auto_refresh.py`): full refresh once a day, quotes during
+      each market session (US hourly, Europe every 2 h, configurable), persistent EODHD daily budget; free plans only
 - [ ] GPW futures importer (broker/export format to be confirmed with owner)
 - [x] Dividends/WHT from exports, PIT-38 estimate (taxable accounts): Konta, tab Podatek
 - [x] Golden E2E (`tests/golden`): invented statement through import, prices and screens, every headline
