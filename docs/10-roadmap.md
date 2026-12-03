@@ -97,7 +97,10 @@ Tick boxes in the PR that completes the item.
 ## Phase 7 — Real data
 - [ ] Owner provides XTB samples (kept in `data/` only). Fixtures are hand-anonymized *text* files; follow
       the standing privacy rule in CLAUDE.md section 7 before every commit in this phase
-- [ ] XTB importers: Cash Operations, Closed/Open Positions (IKE, PLN, EUR, USD)
+- [x] Format analysis of the owner's first statements (docs/05-xtb-import.md): XLSX reader and parser by
+      header name, typed records, issues for anything unknown, cross-sheet reconciliation
+- [ ] XTB importers: map records to ledger entries (explicit FX per foreign trade, split adjustments,
+      interest entry), idempotent DB import with a preview screen, real-data mode (`myportfolio.db`)
 - [ ] NBP FX provider with DB cache; price provider chosen by coverage test (ADR)
 - [ ] GPW futures importer (broker/export format to be confirmed with owner)
 - [ ] Dividends/WHT from exports, PIT-38 estimate (taxable accounts)
