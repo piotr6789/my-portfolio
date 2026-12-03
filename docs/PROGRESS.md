@@ -2,6 +2,12 @@
 
 > Update this file at the end of every work chunk, in the same PR as the code.
 
+## Update 2026-12-03 (later)
+
+- Latest quotes (Twelve Data `/price`, EODHD `/real-time`) price held instruments during the day.
+- PIT-38 estimate for taxable accounts (`/accounts?view=tax`). The cost basis of a spin-off position still needs the
+  demerger allocation before the estimate for it is reliable.
+
 ## Update 2026-12-03 — Phase 7 (real data) wired end to end
 
 - Real mode: statements dropped in `data/imports/` (zip or xlsx, file-name prefix PLN_/EUR_/USD_/IKE_/IKZE_)

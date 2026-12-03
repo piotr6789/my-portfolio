@@ -122,6 +122,9 @@ capital). Amounts come from the ledger; statutory rates are not applied.
   the NBP rate of the day before each transaction **[unverified rule — verify]**.
 - Costs include commissions; netting gains and losses within the year; 19% rate.
 - Foreign dividend tax credit (WHT paid vs 19%) is an **estimate** only.
+- Implemented in `domain/tax.py` (tab *Podatek* on Konta, always in PLN): per year, net gains/losses of
+  taxable accounts at 19%, foreign dividends 19% minus tax withheld (credit capped at 19%); losses are
+  not carried over between years (**unverified**).
 - Output is labelled "estimate for self-control, not tax advice". Never auto-file.
 - Futures have their own treatment (daily settlement, no cost-basis lots) — specify when
   that sleeve is built; confirm tax rules separately.

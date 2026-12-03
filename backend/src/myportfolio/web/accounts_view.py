@@ -9,7 +9,7 @@ from myportfolio.services.accounts import DividendsData
 from myportfolio.web.charts import Bar, bar_chart
 from myportfolio.web.dashboard_view import MONTHS
 
-VIEWS = (("overview", "Konta"), ("dividends", "Dywidendy"), ("fees", "Opłaty"))
+VIEWS = (("overview", "Konta"), ("dividends", "Dywidendy"), ("fees", "Opłaty"), ("tax", "Podatek"))
 KIND_LABELS = {
     AccountKind.IKE: "IKE",
     AccountKind.IKZE: "IKZE",

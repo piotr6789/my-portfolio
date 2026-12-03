@@ -106,7 +106,7 @@ Tick boxes in the PR that completes the item.
 - [x] Display currency: show values and results in PLN, USD or EUR at the current rate
 - [x] NBP FX provider with DB cache; prices: Twelve Data for US listings, EODHD for the rest (free-plan limits)
 - [ ] GPW futures importer (broker/export format to be confirmed with owner)
-- [ ] Dividends/WHT from exports, PIT-38 estimate (taxable accounts)
+- [x] Dividends/WHT from exports, PIT-38 estimate (taxable accounts): Konta, tab Podatek
 - [ ] Golden E2E fixture verified by hand against XTB UI
 
 ## Phase 8 — Mobile

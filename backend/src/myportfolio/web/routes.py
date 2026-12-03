@@ -12,7 +12,12 @@ from myportfolio.db.market import update_instrument
 from myportfolio.db.repository import clear_targets, save_targets
 from myportfolio.db.session import session_scope
 from myportfolio.domain.portfolio import Sleeve
-from myportfolio.services.accounts import build_accounts, build_dividends, build_fees
+from myportfolio.services.accounts import (
+    build_accounts,
+    build_dividends,
+    build_fees,
+    build_tax,
+)
 from myportfolio.services.dashboard import DEFAULT_PERIOD, SLEEVE_META, build_dashboard_data
 from myportfolio.services.holdings import build_sleeve_page
 from myportfolio.services.position import build_position_detail
@@ -143,8 +148,10 @@ async def accounts(request: Request, view: str = "overview") -> HTMLResponse:
             dividends = build_dividends(context)
             data["dividends"] = dividends
             data["chart"] = dividend_chart(dividends)
-        else:
+        elif selected == "fees":
             data["fees"] = build_fees(context)
+        else:
+            data["tax"] = build_tax(context)
     return _render(
         request,
         "pages/accounts.html",

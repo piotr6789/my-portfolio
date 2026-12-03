@@ -115,6 +115,32 @@
   </div>
 </section>
 
+{% elif tax %}
+<section class="card" aria-label="Szacunek podatku">
+  <h2>Szacunek podatku od zysków (PIT-38)</h2>
+  <p class="hint">Tylko konta zwykłe{% if tax.taxable_accounts %} ({{ tax.taxable_accounts|join(", ") }}){% endif %}; IKE i IKZE nie są tu liczone. Kwoty zawsze w PLN, niezależnie od waluty podglądu. To szacunek do własnej kontroli, nie porada podatkowa i nie wniosek do urzędu. Stawka 19%, kurs NBP z dnia poprzedzającego transakcję <strong>(niezweryfikowane)</strong>, straty nie są przenoszone między latami, a odliczenie podatku u źródła od dywidend jest ograniczone do 19%.</p>
+</section>
+{% if not tax.years %}
+<section class="card empty-state"><p>Brak sprzedaży i dywidend na kontach zwykłych.</p></section>
+{% endif %}
+{% for y in tax.years|reverse %}
+<section class="card" aria-labelledby="h-tax-{{ y.year }}">
+  <h2 id="h-tax-{{ y.year }}">Rok {{ y.year }}</h2>
+  <div class="facts">
+    <div class="stat"><span class="stat-label">Przychód ze sprzedaży</span><span class="stat-value stat-value--md num">{{ y.revenue_pln|taxpln }}</span></div>
+    <div class="stat"><span class="stat-label">Koszty (z prowizjami)</span><span class="stat-value stat-value--md num">{{ y.cost_pln|taxpln }}</span></div>
+    <div class="stat"><span class="stat-label">Zysk lub strata</span><span class="stat-value stat-value--md num">{{ y.gain_pln|taxpln }}</span></div>
+    <div class="stat"><span class="stat-label">Podatek od zysków (19%)</span><span class="stat-value stat-value--md num">{{ y.capital_tax_pln|taxpln }}</span></div>
+  </div>
+  <div class="facts">
+    <div class="stat"><span class="stat-label">Dywidendy brutto</span><span class="stat-value stat-value--md num">{{ y.dividends_gross_pln|taxpln }}</span></div>
+    <div class="stat"><span class="stat-label">Podatek u źródła</span><span class="stat-value stat-value--md num">{{ y.dividends_withheld_pln|taxpln }}</span></div>
+    <div class="stat"><span class="stat-label">Dopłata od dywidend</span><span class="stat-value stat-value--md num">{{ y.dividend_tax_due_pln|taxpln }}</span></div>
+    <div class="stat"><span class="stat-label">Razem do zapłaty (szac.)</span><span class="stat-value stat-value--md num"><strong>{{ y.total_pln|taxpln }}</strong></span></div>
+  </div>
+</section>
+{% endfor %}
+
 {% elif fees %}
 <section class="card" aria-label="Podsumowanie opłat">
   <span class="stat-label">Zapłacone opłaty, łącznie</span>
