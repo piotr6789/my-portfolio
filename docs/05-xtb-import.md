@@ -135,7 +135,8 @@ one) creates no duplicates; the position-level rows use `Position ID`.
 ## Confirming warnings and spin-offs (verified on the owner's statements)
 
 - A purchase missing from Cash Operations can be a **spin-off** (shares of a new company credited with
-  no cash movement). The importer rebuilds it from Closed Positions at XTB's open price. That price is
+  no cash movement). The importer rebuilds it from Closed Positions at XTB's open price as a `Receipt` entry (a lot with a
+  cost, but no cash movement: the statement's cash already excludes it). That price is
   not necessarily the tax cost: Polish demerger rules split the old cost between both companies, so
   check it before relying on tax estimates for such a position.
 - Cash may be negative in the statement itself (seen once for months on one account); the importer

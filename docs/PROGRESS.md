@@ -2,6 +2,12 @@
 
 > Update this file at the end of every work chunk, in the same PR as the code.
 
+## Update 2026-12-03 (golden test)
+
+- Golden E2E test found a real bug: a purchase rebuilt from Closed Positions used to take cash that never
+  moved. It is now a `Receipt` entry (no cash); a re-import replaces the old rows automatically.
+- The empty dashboard links to the import screen.
+
 ## Update 2026-12-03 (later)
 
 - Latest quotes (Twelve Data `/price`, EODHD `/real-time`) price held instruments during the day.

@@ -24,6 +24,7 @@ from myportfolio.domain.ledger import (
     Fee,
     FxConversion,
     Interest,
+    Receipt,
     Sell,
     StockSplit,
     Withdrawal,
@@ -345,7 +346,7 @@ def _rebuild_missing_purchases(
             ),
         )
         rebuilt.append(
-            Buy(
+            Receipt(
                 account.id,
                 closed.open_time.date(),
                 f"{account.id}:pos:{closed.position_id}:open",
