@@ -34,6 +34,32 @@ class TwelveDataClient:
         self._http = http
         self._limiter = limiter
 
+    def latest_price(self, symbol: str) -> Decimal:
+        """The latest traded price (real time for US listings on the free plan)."""
+        if self._limiter:
+            self._limiter.wait()
+        try:
+            response = self._http.get(
+                f"{BASE_URL}/price",
+                params={"symbol": symbol},
+                headers={"Authorization": f"apikey {self._key}"},
+            )
+        except httpx.HTTPError as error:
+            raise ProviderError(f"Twelve Data request failed ({type(error).__name__})") from None
+        body = parse_json(response.text)
+        code = body.get("code") if isinstance(body, dict) else None
+        if response.status_code == 429 or code == 429:
+            raise QuotaExceededError("Twelve Data rate or daily limit reached")
+        if response.status_code == 404 or code == 404:
+            raise NotFoundError(f"Twelve Data has no quote for {symbol} on this plan")
+        try:
+            price = Decimal(str(body["price"]))
+        except (KeyError, TypeError, InvalidOperation) as error:
+            raise ProviderError(f"Twelve Data returned no price for {symbol}") from error
+        if not price.is_finite() or price <= 0:
+            raise ProviderError(f"Twelve Data returned no price for {symbol}")
+        return price
+
     def daily_closes(
         self, symbol: str, start: date, end: date, exchange: str | None = None
     ) -> PriceSeries:

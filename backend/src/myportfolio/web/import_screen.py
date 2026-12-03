@@ -40,6 +40,7 @@ def _describe_market(report: MarketReport | None) -> dict[str, object] | None:
         "priced": report.priced,
         "failed": report.failed,
         "as_of": report.as_of,
+        "live": report.live,
         "fx_error": report.fx_error,
     }
 
