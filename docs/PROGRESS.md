@@ -42,11 +42,10 @@ the owner's own ticks in Phase 7.
 
 ## Phase 7 started (`feat/xtb-statement-parser`)
 
-Done: stdlib XLSX reader and the XTB statement parser/reconciler with tests on invented fixtures. The
+Done: stdlib XLSX reader, the XTB statement parser/reconciler and the mapper to ledger entries (new `Interest` and `StockSplit` entries, an IKZE account kind), with tests on invented fixtures. The
 owner's first statements (PLN, IKE, EUR, USD) parse without unknown rows; two real quirks were found and
 documented in `docs/05-xtb-import.md`: a position without its purchase row, and a split visible only in
-Open Positions. Next: mapping to ledger entries, the import screen with a preview, and switching the app
-to real data. Real files stay in `data/` (gitignored); `make privacy-check` passes.
+Open Positions. Next: persist imports (idempotent), real prices and NBP rates, the import screen with a preview, switching the app to real data, and a display-currency switch (PLN/USD/EUR at the current rate). Real files stay in `data/` (gitignored); `make privacy-check` passes.
 
 ## Owner decisions so far
 

@@ -12,6 +12,7 @@ from myportfolio.web.dashboard_view import MONTHS
 VIEWS = (("overview", "Konta"), ("dividends", "Dywidendy"), ("fees", "Opłaty"))
 KIND_LABELS = {
     AccountKind.IKE: "IKE",
+    AccountKind.IKZE: "IKZE",
     AccountKind.TAXABLE: "Zwykłe",
     AccountKind.FUTURES: "Kontrakty",
 }

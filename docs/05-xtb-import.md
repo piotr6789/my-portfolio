@@ -1,7 +1,7 @@
 # 05 — XTB import
 
-Status: the **reader and parser are done** (`backend/src/myportfolio/importers/xtb/`); mapping into
-ledger entries and the import screen come next. Format facts below are **verified** against real
+Status: the **reader, parser and mapper to ledger entries are done** (`backend/src/myportfolio/importers/xtb/`); persistence,
+prices and the import screen come next. Format facts below are **verified** against real
 xStation statements (December 2026, English locale) unless marked otherwise. No real data is quoted
 here: examples are invented.
 
@@ -76,6 +76,34 @@ filled or closed in parts (one `Position ID`, several rows), and `price` is per 
 - `Closed Positions` also carries XTB's conversion rates at open and close
   (`Open/Close Conversion Rate`) — a cross-check for the implied FX rate.
 - No futures/contracts statement has been seen yet (**unverified**); do not assume its layout.
+
+## Mapping to ledger entries (`importers/xtb/mapper.py`)
+
+Verified against the owner's four statements: the rebuilt cash equals the statement's `Total` to within
+cent rounding on every account.
+
+- The account comes from the **file name prefix** (`PLN_`, `EUR_`, `USD_`, `IKE_`, `IKZE_`), so account
+  numbers are never stored; entry keys are `<account id>:<operation ID>`.
+- `Deposit`, `IKE deposit`, `Transfer` and `Withdrawal` become deposits/withdrawals by the sign of the
+  amount. Transfers between the owner's own accounts therefore count as external flows per account and
+  roughly net out in the consolidated view (up to the FX spread).
+- A trade in the account's currency is a `Buy`/`Sell`; any cash above the gross (more than a cent) is
+  its commission. A trade in another currency adds an `FxConversion` with **no fee** (the spread is inside
+  the rate): before a purchase, after a sale.
+- `Dividend` takes the `Withholding tax` row of the same ticker and day. Rows named `corr ... from <day>`
+  reverse an earlier dividend or tax row (verified for an ADR whose tax was corrected): the pair is
+  cancelled. A correction without an original, or a tax without a dividend, is reported.
+- `SEC fee` and the tax on interest are fees; `Free funds interest` is a new `Interest` entry.
+- Missing purchases are rebuilt from Closed Positions (same-currency only). A position opened at a
+  price of 0.001 is a promotional free share, not an error.
+- Splits are inferred (new `StockSplit` entry, always with an issue to confirm): the open quantity exceeds
+  the operations by `held * (k - 1)` for a clean `k` and the price falls to about `1/k` between two
+  trades. Otherwise only the reconciliation issue remains.
+- Instrument currency follows the ticker suffix: `PL` PLN, `US` USD, `DE`/`NL` EUR, **`UK` USD** (verified:
+  the London-listed ETFs are quoted in dollars, a EUR account pays the EUR/USD rate, a USD account 1:1).
+  ETF, ETC and ETN all map to the `etf` kind (Core by default).
+- Cash may dip slightly below zero within a day in the statement itself (late-booked deposits); only a
+  shortfall above 1 unit at a day's end is an issue.
 
 ## Reconciliation (`importers/xtb/reconcile.py`)
 

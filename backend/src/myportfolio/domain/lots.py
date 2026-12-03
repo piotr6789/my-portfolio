@@ -21,7 +21,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from myportfolio.domain.fx import FxRates, rate_before
-from myportfolio.domain.ledger import AnyEntry, Buy, Sell
+from myportfolio.domain.ledger import AnyEntry, Buy, Sell, StockSplit
 from myportfolio.domain.money import Currency
 
 COMMISSION_PRECISION = Decimal("1e-10")
@@ -142,6 +142,12 @@ class FifoBook:
     def quantity(self) -> Decimal:
         return sum((lot.quantity for lot in self._lots), Decimal(0))
 
+    def split(self, factor: Decimal) -> None:
+        """Scale every open lot: more (or fewer) units at a proportionally lower (higher) price."""
+        for lot in self._lots:
+            lot.quantity *= factor
+            lot.price /= factor
+
     def buy(
         self, day: date, quantity: Decimal, price: Decimal, commission: Decimal, fx_rate: Decimal
     ) -> None:
@@ -215,6 +221,11 @@ def replay_lots(entries: Iterable[AnyEntry], fx: FxRates) -> LotReplay:
     books: dict[tuple[str, str], FifoBook] = {}
     realized: list[RealizedPart] = []
     for entry in entries:
+        if isinstance(entry, StockSplit):
+            split_book = books.get((entry.account_id, entry.symbol))
+            if split_book is not None:
+                split_book.split(entry.factor)
+            continue
         if not isinstance(entry, Buy | Sell):
             continue
         key = (entry.account_id, entry.symbol)
