@@ -4,6 +4,7 @@ Project knowledge base. `CLAUDE.md` (repo root) is the entry point; this is the 
 
 | Doc | Purpose |
 |---|---|
+| [HANDOFF.md](HANDOFF.md) | **Taking over on another machine?** Setup, state, blockers and next steps in one page |
 | [PROGRESS.md](PROGRESS.md) | **Read first.** Current state, next steps, open questions, session log |
 | [00-vision-and-requirements.md](00-vision-and-requirements.md) | Goals, scope, non-goals, functional/non-functional requirements |
 | [01-architecture.md](01-architecture.md) | Layers, components, data flow, deployment |

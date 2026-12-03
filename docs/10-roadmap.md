@@ -71,8 +71,7 @@ Tick boxes in the PR that completes the item.
 - [x] Dividends and fees (tabs of `/accounts`: withholding tax per company, monthly chart, fees by category and account)
 - [x] Instruments screen (`/instruments`): kind, sleeve, currency, provider symbol and source; the sleeve
       (Core/Satellite) and provider symbol are editable and stored; futures stay in Contracts
-- [x] Import screen (`/import`: empty state explaining the future flow; preview and issues list arrive with
-      the importers)
+- [x] Import screen (`/import`: import the statements, per-file report and issues list, price refresh status)
 - [x] Settings (`/settings`: data mode, theme choice, API key status without values, the unverified
       assumptions, target allocation Core/Satellite/Crypto with deviation and rebalance amount on Pulpit and Portfele)
 
