@@ -28,7 +28,7 @@ from myportfolio.observability.logging import configure_logging
 from myportfolio.observability.metrics import Metrics
 from myportfolio.observability.middleware import ObservabilityMiddleware
 from myportfolio.services.freshness import RefreshHealth
-from myportfolio.web import auto_refresh_job, errors, import_screen, pwa
+from myportfolio.web import auto_refresh_job, backup_job, errors, import_screen, pwa
 from myportfolio.web import routes as web_routes
 from myportfolio.web.display import COOKIE, Display, parse_currency, set_display
 from myportfolio.web.refresh import build_portfolio, reload_real_data
@@ -47,7 +47,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "startup", env=settings.env, version=settings.version, demo_mode=settings.demo_mode
         )
         refresher = auto_refresh_job.start(app)
+        backer = backup_job.start(app)
         yield
+        if backer is not None:
+            backer.cancel()
+            with suppress(asyncio.CancelledError):
+                await backer
         if refresher is not None:
             refresher.cancel()
             with suppress(asyncio.CancelledError):
@@ -63,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.dashboard_cache = {}
     app.state.ike_limits = {}
     app.state.refresh_health = RefreshHealth()
+    app.state.backup_status = backup_job.BackupStatus()
     metrics.set_domain_source(lambda: domain_metrics.collect(app))
     app.add_middleware(GZipMiddleware, minimum_size=500)
 

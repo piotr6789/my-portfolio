@@ -99,6 +99,22 @@ def collect(app: FastAPI) -> list[GaugeMetricFamily]:
                 report.issue_count,
             )
         )
+    backup_status = state.backup_status
+    if backup_status.last_ok is not None:
+        families.append(
+            _gauge(
+                "myportfolio_last_backup_timestamp_seconds",
+                "When the latest verified backup was written",
+                backup_status.last_ok.timestamp(),
+            )
+        )
+    families.append(
+        _gauge(
+            "myportfolio_backup_failing",
+            "1 when the latest backup attempt failed its write or restore test",
+            float(backup_status.failing),
+        )
+    )
     used = _budget_used(Path(state.settings.data_dir))
     if used is not None:
         families.append(

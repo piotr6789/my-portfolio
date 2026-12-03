@@ -28,3 +28,4 @@ imports/
 
 # Local privacy denylist (real holdings/names), never committed
 .privacy-denylist.local
+lighthouse-report/

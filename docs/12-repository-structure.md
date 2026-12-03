@@ -36,7 +36,7 @@ my-portfolio/
 ├── deploy/
 │   ├── Dockerfile
 │   ├── docker-compose.yml
-│   └── monitoring/         prometheus.yml, grafana/ (provisioning, dashboards), loki, alloy
+│   └── (monitoring lives in the separate my-monitoring repository, ADR-0009)
 ├── scripts/                fetch_demo_snapshot.py, seed_demo.py, backup.sh
 ├── docs/                   knowledge base (+ design/ with reference images)
 ├── data/                   gitignored: DB, raw imports

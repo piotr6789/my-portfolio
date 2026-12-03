@@ -44,7 +44,7 @@ last ([ADR-0005](docs/adr/0005-demo-first-development.md)).
 | 1. Design system | Tokens, component gallery, charts, dashboard prototype | Done |
 | 2. Demo dataset | Market snapshot, synthetic accounts and ledger, demo mode | Done |
 | 3. Calculation engine | Lots/FIFO, FX, P/L split, futures, XIRR, dividends, fees, IKE | Done |
-| 4. Monitoring | Prometheus, Grafana, web vitals, Lighthouse budgets | Planned |
+| 4. Monitoring | Metrics and Web Vitals, plugged into a central Prometheus/Loki/Grafana hub, Lighthouse budgets in CI | Done |
 | 5. Screens | Dashboard, sleeves, accounts, dividends, fees, position detail, settings | Done on demo data |
 | 6. UX polish | Accessibility, PWA, performance audit | Planned |
 | 7. Real data | XTB and futures importers, price providers, tax estimate | Planned |
@@ -70,7 +70,7 @@ flowchart LR
     S --> D[domain<br/>pure calculations]
     S --> A[FastAPI<br/>JSON API + HTML]
     A --> UI[Web UI]
-    A -. /metrics .-> M[Prometheus / Grafana]
+    A -. /metrics .-> M[Central monitoring hub<br/>Prometheus / Loki / Grafana]
 ```
 
 - **Ledger as the source of truth**: immutable, normalized entries (buys, sells, dividends, fees,
@@ -94,7 +94,7 @@ More detail: [`docs/01-architecture.md`](docs/01-architecture.md) and
 | Web | FastAPI, Jinja2 + HTMX, plain-CSS design system with tokens, server-rendered SVG charts |
 | Data | SQLAlchemy 2, Alembic, SQLite |
 | Quality | pytest, Hypothesis (property tests), pytest-cov, ruff, mypy `--strict`, pre-commit |
-| Observability | structlog (JSON logs), Prometheus metrics, Grafana (optional profile) |
+| Observability | structlog (JSON logs), Prometheus metrics and Web Vitals, central Grafana hub ([ADR-0009](docs/adr/0009-central-monitoring-hub.md)) |
 | Delivery | Docker (multi-stage, non-root), GitHub Actions CI, health-gated auto-deploy |
 
 Decisions and their trade-offs are recorded as ADRs in [`docs/adr/`](docs/adr/).
@@ -113,7 +113,7 @@ Decisions and their trade-offs are recorded as ADRs in [`docs/adr/`](docs/adr/).
   control flow is covered by tests ([ADR-0006](docs/adr/0006-automatic-deployment.md)).
 - **Observability from day one.** Structured JSON logs with request IDs, Prometheus metrics
   labelled by route template (low cardinality, no leaked identifiers), `/health` and `/ready`
-  probes, and an opt-in Prometheus + Grafana stack.
+  probes, and a central Prometheus + Loki + Grafana hub with dashboards and alerts as code.
 - **Disciplined git history.** Small, logically separate commits with descriptive English
   messages, short-lived feature branches and pull requests with a template; Dependabot keeps
   dependencies current.
@@ -126,11 +126,11 @@ Decisions and their trade-offs are recorded as ADRs in [`docs/adr/`](docs/adr/).
 Prerequisites: Docker, and [uv](https://docs.astral.sh/uv/) for development.
 
 ```bash
-# Run the app in Docker (http://localhost:8000, API docs at /docs)
+# Run the app in Docker, real mode (http://localhost:8010, API docs at /docs)
 make docker-up
 
-# Optional: also start Prometheus (9090) and Grafana (3000)
-make monitoring-up
+# Verified backup of the data directory (the app also does it daily)
+make backup
 
 # Development
 make install     # install backend dependencies
@@ -156,7 +156,7 @@ broker exports live in `data/` and are git-ignored.
 backend/        Python package (domain, importers, providers, services, db, api, web,
                 observability, demo) and tests (unit, integration, golden, perf)
 frontend/       Design tokens, styles, scripts and static assets
-deploy/         Dockerfile, docker-compose, monitoring configuration
+deploy/         Dockerfile, docker-compose, Lighthouse budgets
 scripts/        Deployment and tooling scripts
 docs/           Knowledge base: requirements, architecture, ADRs, design direction
 .github/        CI/CD workflows, Dependabot, PR and issue templates

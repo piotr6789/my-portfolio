@@ -46,6 +46,10 @@ class Settings(BaseSettings):
         le=1440,
         description="How often US quotes are refreshed during the session; Europe uses double",
     )
+    backups: bool = Field(
+        default=True, description="Write a verified backup of the real data once a day (real mode)"
+    )
+    backups_keep: int = Field(default=14, ge=1, le=365, description="Daily backups to keep")
     demo_mode: bool = Field(default=False, description="Use the seeded demo dataset")
     version: str = Field(default="0.1.0", description="Build version, e.g. a git SHA")
 
