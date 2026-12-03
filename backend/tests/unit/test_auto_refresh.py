@@ -200,7 +200,7 @@ class TestDailyBudget:
         again.spend()
         with pytest.raises(QuotaExceededError):
             again.spend()
-        assert json.loads(path.read_text()) == {"day": "2026-12-03", "used": 2}
+        assert json.loads(path.read_text(encoding="utf-8")) == {"day": "2026-12-03", "used": 2}
 
     def test_a_new_day_starts_again_and_a_damaged_file_counts_as_unused(
         self, tmp_path: Path

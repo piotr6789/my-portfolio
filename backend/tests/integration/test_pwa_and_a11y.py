@@ -55,7 +55,7 @@ class TestInstallableApp:
         assert 'name="theme-color"' in html
 
     def test_the_service_worker_is_registered(self) -> None:
-        assert 'register("/sw.js")' in (STATIC / "js" / "app.js").read_text()
+        assert 'register("/sw.js")' in (STATIC / "js" / "app.js").read_text(encoding="utf-8")
 
 
 class TestAccessibility:
@@ -93,7 +93,7 @@ class TestAccessibility:
         assert sidebar.count('aria-current="page"') == 1
 
     def test_focus_and_motion_rules_exist_in_the_css(self) -> None:
-        base = (STATIC / "css" / "base.css").read_text()
+        base = (STATIC / "css" / "base.css").read_text(encoding="utf-8")
         assert ":focus-visible" in base
         assert "prefers-reduced-motion: reduce" in base
         assert ".skip-link" in base

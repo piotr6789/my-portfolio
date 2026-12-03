@@ -1,8 +1,13 @@
 """Static file serving with cache headers suited to versioned asset URLs."""
 
+import mimetypes
+
 from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
+
+# Windows takes MIME types from the registry, where fonts are often missing.
+mimetypes.add_type("font/woff2", ".woff2")
 
 IMMUTABLE = "public, max-age=31536000, immutable"
 REVALIDATE = "no-cache"

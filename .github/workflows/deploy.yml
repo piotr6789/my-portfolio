@@ -18,9 +18,10 @@ jobs:
   deploy:
     name: Build, replace container, clean up
     if: github.repository == 'piotr6789/my-portfolio' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, macOS, myportfolio]
+    runs-on: [self-hosted, myportfolio]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - name: Health-gated deploy with rollback
+        shell: bash
         run: ./scripts/deploy.sh

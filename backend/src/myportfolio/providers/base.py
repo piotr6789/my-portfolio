@@ -75,7 +75,7 @@ class DailyBudget:
 
     def _used(self) -> int:
         try:
-            data = json.loads(self.path.read_text())
+            data = json.loads(self.path.read_text(encoding="utf-8"))
             return int(data["used"]) if data["day"] == self.today().isoformat() else 0
         except (OSError, ValueError, KeyError, TypeError):
             return 0
@@ -85,7 +85,9 @@ class DailyBudget:
         if used >= self.limit:
             raise QuotaExceededError(f"daily call budget of {self.limit} exhausted")
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"day": self.today().isoformat(), "used": used + 1}))
+        self.path.write_text(
+            json.dumps({"day": self.today().isoformat(), "used": used + 1}), encoding="utf-8"
+        )
 
     @property
     def remaining(self) -> int:
