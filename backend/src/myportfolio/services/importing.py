@@ -122,8 +122,22 @@ def _describe(issue: Issue) -> str:
     return f"{issue.sheet}, wiersz {issue.row}: {issue.message}" if issue.row else issue.message
 
 
+CONFIRMED_FILE = "confirmed.txt"
+
+
+def confirmed_notes(directory: Path) -> tuple[str, ...]:
+    """Issues the owner has looked at: one text per line in ``confirmed.txt``; a warning that
+    contains such a text is not shown again. Blank lines and ``#`` comments are ignored."""
+    try:
+        lines = (directory / CONFIRMED_FILE).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return ()
+    return tuple(s for line in lines if (s := line.strip()) and not s.startswith("#"))
+
+
 def import_directory(engine: Engine, directory: Path) -> ImportReport:
     """Import every statement found in ``directory``; one broken file never stops the others."""
+    confirmed = confirmed_notes(directory)
     reports: list[FileReport] = []
     with statement_files(directory) as paths:
         ordered = sorted(
@@ -149,7 +163,11 @@ def import_directory(engine: Engine, directory: Path) -> ImportReport:
                     account.id,
                     added,
                     skipped,
-                    tuple(_describe(i) for i in mapped.issues),
+                    tuple(
+                        text
+                        for text in map(_describe, mapped.issues)
+                        if not any(note in text for note in confirmed)
+                    ),
                 )
             )
     report = ImportReport(tuple(reports))

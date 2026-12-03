@@ -131,3 +131,14 @@ one) creates no duplicates; the position-level rows use `Position ID`.
 - [ ] How dividends in a foreign currency are booked on an account in another currency (amount is in
       the account currency in the samples; the original currency is only in the comment).
 - [ ] Corporate actions beyond splits (spin-offs, mergers, ticker changes).
+
+## Confirming warnings and spin-offs (verified on the owner's statements)
+
+- A purchase missing from Cash Operations can be a **spin-off** (shares of a new company credited with
+  no cash movement). The importer rebuilds it from Closed Positions at XTB's open price. That price is
+  not necessarily the tax cost: Polish demerger rules split the old cost between both companies, so
+  check it before relying on tax estimates for such a position.
+- Cash may be negative in the statement itself (seen once for months on one account); the importer
+  reports it and does not alter amounts.
+- To stop showing a warning you have checked, put a distinguishing piece of its text on a line in
+  `data/imports/confirmed.txt` (lines starting with `#` are comments). The file stays local.
