@@ -41,7 +41,7 @@ my-portfolio/
 ├── docs/                   knowledge base (+ design/ with reference images)
 ├── data/                   gitignored: DB, raw imports
 ├── .env.example, .pre-commit-config.yaml, Makefile
-├── CLAUDE.md, README.md, SECURITY.md, LICENSE (private/all rights reserved)
+├── CLAUDE.md, README.md, SECURITY.md, LICENSE (MIT)
 ```
 
 Rules: `domain/` imports nothing outside stdlib; `demo/` may only be imported when

@@ -186,5 +186,4 @@ Tax figures produced by the app are estimates for personal control, not tax advi
 
 ## License
 
-All rights reserved. The source is visible for portfolio and review purposes; see
-[`LICENSE`](LICENSE).
+Released under the [MIT license](LICENSE).

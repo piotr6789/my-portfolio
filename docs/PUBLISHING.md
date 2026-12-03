@@ -27,6 +27,6 @@ to public would publish all of it, and rewriting history does not help because G
    pull-request-like trigger, and `deploy.yml` is limited to `refs/heads/main` of this repository.
    Register the runner for the new repository, keep it under a normal (non-admin) macOS account, and
    remove the old registration.
-5. **License.** Choose one (for example MIT) and add `LICENSE`.
+5. **License.** MIT (`LICENSE`).
 6. **Read the README once as a stranger would.** Local-only files (`.env`, `data/`,
    `.privacy-denylist.local`) are git-ignored and blocked by the privacy guard.

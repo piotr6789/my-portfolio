@@ -48,7 +48,6 @@
 - **History is not clean**: the screenshots and earlier wording exist in git history and in
   `refs/pull/*` (GitHub keeps PR refs even after force-pushes). For a public showcase, publish from a
   **fresh repository** (squashed history of the final tree) instead of flipping this one public.
-- Confirm LICENSE choice (currently all rights reserved).
 - The demo snapshot (Phase 2) contains provider prices; check Twelve Data and EODHD terms for
   redistribution, or replace it with synthetic prices, before publishing.
 - Self-hosted runner: `deploy.yml` runs only on `push` to `main`, never on PRs. Once public, also set
@@ -105,4 +104,4 @@
 - Done on `chore/harden-public-repo`: workflow safety test, deploy limited to `main`,
   `scripts/harden_repo.py`, stricter privacy guard (unreadable formats and stray images blocked),
   `docs/PUBLISHING.md`, standing privacy rule in `CLAUDE.md` section 7.
-- Open: how to publish (fresh repository recommended, see `docs/PUBLISHING.md`).
+- Published on 2026-12-03 by flipping this repository (the owner accepted the old history). `scripts/harden_repo.py` applied: fork-PR approval, read-only token, secret scanning with push protection, Dependabot alerts, `protect-main` ruleset. License changed to MIT.
