@@ -1,0 +1,464 @@
+{
+ "note": "Invented data in the xStation layout; no real account, amounts or tickers.",
+ "sheets": {
+  "Cash Operations": [
+   [
+    "Account number",
+    "11111111"
+   ],
+   [
+    "Cash Operations",
+    ""
+   ],
+   [
+    "Date from (UTC)",
+    "38718.0"
+   ],
+   [
+    "Date to (UTC)",
+    "46359.5"
+   ],
+   [
+    "Type",
+    "Instrument",
+    "Ticker",
+    "Category",
+    "Time",
+    "Amount",
+    "ID",
+    "Comment",
+    "Product",
+    "Position ID"
+   ],
+   [
+    "Deposit",
+    "",
+    "",
+    "",
+    "46027.416666666664",
+    "1000",
+    "9001",
+    "Bank deposit, provider transaction id=1",
+    "My Trades",
+    ""
+   ],
+   [
+    "Stock purchase",
+    "Alpha Corp",
+    "AAA.US",
+    "STOCK",
+    "46028.416666666664",
+    "-300.0",
+    "9002",
+    "OPEN BUY 3/5 @ 100.00",
+    "My Trades",
+    "501"
+   ],
+   [
+    "Stock purchase",
+    "Alpha Corp",
+    "AAA.US",
+    "STOCK",
+    "46028.416666666664",
+    "-200.0",
+    "9003",
+    "OPEN BUY 2/5 @ 100.00",
+    "My Trades",
+    "501"
+   ],
+   [
+    "Stock purchase",
+    "Beta Inc",
+    "BBB.US",
+    "STOCK",
+    "46029.416666666664",
+    "-410.0",
+    "9004",
+    "OPEN BUY BBB.US 4 @ 102.50",
+    "My Trades",
+    "502"
+   ],
+   [
+    "Stock sell",
+    "Alpha Corp",
+    "AAA.US",
+    "STOCK",
+    "46054.416666666664",
+    "132.0",
+    "9005",
+    "CLOSE BUY 1/5 @ 132.00",
+    "My Trades",
+    "501"
+   ],
+   [
+    "Stock sell",
+    "Alpha Corp",
+    "AAA.US",
+    "STOCK",
+    "46054.416666666664",
+    "264.0",
+    "9006",
+    "CLOSE BUY 2/5 @ 132.00",
+    "My Trades",
+    "501"
+   ],
+   [
+    "Dividend",
+    "Beta Inc",
+    "BBB.US",
+    "STOCK",
+    "46082.416666666664",
+    "2.0",
+    "9007",
+    "BBB.US USD 0.5/ SHR",
+    "My Trades",
+    "502"
+   ],
+   [
+    "Withholding tax",
+    "Beta Inc",
+    "BBB.US",
+    "STOCK",
+    "46082.416666666664",
+    "-0.3",
+    "9008",
+    "BBB.US USD WHT 15%",
+    "My Trades",
+    "502"
+   ],
+   [
+    "SEC fee",
+    "Alpha Corp",
+    "AAA.US",
+    "STOCK",
+    "46055.416666666664",
+    "-0.01",
+    "9009",
+    "Sec Fee adj AAA.US 20260201",
+    "My Trades",
+    "501"
+   ],
+   [
+    "Free funds interest",
+    "",
+    "",
+    "",
+    "46112.416666666664",
+    "0.05",
+    "9010",
+    "Free-funds Interest 2026-03",
+    "My Trades",
+    ""
+   ],
+   [
+    "Free funds interest tax",
+    "",
+    "",
+    "",
+    "46112.416666666664",
+    "-0.01",
+    "9011",
+    "Free-funds Interest Tax 2026-03",
+    "My Trades",
+    ""
+   ],
+   [
+    "Transfer",
+    "",
+    "",
+    "",
+    "46113.416666666664",
+    "-50",
+    "9012",
+    "Currency conversion, USD to PLN from TA: 11111111 to: 22222222, Exchange rate:3.9",
+    "My Trades",
+    ""
+   ],
+   [
+    "Stock purchase",
+    "Gamma Ltd",
+    "CCC.US",
+    "STOCK",
+    "46114.416666666664",
+    "-100.0",
+    "9013",
+    "OPEN BUY 1 @ 100.00",
+    "My Trades",
+    "503"
+   ],
+   [
+    "Stock sell",
+    "Delta SA",
+    "DDD.US",
+    "STOCK",
+    "46115.416666666664",
+    "50.0",
+    "9014",
+    "CLOSE BUY 1 @ 50.00",
+    "My Trades",
+    "504"
+   ],
+   [
+    "Margin call",
+    "",
+    "",
+    "",
+    "46116.416666666664",
+    "-1",
+    "9015",
+    "something new",
+    "My Trades",
+    ""
+   ],
+   [
+    "Total",
+    "",
+    "",
+    "",
+    "",
+    "1.0"
+   ]
+  ],
+  "Closed Positions": [
+   [
+    "Account number",
+    "11111111"
+   ],
+   [
+    "Closed Positions",
+    ""
+   ],
+   [
+    "Date from (UTC)",
+    "38718.0"
+   ],
+   [
+    "Date to (UTC)",
+    "46359.5"
+   ],
+   [
+    "Instrument",
+    "Ticker",
+    "Category",
+    "Type",
+    "Volume",
+    "Open Price",
+    "Open Time (UTC)",
+    "Close Price",
+    "Close Time (UTC)",
+    "Product",
+    "Profit/Loss",
+    "Gross Profit",
+    "Purchase Value",
+    "Sale Value",
+    "Stop Loss",
+    "Take Profit",
+    "Commission",
+    "Margin",
+    "Swap",
+    "Rollover",
+    "Open Conversion Rate",
+    "Close Conversion Rate",
+    "Close Origin",
+    "Position ID",
+    "Comment"
+   ],
+   [
+    "Alpha Corp",
+    "AAA.US",
+    "STOCK",
+    "BUY",
+    "1",
+    "100",
+    "46028.416666666664",
+    "132",
+    "46054.416666666664",
+    "My Trades",
+    "32",
+    "32",
+    "",
+    "",
+    "",
+    "",
+    "0.0",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "iOS",
+    "501.0",
+    ""
+   ],
+   [
+    "Alpha Corp",
+    "AAA.US",
+    "STOCK",
+    "BUY",
+    "2",
+    "100",
+    "46028.416666666664",
+    "132",
+    "46054.416666666664",
+    "My Trades",
+    "64",
+    "64",
+    "",
+    "",
+    "",
+    "",
+    "0.0",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "iOS",
+    "501.0",
+    ""
+   ],
+   [
+    "Delta SA",
+    "DDD.US",
+    "STOCK",
+    "BUY",
+    "1",
+    "40",
+    "46114.416666666664",
+    "50",
+    "46115.416666666664",
+    "My Trades",
+    "10",
+    "10",
+    "",
+    "",
+    "",
+    "",
+    "0.0",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "iOS",
+    "504.0",
+    ""
+   ],
+   [
+    "Profit/loss",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "106.0",
+    "106.0"
+   ]
+  ],
+  "Open Positions": [
+   [
+    "Account number",
+    "11111111"
+   ],
+   [
+    "Open Positions",
+    ""
+   ],
+   [
+    "Data as of report generated",
+    "46359.6"
+   ],
+   [
+    "Product",
+    "Metric",
+    "Amount",
+    "Currency"
+   ],
+   [
+    "My Trades",
+    "Open position value",
+    "900.0",
+    "USD"
+   ],
+   [
+    "My Trades",
+    "Open position profit",
+    "90.0",
+    "USD"
+   ],
+   [
+    "Note",
+    "Summary"
+   ],
+   [
+    "Product",
+    "Instrument/Position",
+    "Ticker",
+    "Category",
+    "Type",
+    "Volume",
+    "Value",
+    "Current price",
+    "Open price",
+    "Open time (UTC)",
+    "Stop Loss",
+    "Take Profit",
+    "Net Profit %",
+    "Net Profit",
+    "Gross Profit",
+    "Margin",
+    "Open Commission",
+    "Swap",
+    "Rollover"
+   ],
+   [
+    "My Trades",
+    "Alpha Corp",
+    "AAA.US",
+    "STOCK",
+    "",
+    "2.0",
+    "",
+    "",
+    "100.0"
+   ],
+   [
+    "My Trades",
+    "501",
+    "AAA.US",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "100.0"
+   ],
+   [
+    "My Trades",
+    "Beta Inc",
+    "BBB.US",
+    "STOCK",
+    "",
+    "8.0",
+    "",
+    "",
+    "102.5"
+   ],
+   [
+    "My Trades",
+    "Gamma Ltd",
+    "CCC.US",
+    "STOCK",
+    "",
+    "1.0",
+    "",
+    "",
+    "100.0"
+   ]
+  ]
+ }
+}

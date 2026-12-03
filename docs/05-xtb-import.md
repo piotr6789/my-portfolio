@@ -1,46 +1,105 @@
 # 05 — XTB import
 
-**Status: format not yet known.** The xStation export layout has changed over time;
-do not guess columns. This doc is filled in once the owner provides samples.
+Status: the **reader and parser are done** (`backend/src/myportfolio/importers/xtb/`); mapping into
+ledger entries and the import screen come next. Format facts below are **verified** against real
+xStation statements (December 2026, English locale) unless marked otherwise. No real data is quoted
+here: examples are invented.
 
-## Inputs expected
+## Inputs
 
-Per account (IKE, PLN, EUR, USD), from xStation:
-- **Cash Operations** (deposits, trades' cash effects, dividends, taxes, fees, FX) — the
-  primary ledger source.
-- **Closed Positions** (realized trades, cross-check).
-- **Open Positions** (current holdings; may include a market price — verify).
+One **XLSX per account/product**, downloaded from xStation as a zip (e.g. a PLN account and its IKE
+product arrive as separate workbooks; an empty product still yields a valid workbook). Each workbook has
+three sheets, each starting with metadata rows (`Account number`, title, `Date from (UTC)`, `Date to (UTC)`):
 
-File type (CSV vs XLSX) unknown → importer layer supports both via a reader
-abstraction (`openpyxl` for XLSX, `csv` for CSV).
+| Sheet | Header row starts with | Used for |
+|---|---|---|
+| `Cash Operations` | `Type` | the primary ledger source (every cash movement) |
+| `Closed Positions` | `Instrument` | realized trades; cross-check and fallback |
+| `Open Positions` | `Product` | current holdings and quantities; cross-check |
 
-## Workflow to add the importer
+Columns are located **by header name**, never by position. Dates and times are **Excel serial days in
+UTC** (e.g. `46359.52`). Numbers are plain decimals with a dot; some IDs arrive as `2.87E9`.
+Cells with no value are absent. The `Cash Operations` sheet ends with a `Total` row and
+`Closed Positions` with a `Profit/loss` summary row; both are skipped.
 
-1. Owner drops a sample into `data/imports/` (not committed).
-2. Create an anonymized copy in `tests/fixtures/xtb/` (strip account numbers/names).
-3. Write the parser test-first against the fixture; document the columns below.
-4. Map each XTB operation type to a ledger entry (`02-domain-model.md` §5).
-5. Any unrecognized operation type → `ImportIssue` shown in UI; never dropped.
+## Cash Operations
 
-## To be documented (fill from real files)
+Columns: `Type, Instrument, Ticker, Category, Time, Amount, ID, Comment, Product, Position ID`.
+`Amount` is signed and in the **account currency**. `ID` is unique per operation (idempotency key,
+together with the account). Operation types seen:
 
-- [ ] Column names and order per file type, header position, date formats, decimal
-      separator, encoding, locale (PL vs EN export).
-- [ ] Operation type catalogue (buy/sell, deposit, withdrawal, dividend, WHT, fee,
-      FX conversion, interest, corporate actions, IKE specifics).
-- [ ] Which fields give commission, FX rate used by XTB, and trade ID (idempotency key).
-- [ ] How GBX-quoted (London) and EUR-quoted (Euronext) instruments are represented.
-- [ ] Whether Open Positions export includes market price + timestamp.
-- [ ] Account-level currency semantics for EUR/USD accounts (do USD stocks bought in the
-      PLN account auto-convert? where is that fee booked?).
+| Type | Meaning | Comment shape |
+|---|---|---|
+| `Deposit` | funds in from a bank / card | provider text |
+| `IKE deposit` | transfer between the main account and its IKE (in on one side, out on the other) | `Transfer in/out operation on account with id N` |
+| `Withdrawal` | funds out | provider text |
+| `Transfer` | conversion between the owner's own currency accounts | `Currency conversion, USD to PLN from TA: A to: B, Exchange rate:R` |
+| `Stock purchase` / `Stock sell` | cash leg of opening / closing a position (also for ETFs) | `OPEN BUY [TICKER] qty[/total] @ price` and `CLOSE BUY ...` |
+| `Dividend` | gross dividend in the account currency | `TICKER CUR amount/ SHR` |
+| `Withholding tax` | tax withheld at source, negative, its own row | `TICKER CUR WHT 15%` |
+| `SEC fee` | small US regulatory fee on sales | `Sec Fee adj TICKER yyyymmdd` |
+| `Free funds interest` / `... tax` | interest on idle cash and the tax on it | `Free-funds Interest yyyy-mm` |
+
+Anything else is reported as an issue and kept (never dropped).
+
+Trade comments: `qty` is the amount filled in *this* operation; `/total` appears when a position is
+filled or closed in parts (one `Position ID`, several rows), and `price` is per unit in the
+**instrument's quotation currency**, while `Amount` is already converted to the account currency.
+
+## Facts that shape the importer
+
+- **Commission is 0** in the sampled statements; the trade comment carries no fee. The real FX cost
+  is hidden in the conversion XTB applies (below).
+- **Implicit FX on foreign instruments** (verified): an account whose currency differs from the
+  instrument's (e.g. a PLN IKE buying a EUR or USD stock) is debited the converted amount at XTB's rate
+  inside the trade row. The rate is `|Amount| / (qty × price)`; there is no separate conversion row.
+  The mapping to ledger entries must therefore add an explicit `FxConversion` per trade. The
+  spread against the NBP rate is the FX cost and is derived later from NBP data (unverified until
+  the NBP provider is wired in).
+- **Instrument currency comes from the ticker suffix** (`.PL` PLN, `.US` USD, `.DE`/`.NL` EUR, `.UK`
+  London). The suffix table is configuration; an unknown suffix is an issue. London (`.UK`) prices
+  must use an explicit price unit (pence vs pounds) — **unverified**, to confirm with a London
+  position's price vs `Amount`.
+- **Categories**: `STOCK`, `ETF`, `ETN`, `ETC` (the domain `kind` set needs ETN/ETC).
+- **A position can be missing its purchase**: a `Closed Positions` row whose `Position ID` has no
+  opening `Stock purchase` in `Cash Operations` (verified once). The purchase can be rebuilt from
+  `Closed Positions` (volume, open price, open time) and shown as a warning.
+- **Splits are not operations** (verified once): after a 2:1 split the held quantity doubles with no cash
+  row; the only traces are `Open Positions` showing more than the operations explain and a dividend per
+  share that halves. The reconciliation reports the difference; the owner must confirm a split
+  adjustment (a ledger entry for corporate actions is needed).
+- Each `Closed Positions` row is one (partial) close; summing volumes by `Position ID` equals the quantity
+  sold in `Cash Operations` (verified exactly on all accounts).
+- `Open Positions` lists an aggregated line per instrument (total volume) followed by per-position lines
+  whose second column is the numeric `Position ID`; only the aggregate lines are read. It has **no
+  market price** (`Current price` is empty): prices come from providers.
+- `Closed Positions` also carries XTB's conversion rates at open and close
+  (`Open/Close Conversion Rate`) — a cross-check for the implied FX rate.
+- No futures/contracts statement has been seen yet (**unverified**); do not assume its layout.
+
+## Reconciliation (`importers/xtb/reconcile.py`)
+
+Run on every parse; produces issues, never silent fixes:
+1. a closed position without an opening purchase;
+2. a position's sold quantity differing from its closed volume;
+3. per ticker, `Open Positions` volume differing from the quantity implied by the operations.
+
+## Workflow
+
+1. The owner drops the zips into `data/` (gitignored). **Never commit them.**
+2. Fixtures for tests are **hand-invented text** in `backend/tests/fixtures/xtb/` (JSON rows in the
+   xStation layout); real files are never copied there.
+3. Unrecognised operations become issues shown as "needs attention".
 
 ## Idempotency
 
-Natural key priority: XTB position/transaction ID if present → else deterministic hash
-of (account, timestamp, type, instrument, amount, comment). Unique index in DB.
-Re-import must be a no-op; test it.
+Natural key: `(account number, Cash Operations ID)`. Re-importing a statement (or an overlapping later
+one) creates no duplicates; the position-level rows use `Position ID`.
 
-## Import log
+## Still to document
 
-Each import stores: file name, SHA-256, account, imported_at, counts
-(new / duplicate / issue). Visible in the UI.
+- [ ] London (`.UK`) quotation unit and the GBX/GBP handling on a real position.
+- [ ] A statement with futures.
+- [ ] How dividends in a foreign currency are booked on an account in another currency (amount is in
+      the account currency in the samples; the original currency is only in the comment).
+- [ ] Corporate actions beyond splits (spin-offs, mergers, ticker changes).
