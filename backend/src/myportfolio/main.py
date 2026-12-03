@@ -1,5 +1,6 @@
 """Application factory. Run with ``uvicorn --factory myportfolio.main:create_app``."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from decimal import Decimal
@@ -18,13 +19,14 @@ from myportfolio.db.bootstrap import (
     open_database,
     seed_demo,
 )
-from myportfolio.demo.ledger import IKE_YEARLY_LIMIT_PLN, build_demo_ledger
+from myportfolio.demo.ledger import build_demo_ledger
 from myportfolio.demo.snapshot import load_snapshot
+from myportfolio.domain.limits import IKE_YEARLY_LIMIT_PLN
 from myportfolio.domain.money import Currency
 from myportfolio.observability.logging import configure_logging
 from myportfolio.observability.metrics import Metrics
 from myportfolio.observability.middleware import ObservabilityMiddleware
-from myportfolio.web import import_screen, pwa
+from myportfolio.web import auto_refresh_job, import_screen, pwa
 from myportfolio.web import routes as web_routes
 from myportfolio.web.display import COOKIE, Display, parse_currency, set_display
 from myportfolio.web.refresh import build_portfolio, reload_real_data
@@ -42,7 +44,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         structlog.get_logger("myportfolio").info(
             "startup", env=settings.env, version=settings.version, demo_mode=settings.demo_mode
         )
+        refresher = auto_refresh_job.start(app)
         yield
+        if refresher is not None:
+            refresher.cancel()
+            with suppress(asyncio.CancelledError):
+                await refresher
         if hasattr(app.state, "db"):
             app.state.db.dispose()
         structlog.get_logger("myportfolio").info("shutdown")

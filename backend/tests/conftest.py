@@ -17,3 +17,4 @@ def hermetic_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in KEY_VARIABLES:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setitem(Settings.model_config, "env_file", None)
+    monkeypatch.setenv("MYPORTFOLIO_AUTO_REFRESH", "false")  # no background network in tests

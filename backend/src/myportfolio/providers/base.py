@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 
@@ -61,6 +62,34 @@ class CallBudget:
     @property
     def remaining(self) -> int:
         return self.limit - self.used
+
+
+@dataclass
+class DailyBudget:
+    """A per-day call cap that survives restarts: the count is kept in a small JSON file and starts
+    again at zero on a new day (the provider's own daily limit does not care about our restarts)."""
+
+    path: Path
+    limit: int
+    today: Callable[[], date] = date.today
+
+    def _used(self) -> int:
+        try:
+            data = json.loads(self.path.read_text())
+            return int(data["used"]) if data["day"] == self.today().isoformat() else 0
+        except (OSError, ValueError, KeyError, TypeError):
+            return 0
+
+    def spend(self) -> None:
+        used = self._used()
+        if used >= self.limit:
+            raise QuotaExceededError(f"daily call budget of {self.limit} exhausted")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps({"day": self.today().isoformat(), "used": used + 1}))
+
+    @property
+    def remaining(self) -> int:
+        return self.limit - self._used()
 
 
 @dataclass

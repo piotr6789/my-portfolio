@@ -216,3 +216,138 @@ def test_the_empty_dashboard_points_to_the_import_screen(tmp_path: Path) -> None
         html = client.get("/").text
     assert "Brak danych do wyświetlenia" in html
     assert 'href="/import"' in html
+
+
+class Quoting(FakeSource):
+    def __init__(self, price: str = "123.45") -> None:
+        super().__init__()
+        self.price = D(price)
+
+    def latest_price(self, symbol: str) -> Decimal:
+        self.calls.append(f"quote:{symbol}")
+        return self.price
+
+
+class TestQuotesOnly:
+    def test_quotes_are_added_as_todays_price_without_touching_the_history(
+        self, tmp_path: Path, source: FakeSource
+    ) -> None:
+        from datetime import UTC, datetime
+
+        from sqlalchemy import select
+
+        from myportfolio.db.models import PricePointRow
+        from myportfolio.db.session import session_scope
+        from myportfolio.services.market_refresh import refresh_quotes
+
+        statement(tmp_path)
+        with make(tmp_path) as client:
+            post(client, "/import/run")
+            post(client, "/import/prices")
+            engine = client.app.state.db
+            with session_scope(engine) as session:
+                before = len(session.scalars(select(PricePointRow)).all())
+            quoting = Quoting()
+            today = datetime.now(UTC).date()
+            done = refresh_quotes(engine, {"twelvedata": quoting}, {"twelvedata"}, today)
+            assert done == ("AAA.US", "BBB.US", "CCC.US")
+            with session_scope(engine) as session:
+                rows = session.scalars(select(PricePointRow)).all()
+                latest = {r.symbol: r.close for r in rows if r.day == today}
+            assert latest == {s: D("123.45") for s in done}
+            assert len(rows) - before <= 3  # at most one new point each: history is kept
+            assert refresh_quotes(engine, {}, {"twelvedata"}, today) == ()
+            assert refresh_quotes(engine, {"twelvedata": quoting}, {"eodhd"}, today) == ()
+
+    def test_a_source_without_quotes_or_with_failures_changes_nothing(
+        self, tmp_path: Path, source: FakeSource
+    ) -> None:
+        from datetime import UTC, datetime
+
+        from myportfolio.providers.base import ProviderError, QuotaExceededError
+        from myportfolio.services.market_refresh import refresh_quotes
+
+        class Failing(Quoting):
+            def latest_price(self, symbol: str) -> Decimal:
+                raise QuotaExceededError("limit") if symbol == "AAA" else ProviderError("x")
+
+        statement(tmp_path)
+        with make(tmp_path) as client:
+            post(client, "/import/run")
+            post(client, "/import/prices")
+            engine, today = client.app.state.db, datetime.now(UTC).date()
+            assert refresh_quotes(engine, {"twelvedata": Failing()}, {"twelvedata"}, today) == ()
+            assert refresh_quotes(engine, {"twelvedata": FakeSource()}, {"twelvedata"}, today) == ()
+
+
+class TestBackgroundJob:
+    def test_it_starts_only_in_real_mode_with_the_switch_on(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import asyncio
+
+        from myportfolio.web import auto_refresh_job
+
+        started: list[object] = []
+
+        async def idle(*args: object, **kwargs: object) -> None:
+            started.append(args)
+            await asyncio.sleep(3600)
+
+        monkeypatch.setattr(auto_refresh_job.auto_refresh, "run", idle)
+        for name, settings, expected in (
+            ("real", Settings(data_dir=tmp_path / "a", version="t", auto_refresh=True), True),
+            ("off", Settings(data_dir=tmp_path / "b", version="t", auto_refresh=False), False),
+            (
+                "demo",
+                Settings(data_dir=tmp_path / "c", version="t", demo_mode=True, auto_refresh=True),
+                False,
+            ),
+        ):
+            with TestClient(create_app(settings)):
+                pass
+            assert bool(started) is expected, name
+            started.clear()
+
+    def test_its_jobs_use_the_configured_sources_and_reload_the_data(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import asyncio
+
+        from myportfolio.web import auto_refresh_job
+
+        captured: dict[str, object] = {}
+
+        async def capture(engine, providers, full, quotes, minutes, **kwargs):  # type: ignore[no-untyped-def]
+            captured.update(providers=providers, full=full, quotes=quotes, minutes=minutes)
+            await asyncio.sleep(3600)
+
+        monkeypatch.setattr(auto_refresh_job.auto_refresh, "run", capture)
+        fake = Quoting()
+        monkeypatch.setattr(auto_refresh_job, "build_sources", lambda s, h: {"twelvedata": fake})
+        monkeypatch.setattr(auto_refresh_job, "build_fx_source", lambda h: FlatFx())
+        statement(tmp_path)
+        settings = Settings(data_dir=tmp_path, version="t", auto_refresh=True, refresh_minutes=30)
+        with TestClient(create_app(settings), follow_redirects=False) as client:
+            post(client, "/import/run")
+            assert captured["minutes"] == 30
+            assert captured["providers"]() == frozenset({"twelvedata"})  # type: ignore[operator]
+            assert captured["full"]() is True  # type: ignore[operator]
+            assert hasattr(client.app.state, "portfolio") is not False
+            captured["quotes"](frozenset({"twelvedata"}))  # type: ignore[operator]
+            assert any(call.startswith("quote:") for call in fake.calls)
+            assert "AAA.US" in client.get("/").text
+
+
+class FlatFx:
+    def rates(self, currency: str, start: date, end: date) -> dict[date, Decimal]:
+        return {start + timedelta(days=i): D(4) for i in range((end - start).days + 1)}
+
+
+def test_the_import_screen_says_whether_prices_refresh_by_themselves(tmp_path: Path) -> None:
+    with make(tmp_path) as client:
+        assert "Automatyczne odświeżanie jest wyłączone" in client.get("/import").text
+    on = Settings(data_dir=tmp_path / "x", version="t", demo_mode=False, auto_refresh=True)
+    with TestClient(create_app(on)) as client:
+        html = client.get("/import").text
+    assert "co 60 min (USA) i co 120 min (Europa)" in html

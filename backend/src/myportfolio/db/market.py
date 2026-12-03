@@ -137,6 +137,11 @@ def store_closes(session: Session, symbol: str, source: str, closes: dict[date, 
     )
 
 
+def store_close(session: Session, symbol: str, source: str, day: date, close: Decimal) -> None:
+    """Add or replace one day's price, leaving the rest of the history alone."""
+    session.merge(PricePointRow(symbol=symbol, day=day, close=close, source=source))
+
+
 def store_fx(session: Session, currency: str, rates: dict[date, Decimal]) -> None:
     """Merge NBP rates of one currency (older stored days are kept)."""
     for day, rate in rates.items():

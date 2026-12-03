@@ -23,6 +23,7 @@ from myportfolio.domain.ledger import (
     FxConversion,
     Sell,
 )
+from myportfolio.domain.limits import IKE_YEARLY_LIMIT_PLN  # noqa: F401 - re-exported
 from myportfolio.domain.money import Currency, Money
 from myportfolio.domain.price_units import PriceUnit, to_major
 
@@ -50,8 +51,6 @@ FX_FEE_RATE = Decimal("0.005")
 FUTURE_COMMISSION_PLN = Decimal("4")
 DEPOSIT_STEP = Decimal(500)
 
-# Yearly IKE contribution limits in PLN (unverified: confirm with an official source in Phase 3).
-IKE_YEARLY_LIMIT_PLN = {2025: Decimal("26019"), 2026: Decimal("28260")}
 
 # Withholding tax at source by country of the issuer (demo assumptions, unverified).
 WITHHOLDING_PERCENT = {"US": "15", "NL": "15", "DE": "26.375", "GB": "0", "PL": "19", "FR": "25"}
