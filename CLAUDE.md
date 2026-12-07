@@ -59,7 +59,7 @@ backend/src/myportfolio/   domain/ importers/ providers/ services/ db/ api/ web/
                            observability/ demo/   (domain = pure logic, no I/O)
 backend/tests/             unit/ integration/ golden/ perf/ fixtures/ (ANONYMIZED only)
 frontend/                  design tokens, CSS, small JS, vendored htmx, fonts (served from frontend/static)
-deploy/                    Dockerfile, docker-compose.yml, monitoring/ (Prometheus, Grafana, Loki)
+deploy/                    Dockerfile, docker-compose.yml, lighthouserc.json (monitoring: ADR-0009)
 scripts/                   demo snapshot fetch, seeding, backup
 docs/                      project knowledge base (docs/README.md)
 data/                      local DB + real exports (gitignored, never commit)
@@ -83,7 +83,8 @@ make test           # pytest with coverage gate (85%)
 make lint           # ruff check + format check
 make typecheck      # mypy --strict
 make check          # lint + types + tests + domain/importers >= 95%   <- before every commit
-make docker-up      # run in Docker; make monitoring-up adds Prometheus + Grafana
+make docker-up      # run in Docker, real mode, http://localhost:8010
+make backup         # restore-tested backup of data/ (also daily by the app)
 make deploy         # health-gated deploy with rollback (same script CI uses)
 ```
 
