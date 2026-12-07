@@ -2,6 +2,15 @@
 
 > Update this file at the end of every work chunk, in the same PR as the code.
 
+## Update 2026-12-07 (merged and deployed on the Windows PC)
+
+- Everything below is merged and deployed. The self-hosted runner `portfolio-pc` lives in
+  `C:ctions-runner-portfolio` and starts from a Startup shortcut; production data and keys are in
+  `C:\projekty\my-portfolio-prod`. The owner's statements are imported there.
+- The first Windows deploy failed in the pre-deploy backup (GNU tar and drive letters); fixed.
+- Next: the owner reviews the warnings on `/import`, turns Monitoring on in the App Launcher, and compares
+  positions with the broker at one moment.
+
 ## Update 2026-12-03 (Docker real mode, backups, monitoring hub)
 
 - Docker defaults to **real mode** on host port **8010** (8000 is MyInvoices). `PORTFOLIO_HOME` points compose at a
