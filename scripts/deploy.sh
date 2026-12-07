@@ -36,7 +36,9 @@ backup_data() {
   [ -d "$DATA_DIR" ] || { log "no data directory yet, skipping backup"; return 0; }
   mkdir -p "$BACKUP_DIR"
   local archive="$BACKUP_DIR/data-$(date +%Y%m%d-%H%M%S).tar.gz"
-  tar -czf "$archive" "$DATA_DIR"
+  # Written to stdout: GNU tar reads "C:/..." as an archive name on a remote host. The app's own
+  # backups inside data/ are left out, so archives do not nest.
+  tar -czf - --exclude=backups -C "$(dirname "$DATA_DIR")" "$(basename "$DATA_DIR")" > "$archive"
   log "backup written to $archive"
   # keep only the newest N backups
   ls -1t "$BACKUP_DIR"/data-*.tar.gz | tail -n +"$((BACKUPS_TO_KEEP + 1))" | while read -r old; do

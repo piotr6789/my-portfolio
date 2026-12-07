@@ -4,9 +4,11 @@ No real Docker is touched: a shim on PATH records every call and fails on demand
 """
 
 import os
+import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -114,3 +116,34 @@ def test_data_is_backed_up_and_old_backups_are_pruned(
     remaining = sorted(p.name for p in backups.glob("data-*.tar.gz"))
     assert len(remaining) == 3
     assert any(not name.startswith("data-2020") for name in remaining)  # fresh backup kept
+
+
+def test_backup_is_piped_out_of_tar_and_skips_nested_backups(
+    sandbox: dict[str, str], tmp_path: Path
+) -> None:
+    # GNU tar reads "C:/..." as an archive on a remote host, so the script must never hand tar the
+    # archive name. This shim refuses that, which a Linux path alone would not reveal.
+    shim = tmp_path / "bin" / "tar"
+    shim.write_text(
+        '#!/usr/bin/env bash
+[ "$1" = "-czf" ] && [ "$2" != "-" ] && exit 2
+exec "$REAL_TAR" "$@"
+',
+        encoding="utf-8",
+    )
+    shim.chmod(shim.stat().st_mode | stat.S_IEXEC)
+    real_tar = shutil.which("tar")
+    assert real_tar is not None
+    sandbox["REAL_TAR"] = real_tar
+    nested = Path(sandbox["DATA_DIR"]) / "backups"
+    nested.mkdir()
+    (nested / "old.zip").write_text("x", encoding="utf-8")
+
+    result, _ = run_deploy(sandbox)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    (archive,) = Path(sandbox["BACKUP_DIR"]).glob("data-*.tar.gz")
+    with tarfile.open(archive) as bundle:
+        names = bundle.getnames()
+    assert "data/portfolio.sqlite" in names
+    assert not any("old.zip" in name for name in names)
