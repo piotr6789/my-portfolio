@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card empty-state" aria-labelledby="error-title">
+  <p class="muted num">{{ status }}</p>
+  <h1 id="error-title">{{ title }}</h1>
+  <p>{{ text }}</p>
+  <p><a class="btn btn--primary" href="/">Wróć na pulpit</a></p>
+</section>
+{% endblock %}

@@ -98,5 +98,10 @@ def refresh_prices(request: Request) -> Response:
             Path(settings.data_dir) / CACHE_DIR,
         )
     request.app.state.last_market_report = _describe_market(report)
+    health = request.app.state.refresh_health
+    if report.priced:
+        health.ok(datetime.now(UTC))
+    if report.error_kind is not None:
+        health.failed(report.error_kind, datetime.now(UTC))
     reload_real_data(request.app)
     return RedirectResponse("/import?done=prices", status_code=303)

@@ -62,7 +62,8 @@ Tick boxes in the PR that completes the item.
 - [ ] Lighthouse CI + performance budgets in the pipeline
 
 ## Phase 5 — Screens (on demo data)
-- [ ] App shell + navigation, loading/empty/error states
+- [x] App shell + navigation, loading/empty/error states (error pages for the browser, JSON errors kept for
+      `/api` and probes, htmx failure toasts, price-freshness notice in real mode)
 - [x] Dashboard and sleeve views (`/sleeves`: tabs, composition donut, holdings table with the instrument/FX/fee
       split, futures exposure and margin)
 - [x] Accounts (`/accounts`: value, deposits, gain, XIRR, cash and IKE limits per account)

@@ -129,3 +129,15 @@
 .empty-state { display: grid; place-items: center; gap: var(--space-2); text-align: center;
   padding: var(--space-7) var(--space-5); color: var(--text-muted); }
 .empty-state h2 { color: var(--text); }
+
+/* Real mode: prices are old or the last refresh failed. Calm, but not easy to miss. */
+.data-notice {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+  font-size: var(--text-sm);
+}
+.data-notice--problem { background: var(--loss-soft); color: var(--loss); }
+.data-notice a { margin-left: var(--space-2); font-weight: 600; text-decoration: underline; }

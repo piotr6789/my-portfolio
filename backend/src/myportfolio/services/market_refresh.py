@@ -26,6 +26,7 @@ from myportfolio.providers.base import (
     QuotaExceededError,
 )
 from myportfolio.providers.symbols import PROVIDER_MANUAL
+from myportfolio.services.freshness import ErrorKind
 
 NOTE = "Real data: end-of-day prices (Twelve Data, EODHD) and NBP table A rates."
 FX_WINDOW_DAYS = 90
@@ -40,6 +41,20 @@ class MarketReport:
     currencies: tuple[str, ...]
     fx_error: str | None = None
     live: tuple[str, ...] = ()  # instruments priced with a latest quote rather than a close
+
+    @property
+    def error_kind(self) -> ErrorKind | None:
+        """Why nothing could be priced, or ``None`` when something was (or nothing was needed)."""
+        if self.priced or (not self.failed and not self.fx_error):
+            return None
+        reasons = " ".join([*self.failed.values(), self.fx_error or ""]).lower()
+        if "budget" in reasons or "quota" in reasons or "limit" in reasons:
+            return ErrorKind.QUOTA
+        if "no api key" in reasons or "no automatic" in reasons:
+            return None  # configuration, not an outage
+        if "request failed" in reasons:
+            return ErrorKind.NETWORK
+        return ErrorKind.PROVIDER
 
 
 def _fx_rates(source: FxSource, currency: str, start: date, end: date) -> dict[date, Decimal]:
@@ -138,6 +153,7 @@ def refresh_quotes(
     sources: dict[str, DailyCloseSource],
     providers: Collection[str],
     today: date,
+    errors: list[ErrorKind] | None = None,
 ) -> tuple[str, ...]:
     """Only the latest quotes of held instruments from the given providers, stored as today's
     price (history and FX stay as they are). A failed quote keeps the previous price."""
@@ -159,7 +175,11 @@ def refresh_quotes(
             stored[symbol] = fetch(provider_symbol)
         except QuotaExceededError:
             exhausted.add(provider)
+            if errors is not None:
+                errors.append(ErrorKind.QUOTA)
         except ProviderError:
+            if errors is not None:
+                errors.append(ErrorKind.PROVIDER)
             continue
     if stored:
         with session_scope(engine) as session:

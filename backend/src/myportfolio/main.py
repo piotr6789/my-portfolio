@@ -26,7 +26,8 @@ from myportfolio.domain.money import Currency
 from myportfolio.observability.logging import configure_logging
 from myportfolio.observability.metrics import Metrics
 from myportfolio.observability.middleware import ObservabilityMiddleware
-from myportfolio.web import auto_refresh_job, import_screen, pwa
+from myportfolio.services.freshness import RefreshHealth
+from myportfolio.web import auto_refresh_job, errors, import_screen, pwa
 from myportfolio.web import routes as web_routes
 from myportfolio.web.display import COOKIE, Display, parse_currency, set_display
 from myportfolio.web.refresh import build_portfolio, reload_real_data
@@ -60,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.templates = build_templates(settings.version)
     app.state.dashboard_cache = {}
     app.state.ike_limits = {}
+    app.state.refresh_health = RefreshHealth()
     app.add_middleware(GZipMiddleware, minimum_size=500)
 
     @app.middleware("http")
@@ -94,6 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else:
             app.state.ike_limits = IKE_YEARLY_LIMIT_PLN
             reload_real_data(app)
+    errors.install(app)
     app.include_router(pwa.router)
     app.include_router(import_screen.router)
     app.include_router(web_routes.router)
