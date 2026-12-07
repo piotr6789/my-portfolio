@@ -10,7 +10,7 @@ PAIR = re.compile(r"--([\w-]+):\s*light-dark\((#[0-9A-Fa-f]{6}),\s*(#[0-9A-Fa-f]
 
 
 def load() -> dict[str, tuple[str, str]]:
-    return {n: (a, b) for n, a, b in PAIR.findall(TOKENS.read_text())}
+    return {n: (a, b) for n, a, b in PAIR.findall(TOKENS.read_text(encoding="utf-8"))}
 
 
 def luminance(hex_color: str) -> float:

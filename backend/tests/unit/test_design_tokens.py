@@ -44,7 +44,7 @@ def contrast(a: str, b: str) -> float:
 
 @pytest.fixture(scope="module")
 def themes() -> dict[str, dict[str, str]]:
-    css = TOKENS.read_text()
+    css = TOKENS.read_text(encoding="utf-8")
     light: dict[str, str] = {}
     dark: dict[str, str] = {}
     for name, light_value, dark_value in LIGHT_DARK.findall(css):
@@ -86,7 +86,7 @@ def test_every_css_variable_used_without_a_fallback_is_defined() -> None:
     defined: set[str] = set()
     used: set[str] = set()
     for path in css_dir.glob("*.css"):
-        css = path.read_text()
+        css = path.read_text(encoding="utf-8")
         defined |= set(re.findall(r"(--[\w-]+)\s*:", css))
         used |= set(re.findall(r"var\((--[\w-]+)\s*\)", css))
     assert used - defined == set()
@@ -94,7 +94,7 @@ def test_every_css_variable_used_without_a_fallback_is_defined() -> None:
 
 def test_chart_animations_start_hidden_but_rest_in_the_finished_state() -> None:
     """Progressive enhancement: with animations disabled every chart must still be fully visible."""
-    css = (TOKENS.parent / "charts.css").read_text()
+    css = (TOKENS.parent / "charts.css").read_text(encoding="utf-8")
     for name in ("ring-sweep", "chip-in", "bar-grow", "area-reveal"):
         assert re.search(rf"@keyframes {name} \{{\s*from\b", css), name
         assert re.search(rf"animation: {name}[^;]*(backwards|both)", css), name

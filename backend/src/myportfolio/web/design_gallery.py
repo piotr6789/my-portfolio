@@ -48,7 +48,7 @@ SAMPLE_POSITIONS = (
 
 def color_token_names(tokens_css: Path) -> list[str]:
     """All color tokens defined with light-dark(), in file order (so the gallery never drifts)."""
-    return COLOR_TOKEN.findall(tokens_css.read_text())
+    return COLOR_TOKEN.findall(tokens_css.read_text(encoding="utf-8"))
 
 
 # Sample data for the chart gallery (synthetic).

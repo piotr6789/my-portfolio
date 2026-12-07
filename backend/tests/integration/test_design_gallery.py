@@ -91,10 +91,10 @@ def test_badge_tone_is_in_range_and_case_insensitive(ticker: str) -> None:
 def test_every_css_class_used_in_templates_is_defined() -> None:
     defined: set[str] = set()
     for css in (STATIC / "css").glob("*.css"):
-        defined |= set(re.findall(r"\.([a-zA-Z][\w-]*)", css.read_text()))
+        defined |= set(re.findall(r"\.([a-zA-Z][\w-]*)", css.read_text(encoding="utf-8")))
     used: set[str] = set()
     for template in TEMPLATES.rglob("*.html"):
-        for attribute in re.findall(r'class="([^"]*)"', template.read_text()):
+        for attribute in re.findall(r'class="([^"]*)"', template.read_text(encoding="utf-8")):
             static_part = re.sub(r"\{%.*?%\}", " ", attribute)  # drop Jinja statements
             static_part = re.sub(r"\S*\{\{.*?\}\}\S*", " ", static_part)  # drop dynamic classes
             used |= set(static_part.split())

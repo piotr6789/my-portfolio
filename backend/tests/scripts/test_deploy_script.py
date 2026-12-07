@@ -6,12 +6,16 @@ No real Docker is touched: a shim on PATH records every call and fails on demand
 import os
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEPLOY = REPO_ROOT / "scripts" / "deploy.sh"
+
+# The script runs with its shebang and a PATH shim, which Windows cannot do; CI covers it.
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX shell and exec bits")
 
 FAKE_DOCKER = r"""#!/usr/bin/env bash
 echo "$*|APP_IMAGE=${APP_IMAGE:-}" >> "$FAKE_LOG"
@@ -51,7 +55,7 @@ def run_deploy(env: dict[str, str]) -> tuple[subprocess.CompletedProcess[str], l
         [str(DEPLOY)], env=env, capture_output=True, text=True, check=False
     )
     log = Path(env["FAKE_LOG"])
-    return result, log.read_text().splitlines() if log.exists() else []
+    return result, log.read_text(encoding="utf-8").splitlines() if log.exists() else []
 
 
 def test_success_removes_old_images_and_keeps_the_new_one(sandbox: dict[str, str]) -> None:
