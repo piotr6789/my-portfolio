@@ -20,8 +20,9 @@ export MYPORTFOLIO_GID="${MYPORTFOLIO_GID:-$(id -g)}"
 COMPOSE=(docker compose -f deploy/docker-compose.yml)
 IMAGE_REPO="${IMAGE_REPO:-myportfolio}"
 CONTAINER="${CONTAINER:-myportfolio}"
-DATA_DIR="${DATA_DIR:-data}"
-BACKUP_DIR="${BACKUP_DIR:-backups}"
+# the production folder (PORTFOLIO_HOME) holds data/ and .env; without it the checkout itself does
+DATA_DIR="${DATA_DIR:-${PORTFOLIO_HOME:-.}/data}"
+BACKUP_DIR="${BACKUP_DIR:-${PORTFOLIO_HOME:-.}/backups}"
 BACKUPS_TO_KEEP="${BACKUPS_TO_KEEP:-5}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-120}"
 

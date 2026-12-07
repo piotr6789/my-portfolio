@@ -10,7 +10,7 @@ Tick boxes in the PR that completes the item.
 - [x] Roadmap, design direction, monitoring and repo-structure docs
 - [x] Production repo structure (`backend/`, `frontend/`, `deploy/`, `scripts/`, `.github/`)
 - [x] uv, ruff, mypy, pytest, pre-commit, Makefile
-- [x] Dockerfile + docker-compose (+ `monitoring` profile with Prometheus and Grafana)
+- [x] Dockerfile + docker-compose (joins the central monitoring hub, ADR-0009)
 - [x] CI (lint, types, tests+coverage, docker build + smoke test), security workflow, Dependabot, PR template
 - [x] `/health`, `/ready`, JSON structured logs, `/metrics`, request IDs
 - [x] `Money` / `Currency` / price unit value types with property tests
@@ -55,11 +55,13 @@ Tick boxes in the PR that completes the item.
       `domain/income.py`); TWR waits for real price history
 - [x] Coverage gates: `domain/` ≥ 95% (all domain modules are at 99-100%)
 
-## Phase 4 — Monitoring
-- [ ] `docker compose --profile monitoring`: Prometheus, Grafana, Loki, Alloy
-- [ ] Provisioned Grafana dashboards (API latency/errors, imports, price freshness, web vitals)
-- [ ] Browser Web Vitals beacon → `/metrics`
-- [ ] Lighthouse CI + performance budgets in the pipeline
+## Phase 4 — Monitoring (done, with the central hub, ADR-0009)
+- [x] Plugged into `my-monitoring` (Prometheus, Loki + Alloy, Grafana) over the shared `monitoring` network; scrape
+      target registered through the App Launcher catalog; logs opted in by container labels
+- [x] Dashboards (folder *MyPortfolio*) and alert rules live in the hub repository
+- [x] Browser Web Vitals beacon -> `/metrics` (`frontend/static/js/vitals.js`, `POST /api/telemetry/vitals`)
+- [x] Lighthouse CI + performance budgets in the pipeline (`deploy/lighthouserc.json`)
+- [x] App state gauges (price freshness, refresh failures and reasons, provider budget, import issues, backups)
 
 ## Phase 5 — Screens (on demo data)
 - [x] App shell + navigation, loading/empty/error states (error pages for the browser, JSON errors kept for
