@@ -118,19 +118,19 @@ def test_data_is_backed_up_and_old_backups_are_pruned(
     assert any(not name.startswith("data-2020") for name in remaining)  # fresh backup kept
 
 
+FAKE_TAR = r"""#!/usr/bin/env bash
+[ "$1" = "-czf" ] && [ "$2" != "-" ] && exit 2
+exec "$REAL_TAR" "$@"
+"""
+
+
 def test_backup_is_piped_out_of_tar_and_skips_nested_backups(
     sandbox: dict[str, str], tmp_path: Path
 ) -> None:
     # GNU tar reads "C:/..." as an archive on a remote host, so the script must never hand tar the
     # archive name. This shim refuses that, which a Linux path alone would not reveal.
     shim = tmp_path / "bin" / "tar"
-    shim.write_text(
-        '#!/usr/bin/env bash
-[ "$1" = "-czf" ] && [ "$2" != "-" ] && exit 2
-exec "$REAL_TAR" "$@"
-',
-        encoding="utf-8",
-    )
+    shim.write_text(FAKE_TAR, encoding="utf-8")
     shim.chmod(shim.stat().st_mode | stat.S_IEXEC)
     real_tar = shutil.which("tar")
     assert real_tar is not None
