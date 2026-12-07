@@ -5,7 +5,7 @@
 ## Update 2026-12-07 (merged and deployed on the Windows PC)
 
 - Everything below is merged and deployed. The self-hosted runner `portfolio-pc` lives in
-  `C:ctions-runner-portfolio` and starts from a Startup shortcut; production data and keys are in
+  `C:\actions-runner-portfolio` and starts from a Startup shortcut; production data and keys are in
   `C:\projekty\my-portfolio-prod`. The owner's statements are imported there.
 - The first Windows deploy failed in the pre-deploy backup (GNU tar and drive letters); fixed.
 - Next: the owner reviews the warnings on `/import`, turns Monitoring on in the App Launcher, and compares
