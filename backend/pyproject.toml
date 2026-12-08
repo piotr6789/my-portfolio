@@ -4,14 +4,14 @@ version = "0.1.0"
 description = "Private, local-first stock portfolio tracker"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.115",
+    "fastapi>=0.165.1",
     "uvicorn[standard]>=0.54.0",
-    "pydantic-settings>=2.6",
+    "pydantic-settings>=2.16.4",
     "structlog>=24.4",
     "prometheus-client>=0.21",
     "jinja2>=3.1.6",
     "httpx>=0.29.0",
-    "sqlalchemy>=2.1.9",
+    "sqlalchemy>=2.1.10",
     "alembic>=1.20.1",
     "tzdata>=2024.1",  # Windows has no system time zone database
 ]
@@ -20,7 +20,7 @@ dependencies = [
 dev = [
     "pytest>=8.3",
     "pytest-cov>=6.0",
-    "hypothesis>=6.120",
+    "hypothesis>=6.170.28",
     "ruff>=0.8",
     "mypy>=1.13",
     "pre-commit>=4.0",
