@@ -166,3 +166,11 @@ The whole portfolio is computed in the chosen currency, not converted at the end
 payment, deposit and past valuation uses the rates of its own day (cross rate through PLN, `InCurrency`).
 So returns differ between currencies: in PLN they include the exchange rate's moves, in USD a US stock's
 result is its price alone. The tax estimate and IKE contribution limits stay in PLN.
+
+## Moves between own accounts, and the whole-period return
+
+A deposit or withdrawal marked `internal` is money moved between the owner's accounts. It counts for the
+single account, not for the whole portfolio (totals, XIRR, period returns).
+
+The "whole period" return is the result divided by the money paid in from outside less what was taken out.
+Shorter periods keep Modified Dietz, which weighs each payment by how long it was invested.

@@ -1,6 +1,7 @@
 """Reads and writes of the domain objects. Imports are idempotent: an entry whose natural key is
 already stored is skipped, never duplicated or overwritten (the ledger is immutable)."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -9,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from myportfolio.db.codec import from_row, to_row
 from myportfolio.db.models import AccountRow, LedgerEntryRow, TargetRow
-from myportfolio.domain.ledger import Account, AccountKind, AnyEntry
+from myportfolio.domain.ledger import Account, AccountKind, AnyEntry, Deposit, Withdrawal
 from myportfolio.domain.money import Currency
 from myportfolio.domain.targets import validate_targets
 
@@ -51,6 +52,19 @@ def save_entries(session: Session, entries: list[AnyEntry]) -> SaveResult:
         session.add(to_row(entry))
         added += 1
     return SaveResult(added, len(entries) - added)
+
+
+def mark_own_transfers(session: Session, entries: Iterable[AnyEntry]) -> None:
+    """Rows imported before moves between own accounts were recognised get the mark. Only this
+    classification is added; amounts and dates are never touched."""
+    marked = {e.key for e in entries if isinstance(e, Deposit | Withdrawal) and e.internal}
+    if not marked:
+        return
+    for row in session.scalars(
+        select(LedgerEntryRow).where(LedgerEntryRow.natural_key.in_(marked))
+    ):
+        if not row.payload.get("internal"):
+            row.payload = {**row.payload, "internal": True}
 
 
 def load_entries(session: Session) -> list[AnyEntry]:

@@ -106,7 +106,7 @@ def map_statement(export: ParsedExport, account: Account) -> MappedStatement:
         match op.type:
             case "Deposit" | "IKE deposit" | "Transfer":
                 kind = Deposit if op.amount > 0 else Withdrawal
-                entries.append((op, kind(account.id, day, key(op), money)))
+                entries.append((op, kind(account.id, day, key(op), money, _between_accounts(op))))
             case "Withdrawal":
                 kind = Withdrawal if op.amount < 0 else Deposit
                 entries.append((op, kind(account.id, day, key(op), money)))
@@ -248,6 +248,15 @@ def _see(
         ),
     )
     return currency
+
+
+def _between_accounts(op: CashOperation) -> bool:
+    """XTB books a move between two accounts of one client as a "Transfer" (with a currency
+    exchange) or, into IKE, as an "IKE deposit" whose comment says so on both sides."""
+    comment = op.comment.lower()
+    return op.type == "Transfer" or comment.startswith(
+        ("transfer in operation", "transfer out operation")
+    )
 
 
 def _map_trade(

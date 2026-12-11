@@ -47,6 +47,7 @@ def _need(condition: bool, message: str) -> None:
 @dataclass(frozen=True)
 class Deposit(Entry):
     amount: Money
+    internal: bool = False  # moved from another of the owner's accounts, not paid in from outside
 
     def __post_init__(self) -> None:
         _need(self.amount.amount > 0, "a deposit must be positive")
@@ -55,6 +56,7 @@ class Deposit(Entry):
 @dataclass(frozen=True)
 class Withdrawal(Entry):
     amount: Money
+    internal: bool = False  # moved to another of the owner's accounts, not taken out
 
     def __post_init__(self) -> None:
         _need(self.amount.amount > 0, "a withdrawal must be positive")

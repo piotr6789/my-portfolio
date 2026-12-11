@@ -17,7 +17,7 @@ from sqlalchemy import Engine, delete
 
 from myportfolio.db.market import upsert_instrument
 from myportfolio.db.models import LedgerEntryRow, MetaRow
-from myportfolio.db.repository import save_accounts, save_entries
+from myportfolio.db.repository import mark_own_transfers, save_accounts, save_entries
 from myportfolio.db.session import session_scope
 from myportfolio.demo.snapshot import DemoInstrument
 from myportfolio.importers.xtb.mapper import (
@@ -123,6 +123,7 @@ def _store(engine: Engine, mapped: MappedStatement) -> tuple[int, int]:
             save_accounts(session, [mapped.account])
             session.flush()
         result = save_entries(session, list(mapped.entries))
+        mark_own_transfers(session, mapped.entries)
         return result.added, result.skipped
 
 

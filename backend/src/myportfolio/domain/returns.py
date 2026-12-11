@@ -120,14 +120,18 @@ def compute_returns(
 ) -> ReturnsSummary:
     """Returns of the whole portfolio, or of one account, as of ``as_of``.
 
-    Deposits and withdrawals are converted at the last rate before their day, the terminal value
-    (the caller's valuation of positions, futures result and cash) enters on ``as_of``."""
+    For the whole portfolio, moves between the owner's accounts are not deposits or withdrawals;
+    for one account they are. Deposits and withdrawals are converted at the last rate before
+    their day, the terminal value (the caller's valuation of positions, futures result and cash)
+    enters on ``as_of``."""
     deposits = withdrawals = ZERO
     flows: list[tuple[date, Decimal]] = []
     for entry in entries:
         if entry.on > as_of or (account_id is not None and entry.account_id != account_id):
             continue
-        if isinstance(entry, Deposit | Withdrawal):
+        if isinstance(entry, Deposit | Withdrawal) and (
+            account_id is not None or not entry.internal
+        ):
             amount = entry.amount.amount * rate_before(fx, entry.amount.currency, entry.on)
             if isinstance(entry, Deposit):
                 deposits += amount

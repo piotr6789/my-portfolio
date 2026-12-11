@@ -143,3 +143,10 @@ one) creates no duplicates; the position-level rows use `Position ID`.
   reports it and does not alter amounts.
 - To stop showing a warning you have checked, put a distinguishing piece of its text on a line in
   `data/imports/confirmed.txt` (lines starting with `#` are comments). The file stays local.
+
+## Moves between own accounts (verified on real statements, 2026-12-11)
+
+`Transfer` operations (comment "Currency conversion, X to Y from TA ...") and `IKE deposit` operations whose
+comment starts with "Transfer in/out operation" move money between accounts of one client. They are imported
+as deposits and withdrawals with `internal` set. Importing again adds the mark to rows stored without it.
+`Withdrawal` operations are money leaving XTB (to a bank account or card).

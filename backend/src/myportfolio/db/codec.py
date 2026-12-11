@@ -78,6 +78,7 @@ def from_row(row: LedgerEntryRow) -> AnyEntry:
     values = {
         f.name: _decode(f.type, row.payload[f.name])
         for f in fields(cls)
-        if f.name not in BASE_FIELDS
+        # a field added later is missing from older rows and keeps its default
+        if f.name not in BASE_FIELDS and f.name in row.payload
     }
     return cls(account_id=row.account_id, on=row.occurred_on, key=row.natural_key, **values)  # type: ignore[no-any-return]

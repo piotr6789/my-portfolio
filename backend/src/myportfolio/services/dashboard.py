@@ -6,7 +6,8 @@ charts and text is the web layer's job.
 
 Semantics shown on screen:
 * the headline change and return are *period* figures that exclude deposits and withdrawals
-  (Modified Dietz), so adding money never looks like a gain;
+  (Modified Dietz), so adding money never looks like a gain; for the whole period the percentage
+  is simply the result over the money paid in (less what was taken out);
 * a holding is one instrument across all accounts, and its pill is the result since purchase;
 * a sleeve's figures cover the whole life of the portfolio, including what has been sold
   (``domain/lifetime.py``; no percentage for futures, which have no cost basis).
@@ -243,12 +244,17 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
             * rate_before(ctx.fx, e.amount.currency, e.on),
         )
         for e in ctx.entries
-        if isinstance(e, Deposit | Withdrawal) and start < e.on <= ctx.as_of
+        if isinstance(e, Deposit | Withdrawal) and not e.internal and start < e.on <= ctx.as_of
     ]
     start_value = valuation(start).total_value_pln
     result = modified_dietz(start_value, now.total_value_pln, flows, start, ctx.as_of)
     net_flows = sum((amount for _, amount in flows), ZERO)
     change = result.gain if result else now.total_value_pln - start_value - net_flows
+    return_pct = result.return_pct if result else None
+    if period == "ALL":
+        # over the whole life the plain question is: what did the money paid in turn into?
+        paid_in = start_value + net_flows
+        return_pct = change / paid_in * 100 if paid_in > 0 else None
 
     acquired = {
         key: book.open_lots[0].acquired
@@ -340,7 +346,7 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
         start=start,
         total_pln=total,
         change_pln=change,
-        return_pct=result.return_pct if result else None,
+        return_pct=return_pct,
         series=tuple(
             (day, valuation(day).total_value_pln) for day in _sample_dates(period, ctx.as_of, start)
         ),
