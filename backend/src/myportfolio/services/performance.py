@@ -1,12 +1,12 @@
-"""The "result over time" block of the dashboard: the whole portfolio next to market indices."""
+"""The "result over time" block of the dashboard: the whole portfolio next to what the same money
+would have done in market indices."""
 
 from dataclasses import dataclass
 from datetime import date, timedelta
-from decimal import Decimal
 
 from myportfolio.domain.fx import rate_before
 from myportfolio.domain.ledger import Deposit, Withdrawal
-from myportfolio.domain.performance import PerformancePoint, benchmark_returns, performance_series
+from myportfolio.domain.performance import PerformancePoint, index_values, performance_series
 from myportfolio.domain.portfolio import value_portfolio
 from myportfolio.services.dashboard import PortfolioContext, period_start
 
@@ -21,7 +21,7 @@ POINTS = 60
 class BenchmarkLine:
     key: str
     name: str
-    returns: tuple[Decimal, ...] | None  # one per portfolio point; None: not enough prices
+    points: tuple[PerformancePoint, ...] | None  # on the portfolio's days; None: no prices
 
 
 @dataclass(frozen=True)
@@ -67,11 +67,13 @@ def build_performance(ctx: PortfolioContext, period: str) -> PerformanceData:
         for e in ctx.entries
         if isinstance(e, Deposit | Withdrawal) and not e.internal and start < e.on <= ctx.as_of
     ]
-    points = performance_series(values, flows)
-    days = [p.day for p in points]
+    whole = period == "ALL"
+    points = performance_series(values, flows, over_paid_in=whole)
+    days = [day for day, _ in values]
     lines = []
     for key, name in BENCHMARKS:
         benchmark = ctx.benchmarks.get(key)
-        returns = benchmark_returns(benchmark, days, ctx.fx) if benchmark else None
-        lines.append(BenchmarkLine(key, name, returns))
+        worth = index_values(benchmark, values[0][1], flows, days, ctx.fx) if benchmark else None
+        line = performance_series(worth, flows, over_paid_in=whole) if worth else None
+        lines.append(BenchmarkLine(key, name, line))
     return PerformanceData(period, points, tuple(lines))

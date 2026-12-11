@@ -1,16 +1,15 @@
-"""Performance over time, comparable with a market index.
+"""Performance over time, next to what the same money would have done in a market index.
 
-The portfolio's line is the time-weighted return: the chain of the returns between consecutive
-sample days, each excluding the money moved in or out (Modified Dietz). Deposits therefore never
-look like gains, which is what makes the line comparable with an index. The amount next to it is
-the plain result: value now - value at the start - net money put in."""
+The portfolio's figure on each day is computed like the headline of the value card: the result
+(value - starting value - net money put in) as a Modified Dietz return, or, over the whole life of
+the portfolio, over the money paid in. An index gets exactly the same money on the same days: the
+starting value buys it on the first day, every deposit buys more and every withdrawal sells."""
 
 from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
-from itertools import pairwise
 
 from myportfolio.domain.fx import FxRates
 from myportfolio.domain.money import Currency
@@ -25,7 +24,7 @@ STALE_AFTER = timedelta(days=10)
 @dataclass(frozen=True)
 class PerformancePoint:
     day: date
-    return_pct: Decimal  # time-weighted, since the first point
+    return_pct: Decimal  # since the first point
     gain: Decimal  # money earned or lost since the first point
 
 
@@ -38,50 +37,60 @@ class Benchmark:
 
 
 def performance_series(
-    values: Sequence[tuple[date, Decimal]], flows: Sequence[tuple[date, Decimal]]
+    values: Sequence[tuple[date, Decimal]],
+    flows: Sequence[tuple[date, Decimal]],
+    *,
+    over_paid_in: bool = False,
 ) -> tuple[PerformancePoint, ...]:
-    """``values`` are the portfolio's value on ascending sample days, ``flows`` the external money
-    (deposits positive). A flow belongs to the stretch that ends on or after its day."""
+    """``values`` on ascending days, the first being the starting point; ``flows`` the external
+    money (deposits positive). ``over_paid_in`` is the whole-life measure. A day without any money
+    at work shows 0%."""
     if not values:
         return ()
-    points = [PerformancePoint(values[0][0], ZERO, ZERO)]
-    growth = Decimal(1)
-    gain = ZERO
-    for (start, before), (end, after) in pairwise(values):
-        moved = [(day, amount) for day, amount in flows if start < day <= end]
+    start, start_value = values[0]
+    points = [PerformancePoint(start, ZERO, ZERO)]
+    for day, value in values[1:]:
+        moved = [(on, amount) for on, amount in flows if start < on <= day]
         net = sum((amount for _, amount in moved), ZERO)
-        step = after - before - net
-        gain += step
-        result = modified_dietz(before, after, moved, start, end)
-        if result is not None:
-            growth *= 1 + result.return_pct / HUNDRED
-        elif before + net > 0:
-            # the first money arrived on the last day: it was all the capital there was
-            growth *= 1 + step / (before + net)
-        points.append(PerformancePoint(end, (growth - 1) * HUNDRED, gain))
+        gain = value - start_value - net
+        if over_paid_in:
+            paid_in = start_value + net
+            pct = gain / paid_in * HUNDRED if paid_in > 0 else ZERO
+        else:
+            result = modified_dietz(start_value, value, moved, start, day)
+            pct = result.return_pct if result else ZERO
+        points.append(PerformancePoint(day, pct, gain))
     return tuple(points)
 
 
-def benchmark_returns(
-    benchmark: Benchmark, days: Sequence[date], fx: FxRates
-) -> tuple[Decimal, ...] | None:
-    """The index's change since the first day, in percent, measured in the currency ``fx``
+def index_values(
+    benchmark: Benchmark,
+    start_value: Decimal,
+    flows: Sequence[tuple[date, Decimal]],
+    days: Sequence[date],
+    fx: FxRates,
+) -> tuple[tuple[date, Decimal], ...] | None:
+    """What the money would be worth on each day had it been in the index, in the currency ``fx``
     converts to (so a dollar index includes what the dollar did).
 
-    ``None`` when its prices do not cover the whole stretch: a line starting later would compare
-    different periods."""
+    ``None`` when the index's prices do not cover the whole stretch: a line starting later would
+    compare different periods."""
     known = sorted(benchmark.closes)
     if not known or not days:
         return None
     if known[0] > days[0] + START_SLACK or known[-1] < days[-1] - STALE_AFTER:
         return None
 
-    def value(day: date) -> Decimal:
+    def price(day: date) -> Decimal:
         close_day = known[max(bisect_right(known, day) - 1, 0)]
         return benchmark.closes[close_day] * fx.rate_on_or_before(benchmark.currency, day)
 
     try:
-        base = value(days[0])
-        return tuple((value(day) / base - 1) * HUNDRED for day in days)
+        start_units = start_value / price(days[0])
+        bought = [(on, amount / price(on)) for on, amount in flows if on > days[0]]
+        return tuple(
+            (day, (start_units + sum((u for on, u in bought if on <= day), ZERO)) * price(day))
+            for day in days
+        )
     except KeyError:  # no exchange rate for the index's currency
         return None
