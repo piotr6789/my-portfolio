@@ -27,8 +27,8 @@ The focus is polishing the web app.
    pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
 
 Done 2026-12-11: a dashboard card with the result over time next to S&P 500 and WIG (own period switch).
-To check after deploy: whether EODHD serves `WIG.INDX` on the free plan (the card names an index it has no
-prices for); its free history is about a year, so WIG may be missing from the longest view.
+Checked after deploy: EODHD serves `WIG.INDX` on the free plan, but only about a year of it, so the
+whole-period view has no WIG line when the portfolio is older.
 
 Done 2026-12-11: the period switch always sits under the value; donut slices show the full name and
 the result on hover. All figures were recomputed independently from the statements and raw prices.
