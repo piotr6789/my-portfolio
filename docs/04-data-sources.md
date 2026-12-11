@@ -88,3 +88,5 @@ Stored in `.env` (gitignored), documented in `.env.example`. Never log keys.
   afterwards, so it can take days. An instrument the provider does not know keeps the estimate from trade
   prices, and the dashboard says so.
 
+Since 2026-12-11 missing history can be filled from Yahoo Finance, opt-in (ADR-0010,
+`services/full_history.py`, `providers/yahoo.py`). It only writes days that have no price yet.

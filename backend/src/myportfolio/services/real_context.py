@@ -14,12 +14,11 @@ from itertools import pairwise
 from myportfolio.demo.engine import instruments_from_snapshot
 from myportfolio.demo.ledger import DemoLedger
 from myportfolio.demo.snapshot import Snapshot
-from myportfolio.domain.ledger import AnyEntry, Buy, FutureTrade, Sell, positions
+from myportfolio.domain.ledger import AnyEntry, Buy, FutureTrade, Sell
 from myportfolio.domain.money import Currency
 from myportfolio.domain.portfolio import Sleeve
 from myportfolio.services.dashboard import PortfolioContext
 
-CHART_DAYS = 365
 COVERAGE_SLACK_DAYS = 7  # weekends and holidays at the start of a holding
 
 
@@ -80,26 +79,17 @@ class RealFx:
         return self._snapshot.fx_rate(currency.value, max(day, earliest))
 
 
-def _approximate_history(
-    snapshot: Snapshot, entries: Sequence[AnyEntry], as_of: date
-) -> tuple[str, ...]:
-    """Instruments held during the last year (the longest chart) whose closes do not reach back to
-    when that holding began, so part of their path is estimated from the trade prices."""
-    since = as_of - timedelta(days=CHART_DAYS)
-    held = {symbol for (_, symbol) in positions(entries)}
+def _approximate_history(snapshot: Snapshot, entries: Sequence[AnyEntry]) -> tuple[str, ...]:
+    """Instruments whose closes do not reach back to their first purchase, so part of their path
+    on the chart of the whole period is estimated from the trade prices."""
     bought: dict[str, date] = {}
-    sold: dict[str, date] = {}
     for entry in entries:
         if isinstance(entry, Buy):
             bought[entry.symbol] = min(bought.get(entry.symbol, entry.on), entry.on)
-        elif isinstance(entry, Sell):
-            sold[entry.symbol] = max(sold.get(entry.symbol, entry.on), entry.on)
     first_close = {i.symbol: min(i.closes) for i in snapshot.instruments if i.closes}
     missing = []
     for symbol, first in bought.items():
-        if symbol not in held and sold.get(symbol, since) <= since:
-            continue
-        needed = max(first, since) + timedelta(days=COVERAGE_SLACK_DAYS)
+        needed = first + timedelta(days=COVERAGE_SLACK_DAYS)
         if symbol not in first_close or first_close[symbol] > needed:
             missing.append(symbol)
     return tuple(sorted(missing))
@@ -121,5 +111,5 @@ def real_context(
         fx=RealFx(snapshot, as_of),
         as_of=as_of,
         targets=dict(targets or {}),
-        approximate_history=_approximate_history(snapshot, ledger.entries, as_of),
+        approximate_history=_approximate_history(snapshot, ledger.entries),
     )

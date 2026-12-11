@@ -55,6 +55,19 @@ def test_the_period_changes_the_change_but_not_the_total(demo_client: TestClient
     assert week != year
 
 
+@pytest.mark.parametrize(
+    ("period", "button", "label"),
+    [("YTD", "YTD", "od początku roku"), ("ALL", "Całość", "od pierwszego zakupu")],
+)
+def test_year_to_date_and_the_whole_period_can_be_chosen(
+    demo_client: TestClient, period: str, button: str, label: str
+) -> None:
+    html = demo_client.get("/", params={"period": period}).text
+    assert re.search(rf'aria-pressed="true"[^>]*>{button}<', html)
+    assert label in html
+    assert demo_client.get("/partials/dashboard", params={"period": period}).status_code == 200
+
+
 def test_invalid_period_is_rejected(demo_client: TestClient) -> None:
     assert demo_client.get("/", params={"period": "5Y"}).status_code == 422
     assert demo_client.get("/partials/dashboard", params={"period": "x"}).status_code == 422
@@ -226,6 +239,13 @@ class TestSleevesAndSections:
         html = demo_client.get("/").text
         assert format_money(Money(data.dividends_net_12m_pln, Currency.PLN)) in html
         assert html.count('class="bar') >= 6
+
+    def test_each_dividend_bar_tells_its_month_and_amount(self, demo_client: TestClient) -> None:
+        for path in ("/", "/accounts?view=dividends"):
+            html = demo_client.get(path).text
+            tips = re.findall(r'data-tip="([^"]+)"', html)
+            assert len(tips) == 12
+            assert all(re.match(r"\w{3} 20\d\d: .*zł$", tip) for tip in tips)
 
     def test_accounts_card_lists_every_account(self, demo_client: TestClient) -> None:
         html = demo_client.get("/").text

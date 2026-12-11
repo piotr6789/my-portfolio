@@ -139,8 +139,15 @@ def upsert_instrument(session: Session, item: DemoInstrument) -> None:
 
 
 def store_closes(session: Session, symbol: str, source: str, closes: dict[date, Decimal]) -> None:
-    """Replace the stored closes of one instrument."""
-    session.execute(delete(PricePointRow).where(PricePointRow.symbol == symbol))
+    """Replace one instrument's closes from the first day given: history older than what a
+    provider returns (a free plan often stops at a year) is kept."""
+    if not closes:
+        return
+    session.execute(
+        delete(PricePointRow).where(
+            PricePointRow.symbol == symbol, PricePointRow.day >= min(closes)
+        )
+    )
     session.add_all(
         PricePointRow(symbol=symbol, day=d, close=c, source=source) for d, c in closes.items()
     )

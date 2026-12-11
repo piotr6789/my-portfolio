@@ -46,6 +46,10 @@ class Settings(BaseSettings):
         le=1440,
         description="How often US quotes are refreshed during the session; Europe uses double",
     )
+    yahoo_history: bool = Field(
+        default=False,
+        description="Opt-in: fill missing price history from Yahoo Finance (unofficial, ADR-0010)",
+    )
     backups: bool = Field(
         default=True, description="Write a verified backup of the real data once a day (real mode)"
     )

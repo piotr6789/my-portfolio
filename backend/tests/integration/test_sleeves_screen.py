@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from myportfolio.domain.money import Currency, Money
 from myportfolio.domain.portfolio import Sleeve
+from myportfolio.services.dashboard import build_dashboard_data
 from myportfolio.services.holdings import build_sleeve_page
 from myportfolio.web.formatting import format_money
 from myportfolio.web.sleeves_view import build_sleeve_screen, parse_sleeve, sleeve_tabs
@@ -121,3 +122,17 @@ def test_a_sleeve_with_nothing_held_says_so_instead_of_showing_a_futures_table(
     html = demo_client.get("/sleeves", params={"sleeve": "core"}).text
     assert "brak otwartych pozycji" in html
     assert "<table" not in html
+
+
+@pytest.mark.parametrize("sleeve", ["core", "satellite"])
+def test_the_since_the_start_figure_matches_the_dashboard(
+    demo_client: TestClient, sleeve: str
+) -> None:
+    context = demo_client.app.state.portfolio  # type: ignore[attr-defined]
+    card = next(s for s in build_dashboard_data(context, "1M").sleeves if s.sleeve.value == sleeve)
+    page = page_for(demo_client, Sleeve(sleeve))
+    assert page.lifetime_pl_pln == card.lifetime_pl_pln
+    assert page.lifetime_return_pct == card.lifetime_return_pct
+    html = demo_client.get("/sleeves", params={"sleeve": sleeve}).text
+    assert "obecne pozycje, od zakupu" in html
+    assert "od początku portfela, ze sprzedanymi i dywidendami" in html

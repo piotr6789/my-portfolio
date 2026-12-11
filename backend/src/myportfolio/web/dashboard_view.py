@@ -1,7 +1,9 @@
 """Turns the engine's ``DashboardData`` into what the dashboard template shows: Polish text
 fragments, money objects and chart geometry. No calculations of its own."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 
 from myportfolio.domain.money import Money
@@ -19,17 +21,26 @@ from myportfolio.web.charts import (
 from myportfolio.web.display import shown
 from myportfolio.web.formatting import format_date, format_money, format_percent
 
-PERIODS = tuple((key, key) for key in ("1D", "1W", "1M", "3M", "1Y"))
+PERIODS = (*((key, key) for key in ("1D", "1W", "1M", "3M", "1Y", "YTD")), ("ALL", "Całość"))
 PERIOD_LABELS = {
     "1D": "dziś",
     "1W": "ostatni tydzień",
     "1M": "ostatni miesiąc",
     "3M": "ostatnie 3 miesiące",
     "1Y": "ostatni rok",
+    "YTD": "od początku roku",
+    "ALL": "od pierwszego zakupu",
 }
 MONTHS = ("sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru")
 HUNDRED = Decimal(100)
 DONUT_TONES = 12
+
+
+def month_tips(by_month: Sequence[tuple[date, Decimal]]) -> tuple[str, ...]:
+    return tuple(
+        f"{MONTHS[day.month - 1]} {day.year}: {format_money(shown(value))}"
+        for day, value in by_month
+    )
 
 
 def _pln(amount: Decimal) -> Money:
@@ -85,6 +96,7 @@ class DashboardView:
     donut_aria: str
     companies: int
     bars: tuple[Bar, ...]
+    bar_tips: tuple[str, ...]  # "lis 2026: 12,34 zł"
     months: tuple[str, ...]
     current_month: int
     dividend_total: Money
@@ -171,6 +183,7 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         donut_aria=aria,
         companies=len(spot),
         bars=bar_chart([max(value, Decimal(0)) for _, value in data.dividends_by_month]),
+        bar_tips=month_tips(data.dividends_by_month),
         months=tuple(MONTHS[month.month - 1] for month, _ in data.dividends_by_month),
         current_month=len(data.dividends_by_month) - 1,
         dividend_total=_pln(data.dividends_net_12m_pln),

@@ -8,7 +8,7 @@ from myportfolio.demo.ledger import DemoLedger, build_demo_ledger
 from myportfolio.demo.snapshot import load_snapshot
 from myportfolio.domain.fx import rate_before
 from myportfolio.domain.income import dividend_summary
-from myportfolio.domain.ledger import Deposit, Withdrawal
+from myportfolio.domain.ledger import Buy, Deposit, Withdrawal
 from myportfolio.domain.portfolio import Sleeve
 from myportfolio.services.dashboard import (
     PERIOD_DAYS,
@@ -17,6 +17,7 @@ from myportfolio.services.dashboard import (
     _month_starts,
     _sample_dates,
     build_dashboard_data,
+    period_start,
 )
 
 D = Decimal
@@ -63,6 +64,35 @@ class TestSampling:
         ]
 
 
+class TestOpenEndedPeriods:
+    def test_fixed_periods_count_back_from_today(self, ledger: DemoLedger) -> None:
+        for period, days in PERIOD_DAYS.items():
+            assert period_start(period, AS_OF, ledger.entries) == AS_OF - timedelta(days=days)
+
+    def test_year_to_date_starts_at_the_close_of_last_year(self, ledger: DemoLedger) -> None:
+        assert period_start("YTD", AS_OF, ledger.entries) == date(2025, 12, 31)
+
+    def test_the_whole_period_starts_just_before_the_first_purchase(
+        self, ledger: DemoLedger
+    ) -> None:
+        first = min(e.on for e in ledger.entries if isinstance(e, Buy))
+        assert period_start("ALL", AS_OF, ledger.entries) == first - timedelta(days=1)
+
+    @pytest.mark.parametrize("period", ["YTD", "ALL"])
+    def test_the_chart_covers_the_period_without_too_many_points(
+        self, ctx: PortfolioContext, period: str
+    ) -> None:
+        data = build_dashboard_data(ctx, period)
+        days = [day for day, _ in data.series]
+        assert days[0] == data.start
+        assert days[-1] == AS_OF
+        assert len(days) <= 62
+
+    def test_early_january_still_draws_a_week(self) -> None:
+        days = _sample_dates("YTD", date(2026, 1, 2), date(2025, 12, 31))
+        assert (days[0], len(days)) == (date(2025, 12, 26), 8)
+
+
 class TestHeadline:
     def test_unknown_period_is_rejected(self, ctx: PortfolioContext) -> None:
         with pytest.raises(ValueError, match="unknown period"):
@@ -75,7 +105,7 @@ class TestHeadline:
         data = build_dashboard_data(ctx, period)
         assert data.total_pln == value_demo_portfolio(ledger).total_value_pln
         assert data.as_of == AS_OF
-        assert data.start == AS_OF - timedelta(days=PERIOD_DAYS[period])
+        assert data.start == period_start(period, AS_OF, ledger.entries)
 
     @pytest.mark.parametrize("period", PERIOD_KEYS)
     def test_change_excludes_deposits_and_withdrawals(

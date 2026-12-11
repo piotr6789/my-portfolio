@@ -21,7 +21,7 @@
 {% if not screen.page.holdings and not screen.page.futures %}
 <section class="card empty-state" aria-label="Pusty portfel {{ screen.page.name }}">
   <h2>{{ screen.page.name }}: brak otwartych pozycji</h2>
-  <p>Wynik tego portfela od początku, razem ze sprzedanymi pozycjami, pokazuje pulpit.</p>
+  <p>Od początku portfela, ze sprzedanymi pozycjami i dywidendami: <strong class="num text-{{ screen.page.lifetime_pl_pln|signclass }}">{{ screen.page.lifetime_pl_pln|spln }}</strong></p>
   <p><a class="btn btn--primary" href="/">Przejdź do pulpitu</a></p>
 </section>
 {% else %}
@@ -32,7 +32,12 @@
     <div class="stat-delta">
       {{ pill(screen.page.return_pct) }}
       <span class="num text-{{ screen.unrealized.amount|signclass }}">{{ screen.unrealized|smoney }}</span>
-      <span class="muted">{% if screen.page.futures %}niezrealizowany wynik{% else %}od zakupu{% endif %} · {{ screen.weight|pct }} portfela</span>
+      <span class="muted">{% if screen.page.futures %}niezrealizowany wynik{% else %}obecne pozycje, od zakupu{% endif %} · {{ screen.weight|pct }} portfela</span>
+    </div>
+    <div class="stat-delta">
+      {{ pill(screen.page.lifetime_return_pct) }}
+      <span class="num text-{{ screen.page.lifetime_pl_pln|signclass }}">{{ screen.page.lifetime_pl_pln|spln }}</span>
+      <span class="muted">od początku portfela, ze sprzedanymi i dywidendami</span>
     </div>
     {{ target_line(screen.page.gap) }}
     {% if screen.page.holdings %}

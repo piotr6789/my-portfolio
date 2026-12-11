@@ -49,6 +49,8 @@
   font-weight: 700;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
+.segmented { flex-wrap: wrap; }
+.segmented button { white-space: nowrap; }
 .segmented button:hover { color: var(--text); }
 .segmented button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 
