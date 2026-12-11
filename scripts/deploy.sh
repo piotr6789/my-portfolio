@@ -13,9 +13,16 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-# the container runs as the host user so the bind-mounted data directory is writable
-export MYPORTFOLIO_UID="${MYPORTFOLIO_UID:-$(id -u)}"
-export MYPORTFOLIO_GID="${MYPORTFOLIO_GID:-$(id -g)}"
+# On Linux and macOS the container runs as the host user so the bind-mounted data directory is
+# writable. On Windows it keeps the image's user: Git Bash reports an id that no other way of starting
+# the app uses, and files written by one user would be read-only for the other.
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) ;;
+  *)
+    export MYPORTFOLIO_UID="${MYPORTFOLIO_UID:-$(id -u)}"
+    export MYPORTFOLIO_GID="${MYPORTFOLIO_GID:-$(id -g)}"
+    ;;
+esac
 
 COMPOSE=(docker compose -f deploy/docker-compose.yml)
 IMAGE_REPO="${IMAGE_REPO:-myportfolio}"

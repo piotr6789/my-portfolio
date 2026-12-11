@@ -21,6 +21,8 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX s
 
 FAKE_DOCKER = r"""#!/usr/bin/env bash
 echo "$*|APP_IMAGE=${APP_IMAGE:-}" >> "$FAKE_LOG"
+user="${MYPORTFOLIO_UID-unset}:${MYPORTFOLIO_GID-unset}"
+[ -n "${FAKE_USER_LOG:-}" ] && echo "$user" >> "$FAKE_USER_LOG"
 case "$1" in
   inspect) [ -n "${FAKE_PREV_IMAGE:-}" ] && echo "$FAKE_PREV_IMAGE" || exit 1 ;;
   compose)
@@ -147,3 +149,32 @@ def test_backup_is_piped_out_of_tar_and_skips_nested_backups(
         names = bundle.getnames()
     assert "data/portfolio.sqlite" in names
     assert not any("old.zip" in name for name in names)
+
+
+def container_users(env: dict[str, str], tmp_path: Path, system: str) -> set[str]:
+    """The ``uid:gid`` the script hands to compose on a host whose ``uname -s`` is ``system``."""
+    uname = tmp_path / "bin" / "uname"
+    uname.write_text(f"#!/usr/bin/env bash\necho {system}\n", encoding="utf-8")
+    uname.chmod(uname.stat().st_mode | stat.S_IEXEC)
+    env.pop("MYPORTFOLIO_UID", None)
+    env.pop("MYPORTFOLIO_GID", None)
+    env["FAKE_USER_LOG"] = str(tmp_path / "users.log")
+
+    result, _ = run_deploy(env)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    return set(Path(env["FAKE_USER_LOG"]).read_text(encoding="utf-8").split())
+
+
+def test_on_windows_the_container_keeps_the_image_user(
+    sandbox: dict[str, str], tmp_path: Path
+) -> None:
+    # Git Bash reports an id no other way of starting the app uses, so the files written by
+    # `docker compose up` or the App Launcher would become read-only after a deploy.
+    assert container_users(sandbox, tmp_path, "MINGW64_NT-10.0-26300") == {"unset:unset"}
+
+
+def test_on_linux_the_container_runs_as_the_host_user(
+    sandbox: dict[str, str], tmp_path: Path
+) -> None:
+    assert container_users(sandbox, tmp_path, "Linux") == {f"{os.getuid()}:{os.getgid()}"}
