@@ -74,6 +74,8 @@ On the owner's side: review the warnings on `/import` and turn Monitoring on in 
 
 ## History
 
+- 2026-12-11 — The deploy failed after a runner restart: `bash` resolved to WSL's. The workflow now puts Git
+  Bash first on `PATH` on Windows.
 - 2026-12-11 — Python 3.13 -> 3.15; all open Dependabot updates applied (FastAPI, pydantic-settings,
   SQLAlchemy, Hypothesis, uvicorn, `actions/upload-artifact`).
 - 2026-12-07 — First deployment on the Windows PC with the owner's statements imported. The first deploy failed

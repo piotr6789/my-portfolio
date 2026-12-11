@@ -63,3 +63,13 @@ def test_deploy_is_limited_to_main_in_this_repository() -> None:
 def test_workflows_get_a_read_only_token_by_default(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     assert re.search(r"^permissions:\s*\n\s+contents:\s*read", text, re.MULTILINE), path.name
+
+
+def test_deploy_picks_git_bash_on_windows_before_running_the_script() -> None:
+    """A runner started with the system PATH resolves ``bash`` to WSL's, which cannot read the
+    Windows path of the step script."""
+    text = (WORKFLOWS / "deploy.yml").read_text(encoding="utf-8")
+    git_bash = text.find(r"C:\Program Files\Git\bin")
+    assert git_bash != -1
+    assert "%GITHUB_PATH%" in text
+    assert git_bash < text.index("./scripts/deploy.sh")
