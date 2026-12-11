@@ -16,7 +16,7 @@ PORTFOLIO = "portfolio"
 class LegendItem:
     key: str  # also picks the line's style
     name: str
-    return_pct: Decimal | None
+    return_pct: Decimal
 
 
 @dataclass(frozen=True)
@@ -38,30 +38,31 @@ def _signed_percent(value: Decimal) -> str:
     return ("+" if value > 0 else "") + format_percent(value, 1)
 
 
+def _signed_money(value: Decimal) -> str:
+    return ("+" if value > 0 else "") + format_money(shown(value))
+
+
 def build_performance_view(data: PerformanceData) -> PerformanceView:
-    portfolio = tuple(p.return_pct for p in data.points)
-    drawn = [(PORTFOLIO, "Portfel", portfolio)]
-    drawn += [(b.key, b.name, b.returns) for b in data.benchmarks if b.returns is not None]
-    chart = line_chart([values for _, _, values in drawn])
+    drawn = [(PORTFOLIO, "Portfel", data.points)]
+    drawn += [(b.key, b.name, b.points) for b in data.benchmarks if b.points is not None]
+    chart = line_chart([[p.return_pct for p in points] for _, _, points in drawn])
 
     series: list[dict[str, str | float]] = []
     for i, point in enumerate(data.points):
-        lines = [format_date(point.day)]
-        for key, name, values in drawn:
-            text = f"{name}: {_signed_percent(values[i])}"
-            if key == PORTFOLIO:
-                text += f" ({format_money(shown(point.gain))})"
-            lines.append(text)
+        lines = [
+            f"{name}: {_signed_percent(points[i].return_pct)} ({_signed_money(points[i].gain)})"
+            for _, name, points in drawn
+        ]
         series.append(
             {
                 "x": round(chart.xs[i], 2),
                 "y": round(chart.ys[0][i], 2),
-                "label": lines[0],
-                "value": "\n".join(lines[1:]),
+                "label": format_date(point.day),
+                "value": "\n".join(lines),
             }
         )
 
-    legend = tuple(LegendItem(key, name, values[-1]) for key, name, values in drawn)
+    legend = tuple(LegendItem(key, name, points[-1].return_pct) for key, name, points in drawn)
     gain = data.points[-1].gain
     return PerformanceView(
         period=data.period,
@@ -69,11 +70,11 @@ def build_performance_view(data: PerformanceData) -> PerformanceView:
         keys=tuple(key for key, _, _ in drawn),
         series=series,
         legend=legend,
-        gain=("+" if gain > 0 else "") + format_money(shown(gain)),
+        gain=_signed_money(gain),
         gain_sign=gain,
         first_day=format_date(data.points[0].day),
         last_day=format_date(data.points[-1].day),
-        missing=tuple(b.name for b in data.benchmarks if b.returns is None),
+        missing=tuple(b.name for b in data.benchmarks if b.points is None),
         aria="Wynik w czasie: "
-        + ", ".join(f"{name} {_signed_percent(values[-1])}" for _, name, values in drawn),
+        + ", ".join(f"{item.name} {_signed_percent(item.return_pct)}" for item in legend),
     )

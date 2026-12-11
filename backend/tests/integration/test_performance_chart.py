@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 
+from myportfolio.services.dashboard import build_dashboard_data
 from myportfolio.services.performance import PERFORMANCE_PERIODS, build_performance
 
 
@@ -48,9 +49,9 @@ def test_the_period_sets_the_length_of_the_lines(demo_client: TestClient) -> Non
     assert (month.points[-1].day - month.points[0].day).days == 30
     assert month.points[-1].day == context.as_of
     for line in month.benchmarks:
-        assert line.returns is not None
-        assert len(line.returns) == len(month.points)
-        assert line.returns[0] == 0
+        assert line.points is not None
+        assert [p.day for p in line.points] == [p.day for p in month.points]
+        assert line.points[0].return_pct == 0
     with pytest.raises(ValueError, match="unknown period"):
         build_performance(context, "1D")
 
@@ -64,3 +65,14 @@ def test_a_missing_index_is_named_instead_of_drawn(demo_client: TestClient) -> N
     assert "compare-line--sp500" in html
     assert "compare-line--wig" not in html
     assert "Brak notowań dla tego okresu: WIG." in html
+
+
+@pytest.mark.parametrize("period", ["1M", "3M", "1Y", "YTD", "ALL"])
+def test_the_portfolio_figure_is_the_one_on_the_value_card(
+    demo_client: TestClient, period: str
+) -> None:
+    context = demo_client.app.state.portfolio  # type: ignore[attr-defined]
+    card = build_dashboard_data(context, period)
+    last = build_performance(context, period).points[-1]
+    assert last.return_pct == card.return_pct
+    assert last.gain == card.change_pln
