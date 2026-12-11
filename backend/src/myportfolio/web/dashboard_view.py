@@ -29,7 +29,7 @@ PERIOD_LABELS = {
 }
 MONTHS = ("sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru")
 HUNDRED = Decimal(100)
-TOP_POSITIONS_IN_DONUT = 4
+DONUT_TONES = 12
 
 
 def _pln(amount: Decimal) -> Money:
@@ -43,7 +43,7 @@ class PositionView:
     name: str
     value: Money
     weight: Decimal  # percent
-    return_pct: Decimal | None  # price move over the period
+    return_pct: Decimal | None  # since purchase
 
 
 @dataclass(frozen=True)
@@ -53,7 +53,7 @@ class SleeveView:
     tone: int
     value: Money
     weight: Decimal  # percent
-    change: Money  # result since purchase (futures: the unrealized result)
+    change: Money  # result since the portfolio began, sales and dividends included
     return_pct: Decimal | None
     note: str
     gap: TargetGap | None = None
@@ -83,6 +83,7 @@ class DashboardView:
     donut: DonutGeometry
     donut_labels: tuple[str, ...]
     donut_aria: str
+    companies: int
     bars: tuple[Bar, ...]
     months: tuple[str, ...]
     current_month: int
@@ -105,7 +106,7 @@ def _history_note(symbols: tuple[str, ...]) -> str:
 def _sleeve_note(row: SleeveRow) -> str:
     if row.exposure_pln is not None:
         return f"ekspozycja {format_money(_pln(row.exposure_pln))}"
-    return "wynik od zakupu"
+    return "zysk od początku portfela"
 
 
 def build_dashboard_view(data: DashboardData) -> DashboardView:
@@ -116,11 +117,12 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         [format_money(_pln(value)) for _, value in data.series],
     )
 
-    spot = [p for p in data.positions if p.kind != "future"]
-    top = spot[:TOP_POSITIONS_IN_DONUT]
-    other = sum((p.value_pln for p in spot[TOP_POSITIONS_IN_DONUT:]), Decimal(0))
-    labels = (*(p.symbol for p in top), "INNE", "GOT")
-    ring = donut([*(p.value_pln for p in top), other, data.cash_pln], tones=[1, 2, 3, 4, 5, 6])
+    spot = [h for h in data.holdings if h.kind != "future"]
+    # cash that would read "0%" gets no slice: its badge would only crowd the ring
+    cash = data.cash_pln if data.cash_pln * 200 >= data.total_pln else Decimal(0)
+    labels = (*(h.symbol for h in spot), "GOT")
+    values = [*(h.value_pln for h in spot), max(cash, Decimal(0))]
+    ring = donut(values, tones=[i % DONUT_TONES + 1 for i in range(len(values))])
     total = data.total_pln
     aria = "Struktura portfela: " + ", ".join(
         f"{labels[s.index]} {format_percent(s.share, 0)}" for s in ring.segments
@@ -140,8 +142,8 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
                 s.tone,
                 _pln(s.value_pln),
                 s.weight * HUNDRED,
-                _pln(s.unrealized_pl_pln),
-                s.return_on_cost_pct,
+                _pln(s.lifetime_pl_pln),
+                s.lifetime_return_pct,
                 _sleeve_note(s),
                 s.gap,
             )
@@ -149,14 +151,14 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         ),
         positions=tuple(
             PositionView(
-                p.account_id,
-                p.symbol,
-                p.name,
-                _pln(p.value_pln),
-                p.weight * HUNDRED,
-                p.period_return_pct,
+                h.account_id,
+                h.symbol,
+                h.name,
+                _pln(h.value_pln),
+                h.weight * HUNDRED,
+                h.return_pct,
             )
-            for p in data.positions
+            for h in data.holdings
         ),
         accounts=tuple(
             AccountView(a.name, _pln(a.value_pln), a.weight * HUNDRED, index % 5 + 1)
@@ -167,6 +169,7 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         donut=ring,
         donut_labels=labels,
         donut_aria=aria,
+        companies=len(spot),
         bars=bar_chart([max(value, Decimal(0)) for _, value in data.dividends_by_month]),
         months=tuple(MONTHS[month.month - 1] for month, _ in data.dividends_by_month),
         current_month=len(data.dividends_by_month) - 1,

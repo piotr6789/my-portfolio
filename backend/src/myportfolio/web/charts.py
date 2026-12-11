@@ -119,7 +119,8 @@ def donut(
         spans[i] = _f(values[i] / total) * 360
         mids.append(angle + spans[i] / 2)
         angle += spans[i]
-    chip_angles = _spread(mids, chip_min_separation)
+    # with many segments the wish cannot be met: share the circle between the chips instead
+    chip_angles = _spread(mids, min(chip_min_separation, 360 / len(nonzero)))
 
     segments: list[DonutSegment] = []
     angle = -90.0

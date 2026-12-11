@@ -33,9 +33,9 @@ if ("serviceWorker" in navigator) {
     setTimeout(function () { toast.remove(); }, 3200);
   });
 
-  /* Count-up for the headline value on first load. The server-rendered text is restored at the
-     end, so the final figure is always exactly what the server computed. */
-  document.addEventListener("DOMContentLoaded", function () {
+  /* Count-up for the headline value when a page appears. The server-rendered text is restored at
+     the end, so the final figure is always exactly what the server computed. */
+  function countUp() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (document.documentElement.dataset.motion === "off") return;
     var format = new Intl.NumberFormat("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -52,14 +52,27 @@ if ("serviceWorker" in navigator) {
         if (t < 1) requestAnimationFrame(tick);
       })(started);
     });
-  });
+  }
 
   /* Mark the current theme on the settings screen's segmented control. */
-  document.addEventListener("DOMContentLoaded", function () {
+  function markTheme() {
     var current = document.documentElement.dataset.theme;
     document.querySelectorAll("[data-theme-set]").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-set") === current));
     });
+  }
+
+  function onPage() { countUp(); markTheme(); }
+  document.addEventListener("DOMContentLoaded", onPage);
+  document.addEventListener("page:loaded", onPage);
+
+  /* A posted form (import, price refresh, saving) can take a while: show it on its button. */
+  document.addEventListener("submit", function (event) {
+    var button = event.submitter;
+    if (!button) return;
+    button.classList.add("is-busy");
+    button.setAttribute("aria-busy", "true");
+    setTimeout(function () { button.disabled = true; }, 0); /* after the form has read it */
   });
 
   /* Explicit theme choice on the settings screen: <button data-theme-set="light|dark">. */

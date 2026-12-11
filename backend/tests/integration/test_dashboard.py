@@ -73,15 +73,22 @@ def test_period_buttons_use_htmx_with_url_push_and_request_cancelling(
 ) -> None:
     html = demo_client.get("/").text
     assert 'hx-get="/partials/dashboard?period=3M"' in html
-    assert 'hx-push-url="/?period=3M"' in html
-    assert 'hx-target="#dashboard-content"' in html
-    assert 'hx-sync="#dashboard-content:replace"' in html
-    assert 'hx-indicator="#dashboard"' in html
+    assert 'data-address="/?period=3M"' in html
+    assert 'hx-target="#hero-content"' in html
+    assert 'hx-sync="#hero-content:replace"' in html
+    assert 'hx-indicator="#hero"' in html
+
+
+def test_a_period_switch_replaces_only_the_value_card(demo_client: TestClient) -> None:
+    html = demo_client.get("/partials/dashboard", params={"period": "1W"}).text
+    assert 'aria-label="Wartość portfela"' in html
+    for elsewhere in ("Struktura portfela", "h-holdings", "h-accounts"):
+        assert elsewhere not in html
 
 
 def test_loading_state_shares_the_grid_cell_with_the_content(demo_client: TestClient) -> None:
     html = demo_client.get("/").text
-    assert re.search(r'id="dashboard" class="stateful"', html)
+    assert re.search(r'id="hero" class="stateful"', html)
     assert 'class="state-content"' in html
     assert 'class="state-skeleton" aria-hidden="true"' in html
     assert html.count('class="skeleton') > 10
@@ -93,11 +100,21 @@ def test_charts_describe_themselves_for_screen_readers(demo_client: TestClient) 
     assert re.search(r'aria-label="Struktura portfela: \w+ \d+%', html)
 
 
-def test_the_donut_has_six_segments_including_other_and_cash(demo_client: TestClient) -> None:
+def test_the_donut_shows_every_company_and_cash(demo_client: TestClient) -> None:
     html = demo_client.get("/").text
-    assert html.count('class="donut-seg"') == 6
-    assert ">INNE<" in html
+    data = build_dashboard_data(demo_client.app.state.portfolio, "1M")  # type: ignore[attr-defined]
+    spot = [h for h in data.holdings if h.kind != "future" and h.value_pln > 0]
+    assert html.count('class="donut-seg"') == len(spot) + 1
+    assert "INNE" not in html
     assert ">GOT<" in html
+    assert html.count('class="donut-chip"') == len(spot) + 1
+
+
+def test_an_instrument_held_in_two_accounts_is_one_holding(demo_client: TestClient) -> None:
+    data = build_dashboard_data(demo_client.app.state.portfolio, "1M")  # type: ignore[attr-defined]
+    symbols = [h.symbol for h in data.holdings]
+    assert len(symbols) == len(set(symbols)) == len({p.symbol for p in data.positions})
+    assert sum(h.value_pln for h in data.holdings) == sum(p.value_pln for p in data.positions)
 
 
 def test_hover_series_is_valid_json_ending_at_the_total(demo_client: TestClient) -> None:
@@ -123,9 +140,16 @@ def test_dashboard_is_the_active_navigation_item(demo_client: TestClient) -> Non
     assert demo_client.get("/").text.count('aria-current="page"') == 2
 
 
-def test_dashboard_styles_are_loaded_only_on_the_dashboard(demo_client: TestClient) -> None:
-    assert "css/dashboard.css" in demo_client.get("/").text
-    assert "css/dashboard.css" not in demo_client.get("/settings").text
+@pytest.mark.parametrize("path", ["/", "/sleeves", "/accounts", "/settings", "/import"])
+def test_every_page_can_be_swapped_in_without_a_reload(demo_client: TestClient, path: str) -> None:
+    html = demo_client.get(path).text
+    assert 'id="page"' in html
+    assert "js/nav.js" in html
+    # styles are all there already, and each kind of page has a skeleton to show at once
+    assert "css/dashboard.css" in html
+    assert "css/screens.css" in html
+    for name in ("dashboard", "sleeves", "accounts", "positions", "default"):
+        assert f'<template data-skeleton="{name}">' in html
 
 
 def test_partial_honours_the_configured_simulated_latency(tmp_path: Path) -> None:
@@ -188,7 +212,7 @@ class TestPositions:
 class TestSleevesAndSections:
     def test_sleeves_explain_what_their_figure_means(self, demo_client: TestClient) -> None:
         html = demo_client.get("/").text
-        assert html.count("wynik od zakupu") == 3  # Core, Satellite and Crypto
+        assert html.count("zysk od początku portfela") == 3  # Core, Satellite and Crypto
         assert html.count("ekspozycja") == 1  # futures show their notional instead
 
     def test_futures_without_a_cost_basis_show_a_dash_instead_of_a_return(

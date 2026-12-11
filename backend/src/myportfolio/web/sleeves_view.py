@@ -13,7 +13,7 @@ from myportfolio.web.display import from_pln
 from myportfolio.web.formatting import format_percent
 
 HUNDRED = Decimal(100)
-TOP_IN_DONUT = 5
+DONUT_TONES = 12
 
 
 def _pln(amount: Decimal) -> Money:
@@ -59,16 +59,17 @@ def parse_sleeve(key: str) -> Sleeve:
 
 
 def build_sleeve_screen(page: SleevePage) -> SleeveScreen:
-    rows: list[tuple[str, Decimal]]
-    if page.holdings:
-        rows = [(h.symbol, h.value_pln) for h in page.holdings]
-    else:
-        rows = [(f.symbol, abs(f.notional_pln)) for f in page.futures]
-    top = rows[:TOP_IN_DONUT]
-    other = sum((value for _, value in rows[TOP_IN_DONUT:]), Decimal(0))
-    labels = (*(label for label, _ in top), *(("INNE",) if other else ()))
-    values = [*(value for _, value in top), *([other] if other else [])]
-    ring = donut(values, tones=[1, 2, 3, 4, 5, 6])
+    rows: dict[str, Decimal] = {}  # an instrument held in two accounts is one slice
+    for h in page.holdings:
+        rows[h.symbol] = rows.get(h.symbol, Decimal(0)) + h.value_pln
+    for f in page.futures:
+        rows[f.symbol] = rows.get(f.symbol, Decimal(0)) + abs(f.notional_pln)
+    ordered = sorted(rows.items(), key=lambda row: (-row[1], row[0]))
+    labels = tuple(label for label, _ in ordered)
+    ring = donut(
+        [value for _, value in ordered],
+        tones=[i % DONUT_TONES + 1 for i in range(len(ordered))],
+    )
     aria = f"Skład portfela {page.name}: " + ", ".join(
         f"{labels[s.index]} {format_percent(s.share, 0)}" for s in ring.segments
     )

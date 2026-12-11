@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import pill, label_pill %}
 {% from "components/charts.html" import area_chart %}
-{% block head %}<link rel="stylesheet" href="{{ asset('css/screens.css') }}">{% endblock %}
 {% block content %}
 {% set d = screen.detail %}
 <header class="page-header">
@@ -12,6 +11,14 @@
   </div>
   {{ label_pill("Kontrakt" if d.kind == "future" else ("ETF" if d.kind == "etf" else "Akcja")) }}
 </header>
+
+{% if also_in|length > 1 %}
+<nav class="tabs" aria-label="Konto">
+  {% for id, name in also_in %}
+  <a href="/positions/{{ id }}/{{ d.symbol }}"{% if id == d.account_id %} aria-current="page"{% endif %}>{{ name }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
 
 <div class="screen-top">
   <section class="card" aria-label="Podsumowanie pozycji">

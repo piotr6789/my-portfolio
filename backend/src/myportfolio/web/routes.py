@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from myportfolio.db.market import update_instrument
 from myportfolio.db.repository import clear_targets, save_targets
 from myportfolio.db.session import session_scope
+from myportfolio.domain.ledger import positions
 from myportfolio.domain.portfolio import Sleeve
 from myportfolio.services.accounts import (
     build_accounts,
@@ -96,10 +97,12 @@ async def dashboard(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> H
 
 @router.get("/partials/dashboard", response_class=HTMLResponse)
 async def dashboard_partial(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> HTMLResponse:
-    """Dashboard body for htmx period switches (with a simulated latency in demo mode)."""
-    await asyncio.sleep(request.app.state.settings.demo_latency_ms / 1000)
+    """The value card for htmx period switches (with a simulated latency in demo mode)."""
+    settings = request.app.state.settings
+    if settings.demo_mode:
+        await asyncio.sleep(settings.demo_latency_ms / 1000)
     view = _dashboard_view(request, period)
-    template = "partials/dashboard_content.html" if view else "partials/dashboard_empty.html"
+    template = "partials/hero.html" if view else "partials/dashboard_empty.html"
     return _render(request, template, view=view, periods=PERIODS_OPTIONS)
 
 
@@ -122,11 +125,14 @@ async def sleeves(request: Request, sleeve: str = "core") -> HTMLResponse:
 async def position(request: Request, account_id: str, symbol: str) -> HTMLResponse:
     context = getattr(request.app.state, "portfolio", None)
     detail = build_position_detail(context, account_id, symbol) if context else None
-    if detail is None:
+    if context is None or detail is None:
         raise HTTPException(status_code=404, detail="Nie ma takiej pozycji")
+    held = {a for (a, s) in positions(context.entries) if s == symbol}
+    also_in = [(a.id, a.name) for a in context.accounts if a.id in held]
     return _render(
         request,
         "pages/position.html",
+        also_in=also_in,
         active="sleeves",
         page_title=f"{symbol} · {detail.name}",
         screen=build_position_screen(detail),

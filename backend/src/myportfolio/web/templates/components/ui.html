@@ -35,11 +35,11 @@
 </{{ "a" if href else "div" }}>
 {%- endmacro %}
 
-{% macro segmented(label, options, selected, hx_url=none, hx_target=none, hx_indicator=none, hx_push=none) -%}
+{% macro segmented(label, options, selected, hx_url=none, hx_target=none, hx_indicator=none, address=none) -%}
 <div class="segmented" role="group" aria-label="{{ label }}">
   {% for key, text in options %}
   <button type="button" aria-pressed="{{ 'true' if key == selected else 'false' }}"
-    {% if hx_url %}hx-get="{{ hx_url }}?period={{ key }}" hx-target="{{ hx_target }}" hx-swap="innerHTML" hx-indicator="{{ hx_indicator }}" hx-sync="{{ hx_target }}:replace"{% if hx_push %} hx-push-url="{{ hx_push }}?period={{ key }}"{% endif %}{% endif %}>{{ text }}</button>
+    {% if hx_url %}hx-get="{{ hx_url }}?period={{ key }}" hx-target="{{ hx_target }}" hx-swap="innerHTML" hx-indicator="{{ hx_indicator }}" hx-sync="{{ hx_target }}:replace"{% if address %} data-address="{{ address }}?period={{ key }}"{% endif %}{% endif %}>{{ text }}</button>
   {% endfor %}
 </div>
 {%- endmacro %}

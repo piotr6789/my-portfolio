@@ -1,29 +1,21 @@
-{% from "components/ui.html" import pill, segmented, position_row, progress, target_line %}
-{% from "components/charts.html" import donut_chart, area_chart, bar_chart %}
+{% from "components/ui.html" import pill, position_row, progress, target_line %}
+{% from "components/charts.html" import donut_chart, bar_chart %}
 <div class="dashboard">
   <div class="dashboard-top">
-    <section class="card" aria-label="Wartość portfela">
-      <div class="hero-head">
-        <div class="stat">
-          <span class="stat-label">Wartość portfela</span>
-          <span class="stat-value num" data-countup="{{ view.total.amount }}" data-suffix="{{ view.total.currency|csym }}">{{ view.total|money }}</span>
-          <div class="stat-delta">
-            {{ pill(view.return_pct) }}
-            <span class="num text-{{ view.change.amount|signclass }}">{{ view.change|smoney }}</span>
-            <span class="muted">{{ view.period_label }}</span>
-          </div>
-        </div>
-        {{ segmented("Okres", periods, view.period, hx_url="/partials/dashboard", hx_target="#dashboard-content", hx_indicator="#dashboard", hx_push="/") }}
+    <div id="hero" class="stateful">
+      <div id="hero-content" class="state-content">
+        {% include "partials/hero.html" %}
       </div>
-      {{ area_chart(view.area, view.area_series, "hero", "Wartość portfela, " ~ view.period_label) }}
-      <p class="muted hero-foot">Stan na {{ view.as_of }}{% if view.history_note %}. {{ view.history_note }}{% endif %}</p>
-    </section>
+      <div class="state-skeleton" aria-hidden="true">
+        {% include "partials/hero_skeleton.html" %}
+      </div>
+    </div>
 
     <section class="card" aria-labelledby="h-structure">
       <h2 id="h-structure">Struktura portfela</h2>
       {% call donut_chart(view.donut, view.donut_labels, view.donut_aria) %}
-        {{ pill(view.return_pct, size="lg") }}
-        <span class="muted">{{ view.period_label }}</span>
+        <span class="stat-value stat-value--md num">{{ view.companies }}</span>
+        <span class="muted">spółek</span>
       {% endcall %}
     </section>
   </div>

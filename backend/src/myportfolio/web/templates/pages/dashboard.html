@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import label_pill %}
-{% block head %}<link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">{% endblock %}
 {% block content %}
 <header class="page-header">
   <div>
@@ -15,13 +14,8 @@
 {% if not view %}
 {% include "partials/dashboard_empty.html" %}
 {% else %}
-<div id="dashboard" class="stateful">
-  <div id="dashboard-content" class="state-content">
-    {% include "partials/dashboard_content.html" %}
-  </div>
-  <div class="state-skeleton" aria-hidden="true">
-    {% include "partials/dashboard_skeleton.html" %}
-  </div>
+<div id="dashboard">
+  {% include "partials/dashboard_content.html" %}
 </div>
 {% endif %}
 {% endblock %}

@@ -7,10 +7,9 @@ charts and text is the web layer's job.
 Semantics shown on screen:
 * the headline change and return are *period* figures that exclude deposits and withdrawals
   (Modified Dietz), so adding money never looks like a gain;
-* a position's pill is the move of its price in PLN over the period (from its purchase date if it
-  was bought during the period);
-* a sleeve's pill is its result since purchase relative to cost (``None`` for futures, which have
-  no cost basis).
+* a holding is one instrument across all accounts, and its pill is the result since purchase;
+* a sleeve's figures cover the whole life of the portfolio, including what has been sold
+  (``domain/lifetime.py``; no percentage for futures, which have no cost basis).
 """
 
 from collections.abc import Mapping, Sequence
@@ -22,6 +21,7 @@ from myportfolio.domain.futures import replay_futures
 from myportfolio.domain.fx import FxRates, rate_before
 from myportfolio.domain.income import dividend_summary
 from myportfolio.domain.ledger import Account, AnyEntry, Deposit, Withdrawal
+from myportfolio.domain.lifetime import lifetime_by_sleeve
 from myportfolio.domain.lots import replay_lots
 from myportfolio.domain.portfolio import (
     InstrumentInfo,
@@ -73,6 +73,19 @@ class PositionRow:
 
 
 @dataclass(frozen=True)
+class HoldingRow:
+    """One instrument, summed over every account that holds it."""
+
+    symbol: str
+    name: str
+    kind: str
+    account_id: str  # the account with the largest part: where its detail page opens
+    value_pln: Decimal  # futures: the unrealized result
+    weight: Decimal
+    return_pct: Decimal | None  # since purchase
+
+
+@dataclass(frozen=True)
 class SleeveRow:
     sleeve: Sleeve
     name: str
@@ -84,6 +97,8 @@ class SleeveRow:
     return_on_cost_pct: Decimal | None
     exposure_pln: Decimal | None  # futures only: the notional
     gap: TargetGap | None = None  # versus the owner's target, when one is set
+    lifetime_pl_pln: Decimal = ZERO
+    lifetime_return_pct: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -111,6 +126,31 @@ class DashboardData:
     dividends_net_12m_pln: Decimal
     margin_pln: Decimal
     approximate_history: tuple[str, ...] = ()
+    holdings: tuple[HoldingRow, ...] = ()  # largest first
+
+
+def _holdings(now: PortfolioValuation) -> tuple[HoldingRow, ...]:
+    rows = []
+    for symbol in dict.fromkeys(p.symbol for p in now.positions):
+        parts = [p for p in now.positions if p.symbol == symbol]  # largest first already
+        value = sum((p.value_pln for p in parts), ZERO)
+        cost = sum((p.cost_pln for p in parts), ZERO)
+        rows.append(
+            HoldingRow(
+                symbol,
+                parts[0].name,
+                parts[0].kind,
+                parts[0].account_id,
+                value,
+                sum((p.weight for p in parts), ZERO),
+                (value - cost) / cost * 100 if cost else None,
+            )
+        )
+    rows += [
+        HoldingRow(f.symbol, f.name, "future", f.account_id, f.unrealized_pl_pln, f.weight, None)
+        for f in now.futures
+    ]
+    return tuple(sorted(rows, key=lambda r: (-r.value_pln, r.symbol)))
 
 
 def sleeve_gap(
@@ -229,6 +269,7 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
     positions.sort(key=lambda r: (-r.value_pln, r.account_id, r.symbol))
 
     total = now.total_value_pln
+    lifetime = lifetime_by_sleeve(now, ctx.entries, ctx.instruments, ctx.fx)
     sleeves = []
     for sleeve, (name, caption, tone) in SLEEVE_META.items():
         summary = now.by_sleeve[sleeve]
@@ -245,6 +286,8 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
                 summary.unrealized_pl_pln / summary.cost_pln * 100 if has_cost else None,
                 now.futures_notional_pln if sleeve is Sleeve.CONTRACTS else None,
                 sleeve_gap(ctx.targets, sleeve, now.by_sleeve),
+                lifetime[sleeve].result_pln,
+                lifetime[sleeve].return_pct,
             )
         )
     names = {a.id: a.name for a in ctx.accounts}
@@ -281,4 +324,5 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
         dividends_net_12m_pln=sum((value for _, value in by_month), ZERO),
         margin_pln=now.margin_pln,
         approximate_history=ctx.approximate_history,
+        holdings=_holdings(now),
     )

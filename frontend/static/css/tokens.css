@@ -46,13 +46,14 @@
   --skeleton-shine: light-dark(#F8F9FD, #2A2D4A);
 
   /* Typography */
-  --font-sans: "Plus Jakarta Sans Variable", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.75rem;
-  --text-2xl: 2.5rem;
+  /* Apple's own font on a Mac or iPhone, Inter (its closest free relative) everywhere else */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, "Segoe UI", sans-serif;
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 2rem;
 
   /* Spacing (4px grid) */
   --space-1: 0.25rem;
