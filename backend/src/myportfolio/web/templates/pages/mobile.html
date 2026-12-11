@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0D0E1A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Portfel">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <title>Portfel</title>
+  <script>
+    /* the phone's own light/dark setting, before first paint */
+    document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  </script>
+  <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/base.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/components.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
+</head>
+<body>
+  {# No figures in this page: it is kept on the phone as the app shell, the numbers arrive from
+     /partials/mobile and the last ones are remembered by js/mobile.js #}
+  <main class="m">
+    <h1 class="visually-hidden">Portfel</h1>
+    <p id="m-status" class="m-status muted" role="status" hidden></p>
+    <div id="m-body" aria-live="polite">
+      <div class="m-skeleton" aria-hidden="true">
+        <span class="skeleton skeleton--line" style="width:7rem"></span>
+        <span class="skeleton" style="width:13rem;height:2.5rem"></span>
+        <span class="skeleton" style="width:100%;height:2.25rem;border-radius:999px"></span>
+        <span class="skeleton" style="width:100%;height:9rem"></span>
+        <span class="skeleton" style="width:100%;height:14rem"></span>
+      </div>
+      <noscript><p class="muted">Do wyświetlenia portfela potrzebny jest JavaScript.</p></noscript>
+    </div>
+  </main>
+  <script src="{{ asset('js/mobile.js') }}"></script>
+</body>
+</html>

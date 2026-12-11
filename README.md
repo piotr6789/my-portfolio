@@ -41,6 +41,8 @@ pleasant to use. This project is built around three ideas:
   returns on request for periods of three months or more.
 - **Comparison with the market**: the portfolio's time-weighted line next to the S&P 500 and the WIG
   index, in the viewing currency.
+- **Phone screen** (`/m`, the installed app's start page): value, sleeves, holdings and results, shown at once from
+  the last remembered figures.
 - **Screens** for sleeves (with target allocation), accounts (including the IKE yearly limit),
   dividends, fees, a PIT-38 estimate and single positions.
 - **Statement import** (XTB), idempotent, with anything unrecognized listed for review.
@@ -62,7 +64,7 @@ available as demo mode ([ADR-0005](docs/adr/0005-demo-first-development.md)).
 | 5. Screens | Dashboard, sleeves, accounts, dividends, fees, position detail, settings | Done |
 | 6. UX polish | Accessibility, PWA, performance budgets | Done |
 | 7. Real data | XTB importer, price providers, tax estimate | Done, except the futures importer |
-| 8. Mobile | PWA first, native decision later | Planned |
+| 8. Mobile | PWA with a light phone screen, reached over Tailscale | Built; needs Tailscale set up |
 | 9. Crypto sleeve | A fourth sleeve for crypto-related listings | Done |
 
 Full roadmap with checkboxes: [`docs/10-roadmap.md`](docs/10-roadmap.md).

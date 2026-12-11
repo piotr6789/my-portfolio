@@ -26,6 +26,9 @@ The focus is polishing the web app.
    assumes every `.UK` ticker is in USD and every quote is in the major unit, while a GBP stock is quoted in
    pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
 
+Done 2026-12-11: the phone screen `/m` (PWA start page; value, sleeves, holdings, last figures kept on the
+phone). Still to do by the owner: Tailscale on the PC and phones, then install the PWA (`docs/07-ui-and-mobile.md`).
+
 Done 2026-12-11: the holdings list has its own period switch and shows what each instrument earned; the
 TWR/MWR switches appear only for periods of three months or more.
 
@@ -82,7 +85,6 @@ warnings on `/import` and turn Monitoring on in the App Launcher.
 - **PIT-38 depth** (loss carry-over, rounding to whole zloty): the current estimate is good enough for now.
 - **GPW futures importer**: there are no contracts at any broker, so the Contracts sleeve stays empty. The owner
   will provide a sample after the first purchase, probably in a few months. Do not invent the format.
-- **Mobile** (Phase 8): after the web app is polished.
 - **IBKR importer**: no IBKR data expected in the coming months.
 
 ## Known issues

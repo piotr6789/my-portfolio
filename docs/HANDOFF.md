@@ -118,7 +118,7 @@ The owner's real data is **not in git** and must be provided by hand. Never ask 
 4. **Docker real mode** is the default now; with no statements imported the dashboard shows the empty state
    linking to `/import`. A daily verified backup goes to `data/backups/` on the same disk: copy it elsewhere.
 5. **No authentication.** The app is safe only on `localhost` (`MYPORTFOLIO_BIND=127.0.0.1`). Phone access over
-   the network needs HTTPS and a login first (Phase 8).
+   the network is only for the owner's own Tailscale devices over `tailscale serve` (ADR-0011); never publish it.
 6. **Free plan limits.** Twelve Data free covers US listings only, 8 requests a minute, 800 a day. EODHD free is
    20 calls a day. The owner does not want to pay for anything: do not propose paid plans.
 7. **Futures** (GPW contracts): the domain and demo support them, but there is **no real importer**; the owner
@@ -144,7 +144,7 @@ The owner's real data is **not in git** and must be provided by hand. Never ask 
    the owner's accountant. Keep the "estimate only" labelling.
 4. **Futures importer** when the owner has a statement with contracts (store an anonymised text copy in
    `tests/fixtures/`, document the format in `docs/05-xtb-import.md`, then write the parser).
-5. **Mobile** (Phase 8: PWA over HTTPS with login). Optional; the owner postponed it.
+5. **Mobile** (Phase 8): the phone screen `/m` is built (ADR-0011); the owner still has to set up Tailscale (`docs/07-ui-and-mobile.md`).
 6. **IBKR importer** behind the existing importer interface (`docs/06-ibkr-import.md`), when the owner opens an account.
 7. Decide about a clean public showcase repository (6.8).
 
