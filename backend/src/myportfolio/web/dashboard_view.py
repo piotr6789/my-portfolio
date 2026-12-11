@@ -16,7 +16,7 @@ from myportfolio.web.charts import (
     bar_chart,
     donut,
 )
-from myportfolio.web.display import from_pln
+from myportfolio.web.display import shown
 from myportfolio.web.formatting import format_date, format_money, format_percent
 
 PERIODS = tuple((key, key) for key in ("1D", "1W", "1M", "3M", "1Y"))
@@ -33,7 +33,7 @@ DONUT_TONES = 12
 
 
 def _pln(amount: Decimal) -> Money:
-    return from_pln(amount)
+    return shown(amount)
 
 
 @dataclass(frozen=True)

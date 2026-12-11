@@ -128,7 +128,7 @@
   <h2 id="h-divs">Dywidendy <span class="muted">{{ d.dividends|length }}</span></h2>
   <div class="table-scroll" tabindex="0" role="region" aria-label="Dywidendy, przewijane poziomo">
     <table class="table">
-      <thead><tr><th>Data</th><th class="num-col">Brutto</th><th class="num-col">Podatek u źródła</th><th class="num-col">Brutto (PLN)</th><th class="num-col">Netto (PLN)</th></tr></thead>
+      <thead><tr><th>Data</th><th class="num-col">Brutto</th><th class="num-col">Podatek u źródła</th><th class="num-col">Brutto ({{ display_current().value }})</th><th class="num-col">Netto ({{ display_current().value }})</th></tr></thead>
       <tbody>
         {% for v in d.dividends %}
         <tr>

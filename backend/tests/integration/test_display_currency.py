@@ -8,13 +8,8 @@ from fastapi.testclient import TestClient
 from myportfolio.config import Settings
 from myportfolio.domain.money import Currency
 from myportfolio.main import create_app
-from myportfolio.web.display import (
-    Display,
-    from_pln,
-    parse_currency,
-    safe_next,
-    set_display,
-)
+from myportfolio.services.dashboard import build_dashboard_data, in_currency
+from myportfolio.web.display import parse_currency, safe_next, set_display, shown
 
 USD_AMOUNT = "\\d[\\d\\s\N{NO-BREAK SPACE}]*,\\d+\N{NO-BREAK SPACE}USD"
 
@@ -96,13 +91,20 @@ class TestSwitch:
             choose(client, "PLN")
             assert total(client.get("/").text) == first
 
-    def test_percentages_and_native_prices_are_not_converted(self, tmp_path: Path) -> None:
+    def test_the_return_is_measured_in_the_chosen_currency(self, tmp_path: Path) -> None:
+        with make(tmp_path) as client:
+            context = client.app.state.portfolio  # type: ignore[attr-defined]
+            returns = {
+                c: build_dashboard_data(in_currency(context, c), "1Y").return_pct
+                for c in (Currency.PLN, Currency.USD)
+            }
+        assert returns[Currency.PLN] != returns[Currency.USD]
+
+    def test_native_prices_are_not_converted(self, tmp_path: Path) -> None:
         with make(tmp_path) as client:
             before = client.get("/positions/usd/AAPL").text
             choose(client, "EUR")
             after = client.get("/positions/usd/AAPL").text
-            for text in re.findall("[+\N{MINUS SIGN}-]?\\d+,\\d+%", before):
-                assert text in after
             assert re.findall(USD_AMOUNT, before)
             assert re.findall(USD_AMOUNT, after)
 
@@ -134,13 +136,11 @@ class TestModule:
         assert safe_next("javascript:alert(1)") == "/"
         assert safe_next("https://x") == "/"
 
-    def test_from_pln_converts_only_when_another_currency_is_chosen(self) -> None:
-        set_display(Display(Currency.PLN, Decimal(1)))
-        assert from_pln(Decimal(100)).currency is Currency.PLN
-        set_display(Display(Currency.USD, Decimal("4")))
-        converted = from_pln(Decimal(100))
-        assert (converted.amount, converted.currency) == (Decimal(25), Currency.USD)
-        set_display(Display(Currency.PLN, Decimal(1)))
+    def test_engine_figures_are_labelled_with_the_viewing_currency(self) -> None:
+        set_display(Currency.USD)
+        labelled = shown(Decimal(100))
+        assert (labelled.amount, labelled.currency) == (Decimal(100), Currency.USD)
+        set_display(Currency.PLN)
 
 
 class TestTaxTab:

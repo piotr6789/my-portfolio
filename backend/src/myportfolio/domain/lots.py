@@ -254,9 +254,11 @@ def replay_lots(
             continue
         key = (entry.account_id, entry.symbol)
         book = books.setdefault(key, FifoBook(entry.account_id, entry.symbol, entry.currency))
-        rate = paid_rate(entry, conversions.get(f"{entry.key}:fx")) or rate_before(
-            fx, entry.currency, entry.on
-        )
+        paid = paid_rate(entry, conversions.get(f"{entry.key}:fx"))
+        if paid is None:
+            rate = rate_before(fx, entry.currency, entry.on)
+        else:
+            rate = paid * rate_before(fx, Currency.PLN, entry.on)
         if isinstance(entry, Buy):
             book.buy(entry.on, entry.quantity, entry.price, entry.commission.amount, rate)
         else:
