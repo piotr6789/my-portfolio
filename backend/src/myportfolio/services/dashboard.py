@@ -5,9 +5,9 @@ works the same on demo data and, later, on real data. It returns plain numbers; 
 charts and text is the web layer's job.
 
 Semantics shown on screen:
-* the headline change and return are *period* figures that exclude deposits and withdrawals
-  (Modified Dietz), so adding money never looks like a gain; for the whole period the percentage
-  is simply the result over the money paid in (less what was taken out);
+* the headline change is the period's result without deposits and withdrawals, so adding money
+  never looks like a gain; beside it are the money-weighted return (the investor's) and the
+  time-weighted one (the portfolio's), see ``domain/performance.py``;
 * a holding is one instrument across all accounts, and its pill is the result since purchase;
 * a sleeve's figures cover the whole life of the portfolio, including what has been sold
   (``domain/lifetime.py``; no percentage for futures, which have no cost basis).
@@ -32,7 +32,14 @@ from myportfolio.domain.ledger import (
 from myportfolio.domain.lifetime import lifetime_by_sleeve
 from myportfolio.domain.lots import replay_lots
 from myportfolio.domain.money import Currency
-from myportfolio.domain.performance import Benchmark
+from myportfolio.domain.performance import (
+    Benchmark,
+    Return,
+    cut_days,
+    money_weighted_return,
+    time_weighted_return,
+    time_weighted_series,
+)
 from myportfolio.domain.portfolio import (
     InstrumentInfo,
     PortfolioValuation,
@@ -41,7 +48,6 @@ from myportfolio.domain.portfolio import (
     SleeveSummary,
     value_portfolio,
 )
-from myportfolio.domain.returns import modified_dietz
 from myportfolio.domain.targets import TargetGap, target_gap
 
 ZERO = Decimal(0)
@@ -136,7 +142,8 @@ class DashboardData:
     start: date
     total_pln: Decimal
     change_pln: Decimal
-    return_pct: Decimal | None
+    investor_return: Return | None  # money-weighted
+    portfolio_return: Return | None  # time-weighted
     series: tuple[tuple[date, Decimal], ...]
     cash_pln: Decimal
     sleeves: tuple[SleeveRow, ...]
@@ -236,6 +243,20 @@ def _pln_price(ctx: PortfolioContext, info: InstrumentInfo, day: date) -> Decima
     return ctx.prices.price(info.symbol, day) * ctx.fx.rate_on_or_before(info.currency, day)
 
 
+def external_flows(ctx: PortfolioContext, start: date) -> list[tuple[date, Decimal]]:
+    """Money moved in (positive) or out of the portfolio after ``start``, in the viewing currency.
+    Moves between the owner's own accounts are neither."""
+    return [
+        (
+            e.on,
+            (e.amount.amount if isinstance(e, Deposit) else -e.amount.amount)
+            * rate_before(ctx.fx, e.amount.currency, e.on),
+        )
+        for e in ctx.entries
+        if isinstance(e, Deposit | Withdrawal) and not e.internal and start < e.on <= ctx.as_of
+    ]
+
+
 def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
     if period not in PERIOD_KEYS:
         raise ValueError(f"unknown period {period!r}")
@@ -250,24 +271,19 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
 
     now = valuation(ctx.as_of)
     start = period_start(period, ctx.as_of, ctx.entries)
-    flows = [
-        (
-            e.on,
-            (e.amount.amount if isinstance(e, Deposit) else -e.amount.amount)
-            * rate_before(ctx.fx, e.amount.currency, e.on),
-        )
-        for e in ctx.entries
-        if isinstance(e, Deposit | Withdrawal) and not e.internal and start < e.on <= ctx.as_of
-    ]
+    flows = external_flows(ctx, start)
     start_value = valuation(start).total_value_pln
-    result = modified_dietz(start_value, now.total_value_pln, flows, start, ctx.as_of)
     net_flows = sum((amount for _, amount in flows), ZERO)
-    change = result.gain if result else now.total_value_pln - start_value - net_flows
-    return_pct = result.return_pct if result else None
-    if period == "ALL":
-        # over the whole life the plain question is: what did the money paid in turn into?
-        paid_in = start_value + net_flows
-        return_pct = change / paid_in * 100 if paid_in > 0 else None
+    change = now.total_value_pln - start_value - net_flows
+    chain = time_weighted_series(
+        [(day, valuation(day).total_value_pln) for day in cut_days(start, ctx.as_of, flows)],
+        flows,
+    )
+    length = (ctx.as_of - start).days
+    investor = money_weighted_return(start_value, now.total_value_pln, flows, start, ctx.as_of)
+    # without any money at work there is nothing to measure
+    invested = start_value > 0 or any(amount > 0 for _, amount in flows)
+    portfolio = time_weighted_return(chain[-1].return_pct, length) if invested else None
 
     acquired = {
         key: book.open_lots[0].acquired
@@ -359,7 +375,8 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
         start=start,
         total_pln=total,
         change_pln=change,
-        return_pct=return_pct,
+        investor_return=investor,
+        portfolio_return=portfolio,
         series=tuple(
             (day, valuation(day).total_value_pln) for day in _sample_dates(period, ctx.as_of, start)
         ),

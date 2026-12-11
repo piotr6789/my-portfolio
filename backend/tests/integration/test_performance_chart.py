@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import replace
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -49,9 +50,9 @@ def test_the_period_sets_the_length_of_the_lines(demo_client: TestClient) -> Non
     assert (month.points[-1].day - month.points[0].day).days == 30
     assert month.points[-1].day == context.as_of
     for line in month.benchmarks:
-        assert line.points is not None
-        assert [p.day for p in line.points] == [p.day for p in month.points]
-        assert line.points[0].return_pct == 0
+        assert line.returns is not None
+        assert len(line.returns) == len(month.points)
+        assert line.returns[0] == 0
     with pytest.raises(ValueError, match="unknown period"):
         build_performance(context, "1D")
 
@@ -68,11 +69,23 @@ def test_a_missing_index_is_named_instead_of_drawn(demo_client: TestClient) -> N
 
 
 @pytest.mark.parametrize("period", ["1M", "3M", "1Y", "YTD", "ALL"])
-def test_the_portfolio_figure_is_the_one_on_the_value_card(
+def test_the_chart_ends_at_the_portfolio_result_on_the_value_card(
     demo_client: TestClient, period: str
 ) -> None:
     context = demo_client.app.state.portfolio  # type: ignore[attr-defined]
     card = build_dashboard_data(context, period)
     last = build_performance(context, period).points[-1]
-    assert last.return_pct == card.return_pct
-    assert last.gain == card.change_pln
+    assert card.portfolio_return is not None
+    # the chart values more days in between, which cancel out up to rounding
+    assert abs(last.return_pct - card.portfolio_return.period_pct) < Decimal("0.000001")
+    assert abs(last.gain - card.change_pln) < Decimal("0.000001")
+
+
+def test_the_value_card_shows_both_returns(demo_client: TestClient) -> None:
+    html = demo_client.get("/", params={"period": "ALL"}).text
+    assert "Zwrot inwestora" in html
+    assert "Wynik portfela" in html
+    assert "rocznie" in html
+    month = demo_client.get("/partials/dashboard", params={"period": "1M"}).text
+    assert "Zwrot inwestora" in month
+    assert "rocznie" not in month  # a month is not annualized

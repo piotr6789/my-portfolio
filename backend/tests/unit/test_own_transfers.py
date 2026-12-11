@@ -64,9 +64,9 @@ class Prices:
         return D(50) if day >= date(2026, 5, 1) else D(100)
 
 
-def test_the_whole_period_return_is_the_result_over_what_was_paid_in() -> None:
-    """1000 paid in, 100 taken out, shares bought late for 800 now worth 400: -400 of 900, however
-    briefly the money was invested."""
+def test_both_returns_of_the_whole_period_skip_moves_between_own_accounts() -> None:
+    """1000 paid in, 100 taken out, shares bought late for 800 now worth 400. Time-weighted: the
+    900 left became 500. Money-weighted: a loss too, of a similar size."""
     entries: list[AnyEntry] = [
         *ENTRIES[:1],
         ENTRIES[3],
@@ -82,8 +82,10 @@ def test_the_whole_period_return_is_the_result_over_what_was_paid_in() -> None:
     )
     data = build_dashboard_data(context, "ALL")
     assert data.change_pln == D(-400)
-    assert data.return_pct is not None
-    assert round(data.return_pct, 2) == D("-44.44")
+    assert data.portfolio_return is not None
+    assert round(data.portfolio_return.period_pct, 2) == D("-44.44")
+    assert data.investor_return is not None
+    assert D(-50) < data.investor_return.period_pct < D(-40)
 
 
 def statement() -> dict[str, list[list[str | None]]]:
