@@ -62,6 +62,7 @@ class PositionView:
     value: Money
     weight: Decimal  # percent
     gain: Money  # over the period chosen on the card
+    price: Money | None  # one unit, as quoted
     return_pct: Decimal | None
 
 
@@ -217,6 +218,7 @@ def build_holdings_view(data: HoldingsData) -> HoldingsView:
                 _pln(row.holding.value_pln),
                 row.holding.weight * HUNDRED,
                 _pln(row.gain_pln),
+                row.holding.price,
                 row.return_pct,
             )
             for row in data.rows

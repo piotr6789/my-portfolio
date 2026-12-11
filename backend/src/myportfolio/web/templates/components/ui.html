@@ -20,11 +20,11 @@
 </div>
 {%- endmacro %}
 
-{% macro position_row(ticker, name, value_text, weight, change, href=none, gain=none) -%}
+{% macro position_row(ticker, name, value_text, weight, change, href=none, gain=none, price=none) -%}
 <{{ "a" if href else "div" }} class="row{% if href %} row--link{% endif %}"{% if href %} href="{{ href }}"{% endif %}>
   {{ ticker_badge(ticker) }}
   <div>
-    <div class="row-ticker">{{ ticker }}</div>
+    <div class="row-title"><div class="row-ticker">{{ ticker }}</div>{% if price is not none %}<span class="row-price num">{{ price|money }}</span>{% endif %}</div>
     <div class="row-sub">{{ name }}</div>
   </div>
   <div class="row-figures">
