@@ -21,3 +21,12 @@ from the official providers.
 - Only exchange symbols leave the machine.
 - A series is accepted only if its currency matches the instrument and its closes agree with the prices
   actually traded at; split adjustment is undone, because the ledger holds the quantities of the day.
+
+## Addendum (2026-12-11): index levels for the comparison chart
+
+- S&P 500 (`^GSPC`) comes from Yahoo under the same switch, asked about hourly (**verified**: full daily
+  history).
+- WIG: Yahoo returns only the current value (**verified**), bankier.pl's history ended in January 2026 and
+  stooq requires a browser check, so it is asked from EODHD as `WIG.INDX` (**unverified**), once per calendar
+  day, within the same 19-call budget as the prices.
+- Levels live in their own table (`benchmark_points`), not among the owner's instruments.

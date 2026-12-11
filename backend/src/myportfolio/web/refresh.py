@@ -1,21 +1,32 @@
 """Build and rebuild everything derived from the stored ledger and the owner's settings."""
 
 import threading
+from dataclasses import replace
+from typing import Any
 
 from fastapi import FastAPI
 from sqlalchemy import Engine
 
+from myportfolio.db.benchmarks import load_benchmarks
 from myportfolio.db.bootstrap import load_instrument_sleeves, load_real_ledger, load_sleeve_targets
 from myportfolio.demo.engine import demo_context
 from myportfolio.demo.ledger import DemoLedger
 from myportfolio.services.dashboard import PERIOD_KEYS, PortfolioContext, build_dashboard_data
+from myportfolio.services.performance import PERFORMANCE_PERIODS, build_performance
 from myportfolio.services.real_context import real_context
-from myportfolio.web.dashboard_view import DashboardView, build_dashboard_view
+from myportfolio.web.dashboard_view import build_dashboard_view
+from myportfolio.web.performance_view import build_performance_view
+
+PERFORMANCE_CACHE = "performance:"
 
 
 def build_portfolio(demo: DemoLedger, engine: Engine, *, real: bool = False) -> PortfolioContext:
     build = real_context if real else demo_context
-    return build(demo, sleeves=load_instrument_sleeves(engine), targets=load_sleeve_targets(engine))
+    context = build(
+        demo, sleeves=load_instrument_sleeves(engine), targets=load_sleeve_targets(engine)
+    )
+    # the demo brings its own made-up indices
+    return replace(context, benchmarks=load_benchmarks(engine)) if real else context
 
 
 def refresh_portfolio(app: FastAPI) -> None:
@@ -45,10 +56,15 @@ def reload_real_data(app: FastAPI) -> bool:
     return True
 
 
-def warm_dashboard(context: PortfolioContext, cache: dict[tuple[str, str], DashboardView]) -> None:
+def warm_dashboard(context: PortfolioContext, cache: dict[tuple[str, str], Any]) -> None:
     """Compute every period in the default currency ahead of time: a year of daily valuations takes
     a second or two, which nobody should wait for."""
     for period in PERIOD_KEYS:
         cache.setdefault(
             (period, "PLN"), build_dashboard_view(build_dashboard_data(context, period))
+        )
+    for period in PERFORMANCE_PERIODS:
+        cache.setdefault(
+            (PERFORMANCE_CACHE + period, "PLN"),
+            build_performance_view(build_performance(context, period)),
         )

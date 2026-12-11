@@ -70,6 +70,16 @@ class PricePointRow(Base):
     source: Mapped[str] = mapped_column(String(16))
 
 
+class BenchmarkPointRow(Base):
+    """A market index level, kept apart from instruments: nothing here is held."""
+
+    __tablename__ = "benchmark_points"
+
+    key: Mapped[str] = mapped_column(String(16), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    close: Mapped[Decimal] = mapped_column(DecimalText)
+
+
 class FxRateRow(Base):
     __tablename__ = "fx_rates"
 
