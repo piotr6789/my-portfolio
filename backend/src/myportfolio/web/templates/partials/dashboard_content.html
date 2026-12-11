@@ -20,6 +20,15 @@
     </section>
   </div>
 
+  <div id="performance" class="stateful">
+    <div id="performance-content" class="state-content">
+      {% include "partials/performance.html" %}
+    </div>
+    <div class="state-skeleton" aria-hidden="true">
+      {% include "partials/hero_skeleton.html" %}
+    </div>
+  </div>
+
   <div class="sleeves">
     {% for s in view.sleeves %}
     <a class="card sleeve" href="/sleeves" aria-label="{{ s.name }}: {{ s.value|money }}">

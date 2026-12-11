@@ -32,6 +32,7 @@ from myportfolio.domain.ledger import (
 from myportfolio.domain.lifetime import lifetime_by_sleeve
 from myportfolio.domain.lots import replay_lots
 from myportfolio.domain.money import Currency
+from myportfolio.domain.performance import Benchmark
 from myportfolio.domain.portfolio import (
     InstrumentInfo,
     PortfolioValuation,
@@ -68,6 +69,7 @@ class PortfolioContext:
     as_of: date
     targets: Mapping[Sleeve, Decimal] = field(default_factory=dict)  # percent, may be empty
     approximate_history: tuple[str, ...] = ()  # instruments without full price history
+    benchmarks: Mapping[str, Benchmark] = field(default_factory=dict)  # market indices
 
 
 def in_currency(ctx: PortfolioContext, currency: Currency) -> PortfolioContext:

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 STATIC = Path(__file__).parents[3] / "frontend" / "static"
 KB = 1024
 PAGE_BUDGET_KB = {
-    "/": 16,
+    "/": 18,  # includes the comparison chart and its hover texts
     "/sleeves": 10,
     "/accounts": 10,
     "/positions/usd/AAPL": 12,

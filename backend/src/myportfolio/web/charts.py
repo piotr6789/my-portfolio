@@ -227,6 +227,63 @@ def area_series(
     ]
 
 
+# ---- Compared lines ----------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class LineGeometry:
+    width: float
+    height: float
+    lines: tuple[str, ...]  # one smooth path per series
+    xs: tuple[float, ...]
+    ys: tuple[tuple[float, ...], ...]  # per series
+    ticks: tuple[tuple[Decimal, float], ...]  # gridline value and its y, zero always among them
+
+
+def _tick_step(span: float) -> Decimal:
+    """1, 2 or 5 times a power of ten, giving about four gridlines."""
+    raw = Decimal(str(span / 4))
+    unit = Decimal(1).scaleb(raw.adjusted())
+    return next(unit * m for m in (1, 2, 5, 10) if unit * m >= raw)
+
+
+def line_chart(
+    series: Sequence[Sequence[Number]],
+    *,
+    width: float = 640.0,
+    height: float = 220.0,
+    pad: float = 12.0,
+) -> LineGeometry:
+    """Several percentage series on one scale that always includes zero."""
+    if not series or len(series[0]) < 2 or any(len(s) != len(series[0]) for s in series):
+        raise ValueError("a line chart needs series of equal length, at least two points")
+    data = [[_f(v) for v in s] for s in series]
+    lo = min(0.0, *(min(s) for s in data))
+    hi = max(0.0, *(max(s) for s in data))
+    if hi - lo < 1e-9:
+        lo, hi = -1.0, 1.0
+
+    def y_of(value: float) -> float:
+        return pad + (hi - value) / (hi - lo) * (height - 2 * pad)
+
+    count = len(data[0])
+    xs = [i * width / (count - 1) for i in range(count)]
+    lines, ys = [], []
+    for values in data:
+        points = [y_of(v) for v in values]
+        parts = [f"M{_n(xs[0])} {_n(points[0])}"]
+        for i, (c1x, c1y, c2x, c2y) in enumerate(monotone_segments(xs, points)):
+            parts.append(
+                f"C{_n(c1x)} {_n(c1y)} {_n(c2x)} {_n(c2y)} {_n(xs[i + 1])} {_n(points[i + 1])}"
+            )
+        lines.append("".join(parts))
+        ys.append(tuple(points))
+    step = _tick_step(hi - lo)
+    first, last = math.ceil(lo / _f(step)), math.floor(hi / _f(step))
+    ticks = tuple((step * k, y_of(_f(step * k))) for k in range(first, last + 1))
+    return LineGeometry(width, height, tuple(lines), tuple(xs), tuple(ys), ticks)
+
+
 # ---- Bars --------------------------------------------------------------------------------------
 
 

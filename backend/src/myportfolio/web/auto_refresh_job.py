@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from myportfolio.providers.base import RateLimiter
 from myportfolio.providers.yahoo import INTERVAL_SECONDS, YahooClient
 from myportfolio.services import auto_refresh
+from myportfolio.services.benchmarks import PROVIDER_YAHOO, refresh_benchmarks
 from myportfolio.services.freshness import ErrorKind, RefreshHealth
 from myportfolio.services.full_history import fill_history
 from myportfolio.services.history_backfill import backfill_history
@@ -68,6 +69,11 @@ def start(app: FastAPI) -> "asyncio.Task[None] | None":
 
     def backfill(now: datetime) -> None:
         with httpx.Client(timeout=30.0) as http:
+            index_sources = build_sources(settings, http)
+            if settings.yahoo_history:
+                index_sources[PROVIDER_YAHOO] = YahooClient(http, RateLimiter(INTERVAL_SECONDS))
+            # before the history backfill, which uses up whatever calls are left
+            indices = refresh_benchmarks(app.state.db, index_sources, now)
             reports = []
             if settings.yahoo_history:  # first: it saves the other providers' daily calls
                 yahoo = YahooClient(http, RateLimiter(INTERVAL_SECONDS))
@@ -91,7 +97,7 @@ def start(app: FastAPI) -> "asyncio.Task[None] | None":
                     stored=len(report.stored),
                     unavailable=len(report.unavailable),
                 )
-        if any(report.stored for _, report in reports):
+        if indices or any(report.stored for _, report in reports):
             reload_real_data(app)
 
     return asyncio.create_task(

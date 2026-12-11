@@ -7,7 +7,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from myportfolio.web.charts import area_chart, area_series, bar_chart, donut, monotone_segments
+from myportfolio.web.charts import (
+    area_chart,
+    area_series,
+    bar_chart,
+    donut,
+    line_chart,
+    monotone_segments,
+)
 
 D = Decimal
 NUMBER = r"-?\d+(?:\.\d+)?"
@@ -232,3 +239,24 @@ class TestAreaSeries:
         geo = area_chart([D(1), D(2)])
         with pytest.raises(ValueError, match="match"):
             area_series(geo, ["a"], ["1", "2"])
+
+
+class TestLineChart:
+    def test_all_series_share_one_scale_with_zero_on_it(self) -> None:
+        geo = line_chart([[D(0), D(10)], [D(0), D(-10)]], height=100, pad=0)
+        assert geo.ys == ((50.0, 0.0), (50.0, 100.0))
+        assert [value for value, _ in geo.ticks] == [D(-10), D(-5), D(0), D(5), D(10)]
+        assert len(geo.lines) == 2
+
+    def test_zero_is_shown_even_when_everything_is_a_gain(self) -> None:
+        geo = line_chart([[D(20), D(30)]])
+        assert geo.ticks[0][0] == D(0)
+
+    def test_flat_zero_series_still_has_a_scale(self) -> None:
+        geo = line_chart([[D(0), D(0)]], height=100, pad=0)
+        assert geo.ys == ((50.0, 50.0),)
+
+    @pytest.mark.parametrize("series", [[], [[D(1)]], [[D(1), D(2)], [D(1)]]])
+    def test_unequal_or_too_short_series_are_rejected(self, series: list[list[Decimal]]) -> None:
+        with pytest.raises(ValueError, match="line chart"):
+            line_chart(series)

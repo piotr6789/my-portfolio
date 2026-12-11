@@ -1,0 +1,60 @@
+"""The "result over time" block on the dashboard."""
+
+import re
+from dataclasses import replace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from myportfolio.services.performance import PERFORMANCE_PERIODS, build_performance
+
+
+def test_the_dashboard_compares_the_portfolio_with_both_indices(demo_client: TestClient) -> None:
+    html = demo_client.get("/").text
+    assert "Zysk i strata w czasie" in html
+    for line in ("portfolio", "sp500", "wig"):
+        assert f"compare-line--{line}" in html
+    assert re.search(r'aria-label="Wynik w czasie: Portfel [^"]*S&amp;P 500 [^"]*WIG ', html)
+    assert "Brak notowań" not in html
+
+
+@pytest.mark.parametrize("period", PERFORMANCE_PERIODS)
+def test_every_period_can_be_chosen(demo_client: TestClient, period: str) -> None:
+    response = demo_client.get("/partials/performance", params={"period": period})
+    assert response.status_code == 200
+    button = "Całość" if period == "ALL" else period
+    assert re.search(rf'aria-pressed="true"[^>]*>{button}<', response.text)
+
+
+def test_an_unknown_period_is_rejected(demo_client: TestClient) -> None:
+    assert demo_client.get("/partials/performance", params={"period": "5Y"}).status_code == 422
+
+
+def test_without_data_the_partial_says_so(client: TestClient) -> None:
+    response = client.get("/partials/performance")
+    assert response.status_code == 200
+    assert "compare-line" not in response.text
+
+
+def test_the_period_sets_the_length_of_the_lines(demo_client: TestClient) -> None:
+    context = demo_client.app.state.portfolio  # type: ignore[attr-defined]
+    month = build_performance(context, "1M")
+    assert (month.points[-1].day - month.points[0].day).days == 30
+    assert month.points[-1].day == context.as_of
+    for line in month.benchmarks:
+        assert line.returns is not None
+        assert len(line.returns) == len(month.points)
+        assert line.returns[0] == 0
+    with pytest.raises(ValueError, match="unknown period"):
+        build_performance(context, "1D")
+
+
+def test_a_missing_index_is_named_instead_of_drawn(demo_client: TestClient) -> None:
+    state = demo_client.app.state  # type: ignore[attr-defined]
+    only = {"sp500": state.portfolio.benchmarks["sp500"]}
+    state.portfolio = replace(state.portfolio, benchmarks=only)
+    state.dashboard_cache.clear()
+    html = demo_client.get("/partials/performance").text
+    assert "compare-line--sp500" in html
+    assert "compare-line--wig" not in html
+    assert "Brak notowań dla tego okresu: WIG." in html
