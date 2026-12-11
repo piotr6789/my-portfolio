@@ -1,0 +1,20 @@
+{% from "components/ui.html" import segmented %}
+{% from "components/charts.html" import compare_chart %}
+<section class="card" aria-labelledby="h-performance">
+  <div class="hero-head">
+    <div>
+      <h2 id="h-performance">Zysk i strata w czasie</h2>
+      <p class="muted">Cały portfel: <span class="num text-{{ performance.gain_sign|signclass }}">{{ performance.gain }}</span> w wybranym okresie</p>
+    </div>
+    {{ segmented("Okres porównania", performance_periods, performance.period, hx_url="/partials/performance", hx_target="#performance-content", hx_indicator="#performance") }}
+  </div>
+  <ul class="compare-legend" role="list">
+    {% for item in performance.legend %}
+    <li><span class="compare-key compare-key--{{ item.key }}" aria-hidden="true"></span>{{ item.name }}
+      <b class="num text-{{ item.return_pct|signclass }}">{% if item.return_pct > 0 %}+{% endif %}{{ item.return_pct|pct(1) }}</b></li>
+    {% endfor %}
+  </ul>
+  {{ compare_chart(performance.chart, performance.keys, performance.series, performance.aria) }}
+  <div class="compare-days" aria-hidden="true"><span>{{ performance.first_day }}</span><span>{{ performance.last_day }}</span></div>
+  <p class="muted hero-foot">Procenty nie zależą od wpłat i wypłat, więc mogą różnić się od wyniku w karcie powyżej. Indeksy są przeliczone na walutę widoku; S&amp;P 500 nie zawiera dywidend, WIG je zawiera.{% if performance.missing %} Brak notowań dla tego okresu: {{ performance.missing|join(", ") }}.{% endif %}</p>
+</section>

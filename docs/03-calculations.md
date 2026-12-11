@@ -82,7 +82,12 @@ XTB schedule facts (commission %, minimums, FX spread, free monthly turnover) ar
   using daily valuations; requires historical prices — available only once price
   history exists, so it ships after XIRR.
 - Show native-currency return and PLN return separately (FX effect).
-- Benchmark comparison optional (open question #5).
+- **Comparison with indices** (dashboard, `domain/performance.py`): the portfolio line is the
+  time-weighted return, i.e. Modified Dietz between consecutive sample days (about 60 per chart),
+  chained. Money moved in or out therefore never looks like a gain, but the figure can differ from
+  the money-weighted one on the value card. The amount beside it is value - starting value - net money in.
+  S&P 500 and WIG are converted into the viewing currency; S&P 500 is a price index (no dividends),
+  WIG a total return index. An index whose prices do not cover the whole period is not drawn.
 
 ### Period returns on the dashboard (`domain/returns.py`, `services/dashboard.py`)
 

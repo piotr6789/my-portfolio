@@ -5,13 +5,14 @@ import math
 import zlib
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from myportfolio.demo.ledger import DemoLedger, demo_fx_rate
 from myportfolio.demo.snapshot import Snapshot
 from myportfolio.domain.ledger import AnyEntry, Buy, FutureTrade, Sell
 from myportfolio.domain.money import Currency
+from myportfolio.domain.performance import Benchmark
 from myportfolio.domain.portfolio import (
     InstrumentInfo,
     PortfolioValuation,
@@ -116,6 +117,26 @@ class DemoFx:
         return demo_fx_rate(self._snapshot, currency.value, day)
 
 
+def demo_benchmarks(start: date, end: date) -> dict[str, Benchmark]:
+    """Made-up index paths (a steady climb with a wobble), so the comparison chart has something
+    to show without any request leaving the machine."""
+
+    def path(key: str, level: int, yearly: str) -> dict[date, Decimal]:
+        closes = {}
+        for offset in range((end - start).days + 1):
+            drift = 1 + Decimal(yearly) * offset / 365
+            wave = 1 + _wiggle(key, offset / max((end - start).days, 1)) * 2
+            closes[start + timedelta(days=offset)] = (level * drift * wave).quantize(
+                Decimal("0.01")
+            )
+        return closes
+
+    return {
+        "sp500": Benchmark("sp500", "S&P 500", Currency.USD, path("sp500", 5000, "0.10")),
+        "wig": Benchmark("wig", "WIG", Currency.PLN, path("wig", 80000, "0.08")),
+    }
+
+
 def value_demo_portfolio(ledger: DemoLedger, as_of: date | None = None) -> PortfolioValuation:
     snapshot = ledger.snapshot
     return value_portfolio(
@@ -144,4 +165,7 @@ def demo_context(
         fx=DemoFx(snapshot),
         as_of=as_of or snapshot.as_of,
         targets=dict(targets or {}),
+        benchmarks=demo_benchmarks(
+            min(e.on for e in ledger.entries) - timedelta(days=14), as_of or snapshot.as_of
+        ),
     )

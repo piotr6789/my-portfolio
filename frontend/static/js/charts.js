@@ -23,9 +23,12 @@
     var left = (point.x / width) * 100 + "%";
     marker.style.left = left;
     marker.firstElementChild.style.top = (point.y / height) * 100 + "%";
-    tip.style.left = left;
-    tip.textContent = point.label + " · " + point.value;
+    var several = point.value.indexOf("\n") >= 0; /* compared lines: one row each */
+    tip.textContent = point.label + (several ? "\n" : " · ") + point.value;
     chart.classList.add("is-active");
+    /* keep the readout inside the chart at both ends */
+    var half = tip.offsetWidth / 2;
+    tip.style.left = Math.min(Math.max((point.x / width) * rect.width, half), rect.width - half) + "px";
   }
 
   /* Donut slices: full name and result next to the pointer. */

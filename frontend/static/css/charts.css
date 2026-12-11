@@ -85,6 +85,27 @@
   pointer-events: none;
 }
 
+/* ---- Compared lines (portfolio against indices) ---------------------------------------------- */
+.compare { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-2); }
+.compare-ticks { position: relative; font-size: var(--text-xs); color: var(--text-muted); }
+.compare-ticks span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+.compare-grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.compare-grid--zero { stroke: var(--text-muted); }
+.compare-line { fill: none; stroke: var(--line); stroke-width: 2; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; stroke-dasharray: 6 5; }
+.compare-line--portfolio { stroke-width: 2.75; stroke-dasharray: none; stroke-linecap: round; }
+.compare-line--portfolio, .compare-key--portfolio { --line: var(--primary); }
+.compare-line--sp500, .compare-key--sp500 { --line: var(--s3); }
+.compare-line--wig, .compare-key--wig { --line: var(--s2); }
+.compare .chart-tooltip { white-space: pre; text-align: left; z-index: 2; }
+.compare-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-3); font-size: var(--text-sm); }
+.compare-legend li { display: flex; align-items: center; gap: var(--space-2); }
+.compare-key { width: 1.5rem; border-top: 2px dashed var(--line); }
+.compare-key--portfolio { border-top: 3px solid var(--line); }
+.compare-days { display: flex; justify-content: space-between; margin: var(--space-2) 0 0 3.5rem;
+  font-size: var(--text-xs); color: var(--text-muted); }
+
 /* ---- Bars ----------------------------------------------------------------------------------- */
 .bars { position: relative; }
 /* One hover column per bar, with the exact amount above it. */
