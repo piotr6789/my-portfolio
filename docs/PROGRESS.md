@@ -21,13 +21,27 @@
 
 The focus is polishing the web app.
 
-1. Compare positions with the broker at one moment (price, quantity, value) and explain the 0.3-0.8% difference
-   in market values (probably bid versus last trade and the FX source, **unverified**). Extend the golden test
-   with the finding.
+1. Decide whether market values should use a current FX rate instead of the last NBP table (see "Broker
+   comparison" below). Cost basis stays on NBP either way.
 2. Value history and period return for instruments that were sold: today they follow the owner's trade prices
    and are only approximate.
 
-On the owner's side: review the warnings on `/import` and turn Monitoring on in the App Launcher.
+On the owner's side: export fresh statements (positions opened after the last import are missing), review the
+warnings on `/import` and turn Monitoring on in the App Launcher.
+
+## Broker comparison (2026-12-11, European session open, US closed) — verified
+
+- Quantities and average open prices match the broker for every position that was in the imported statements,
+  including the position with the inferred split.
+- Market value differences, largest first:
+  1. FX: we value at the last NBP table A rate (previous business day), the broker at a current rate. About
+     0.4% on USD that day, 0.1% on EUR.
+  2. European quotes lag the broker's by some minutes, up to about 1% on a volatile name (delayed free
+     quotes; the delay itself is **unverified**).
+  3. US prices outside the session: ours is slightly higher than the broker's, mostly under 0.1%, at most
+     0.6% (probably bid versus last trade, **unverified**). With the broker's own price and rate the values
+     match to the grosz.
+- The broker's cost in PLN is 0.1-0.6% above ours: expected, ours uses NBP rates for the cost basis.
 
 ## Postponed by the owner (2026-12-11)
 
@@ -74,6 +88,8 @@ On the owner's side: review the warnings on `/import` and turn Monitoring on in 
 
 ## History
 
+- 2026-12-11 — Prices and backups had stopped: the deploy script ran the container as Git Bash's user id, which
+  could not write files created by the image's user. On Windows the container now keeps the image's user.
 - 2026-12-11 — The deploy failed after a runner restart: `bash` resolved to WSL's. The workflow now puts Git
   Bash first on `PATH` on Windows.
 - 2026-12-11 — Python 3.13 -> 3.15; all open Dependabot updates applied (FastAPI, pydantic-settings,

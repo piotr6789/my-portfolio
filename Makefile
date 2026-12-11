@@ -1,8 +1,11 @@
 .DEFAULT_GOAL := help
 BACKEND := backend
 COMPOSE := docker compose -f deploy/docker-compose.yml
+# the host user on Linux/macOS only; on Windows the container keeps the image's user (see deploy.sh)
+ifneq ($(OS),Windows_NT)
 export MYPORTFOLIO_UID ?= $(shell id -u)
 export MYPORTFOLIO_GID ?= $(shell id -g)
+endif
 
 PYTHON3 ?= python3
 
