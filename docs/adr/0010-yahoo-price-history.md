@@ -30,3 +30,7 @@ from the official providers.
   stooq requires a browser check, so it is asked from EODHD as `WIG.INDX` (**verified** 2026-12-11: served on the free plan, about a year of history), once per calendar
   day, within the same 19-call budget as the prices.
 - Levels live in their own table (`benchmark_points`), not among the owner's instruments.
+- Older WIG levels, which EODHD's free plan does not reach, come from bankier.pl's chart endpoint, once,
+  under the same switch (**verified** 2026-12-11: daily closes up to 2026-01-02, within 0.01% of EODHD on the
+  overlapping days). It is unofficial; a series that disagrees with the stored levels by more than 1% is
+  rejected.
