@@ -93,8 +93,8 @@ The owner's real data is **not in git** and must be provided by hand. Never ask 
   session (US 15:30-22:00 Warsaw time every `MYPORTFOLIO_REFRESH_MINUTES`, default 60; Europe 9:00-17:30 every
   double that). EODHD allows only 20 calls a day: a persistent counter (`data/cache/eodhd_budget.json`) stops
   at 19. Switch off with `MYPORTFOLIO_AUTO_REFRESH=false`. Tests disable it in `tests/conftest.py`.
-- **Display currency** PLN/USD/EUR is a cookie; PLN figures are converted at the latest NBP rate in the view
-  layer only. The PIT-38 tab is always PLN.
+- **Display currency** PLN/USD/EUR is a cookie; the portfolio is computed in it (`domain.fx.InCurrency`,
+  docs/03), so `*_pln` fields hold that currency. Tax and IKE limits are always PLN.
 - **PIT-38 estimate** (`domain/tax.py`, tab "Podatek" on Konta): per year, FIFO gains and losses of taxable
   accounts at 19%, plus the top-up on foreign dividends (credit capped at 19%). IKE and IKZE are excluded.
   Losses are not carried over between years (**unverified** rule set; see `docs/03-calculations.md`).

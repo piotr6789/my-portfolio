@@ -34,6 +34,8 @@
     var page = document.getElementById("page");
     var sameScreen = url.pathname === "/display"; /* a currency change stays where we are */
     var path = sameScreen ? location.pathname : url.pathname;
+    /* the link was rendered before the period buttons changed the address */
+    if (sameScreen) url.searchParams.set("next", location.pathname + location.search);
     if (request) request.abort();
     request = new AbortController();
 

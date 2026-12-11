@@ -26,6 +26,9 @@ The focus is polishing the web app.
    assumes every `.UK` ticker is in USD and every quote is in the major unit, while a GBP stock is quoted in
    pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
 
+Done 2026-12-11: returns are computed in the chosen viewing currency (docs/03), and changing it keeps the
+chosen period.
+
 Done 2026-12-11, first round of that feedback: pages switch instantly with a skeleton (`js/nav.js`); the
 period buttons reload only the value card; the dashboard sums an instrument across accounts and its ring shows
 every company

@@ -64,9 +64,9 @@
       <span class="stat-label">Wpłaty na IKE a limit roczny</span>
       {% for y in a.ike %}
       <div class="ike-year">
-        <div class="account-row"><span>{{ y.year }}</span><span class="num">{{ y.contributed|pln }}{% if y.limit is not none %} z {{ y.limit|pln }}{% endif %}</span></div>
+        <div class="account-row"><span>{{ y.year }}</span><span class="num">{{ y.contributed|taxpln }}{% if y.limit is not none %} z {{ y.limit|taxpln }}{% endif %}</span></div>
         {% if y.limit is not none %}{{ progress((y.contributed / y.limit * 100)|round(1), 1) }}
-        <div class="hint">{% if y.exceeded %}Przekroczono limit o {{ (-y.remaining)|pln }}{% else %}Zostało {{ y.remaining|pln }}{% endif %}</div>{% endif %}
+        <div class="hint">{% if y.exceeded %}Przekroczono limit o {{ (-y.remaining)|taxpln }}{% else %}Zostało {{ y.remaining|taxpln }}{% endif %}</div>{% endif %}
       </div>
       {% endfor %}
       <p class="hint">Limity są ustawieniem i wymagają potwierdzenia w oficjalnym źródle.</p>
@@ -86,7 +86,7 @@
     <div class="stat"><span class="stat-label">Ostatnie 12 mies. (brutto)</span><span class="stat-value stat-value--md num">{{ dividends.trailing_gross_pln|pln }}</span></div>
     <div class="stat"><span class="stat-label">Stopa dywidendy od kosztu</span><span class="stat-value stat-value--md num">{% if dividends.yield_on_cost is not none %}{{ (dividends.yield_on_cost * 100)|pct }}{% else %}—{% endif %}</span></div>
   </div>
-  <p class="hint">{{ dividends.count }} wypłat. Kwoty przeliczone na PLN po kursie z dnia poprzedzającego wypłatę.</p>
+  <p class="hint">{{ dividends.count }} wypłat. Kwoty przeliczone na {{ display_current().value }} po kursie z dnia poprzedzającego wypłatę.</p>
 </section>
 
 <section class="card gallery-section" aria-labelledby="h-div-m">

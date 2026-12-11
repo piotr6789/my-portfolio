@@ -9,7 +9,7 @@ from myportfolio.domain.targets import TargetGap
 from myportfolio.services.dashboard import SLEEVE_META
 from myportfolio.services.holdings import FutureRow, HoldingRow, SleevePage
 from myportfolio.web.charts import DonutGeometry, donut
-from myportfolio.web.display import from_pln
+from myportfolio.web.display import shown
 from myportfolio.web.formatting import format_percent
 
 HUNDRED = Decimal(100)
@@ -17,7 +17,7 @@ DONUT_TONES = 12
 
 
 def _pln(amount: Decimal) -> Money:
-    return from_pln(amount)
+    return shown(amount)
 
 
 @dataclass(frozen=True)

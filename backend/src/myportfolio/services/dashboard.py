@@ -13,16 +13,17 @@ Semantics shown on screen:
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
 from myportfolio.domain.futures import replay_futures
-from myportfolio.domain.fx import FxRates, rate_before
+from myportfolio.domain.fx import FxRates, InCurrency, rate_before
 from myportfolio.domain.income import dividend_summary
 from myportfolio.domain.ledger import Account, AnyEntry, Deposit, Withdrawal
 from myportfolio.domain.lifetime import lifetime_by_sleeve
 from myportfolio.domain.lots import replay_lots
+from myportfolio.domain.money import Currency
 from myportfolio.domain.portfolio import (
     InstrumentInfo,
     PortfolioValuation,
@@ -58,6 +59,13 @@ class PortfolioContext:
     as_of: date
     targets: Mapping[Sleeve, Decimal] = field(default_factory=dict)  # percent, may be empty
     approximate_history: tuple[str, ...] = ()  # instruments without full price history
+
+
+def in_currency(ctx: PortfolioContext, currency: Currency) -> PortfolioContext:
+    """The same portfolio measured in ``currency``: every ``*_pln`` figure comes out in it."""
+    if currency is Currency.PLN:
+        return ctx
+    return replace(ctx, fx=InCurrency(ctx.fx, currency))
 
 
 @dataclass(frozen=True)

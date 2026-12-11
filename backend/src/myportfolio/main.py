@@ -3,7 +3,6 @@
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
-from decimal import Decimal
 
 import structlog
 from fastapi import FastAPI, Request, Response
@@ -30,7 +29,7 @@ from myportfolio.observability.middleware import ObservabilityMiddleware
 from myportfolio.services.freshness import RefreshHealth
 from myportfolio.web import auto_refresh_job, backup_job, errors, import_screen, pwa
 from myportfolio.web import routes as web_routes
-from myportfolio.web.display import COOKIE, Display, parse_currency, set_display
+from myportfolio.web.display import COOKIE, parse_currency, set_display
 from myportfolio.web.refresh import build_portfolio, reload_real_data
 from myportfolio.web.static_files import VersionedStaticFiles
 from myportfolio.web.templating import build_templates
@@ -74,14 +73,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def display_currency(request: Request, call_next: RequestResponseEndpoint) -> Response:
-        """The viewing currency of this request, from the cookie and the current NBP rate."""
-        display = Display(Currency.PLN, Decimal(1))
+        """The viewing currency of this request, from the cookie, when there are rates for it."""
         chosen = parse_currency(request.cookies.get(COOKIE))
         context = getattr(request.app.state, "portfolio", None)
-        if chosen is not Currency.PLN and context is not None:
+        usable = Currency.PLN
+        if context is not None:
             with suppress(KeyError):
-                display = Display(chosen, context.fx.rate_on_or_before(chosen, context.as_of))
-        set_display(display)
+                context.fx.rate_on_or_before(chosen, context.as_of)
+                usable = chosen
+        set_display(usable)
         return await call_next(request)
 
     app.add_middleware(ObservabilityMiddleware, metrics=metrics)

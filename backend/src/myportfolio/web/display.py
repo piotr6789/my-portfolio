@@ -1,15 +1,14 @@
 """The currency the owner views results in (PLN, USD or EUR).
 
-Services compute portfolio values in PLN (NBP policy, docs/03). For viewing, every PLN figure is
-converted at the *current* rate (the latest NBP rate at the as-of date), so history and gains read
-in one consistent currency. Amounts in an instrument's or account's own currency (prices, cash per
-currency) are never converted, and percentages stay what the engine computed (in PLN terms).
+The whole portfolio is computed in that currency: every purchase, payment and past valuation is
+converted at the rate of its own day (``domain.fx.InCurrency``), so a result in zloty includes the
+exchange rate's moves and the same result in dollars does not. Amounts in an instrument's or
+account's own currency are never converted. The tax estimate and the IKE limits are always in PLN.
 
 The choice is a cookie; a context variable carries it to the view builders and template filters for
 the duration of one request."""
 
 from contextvars import ContextVar
-from dataclasses import dataclass
 from decimal import Decimal
 from urllib.parse import urlsplit
 
@@ -20,21 +19,14 @@ CHOICES = (Currency.PLN, Currency.USD, Currency.EUR)
 MAX_AGE = 60 * 60 * 24 * 365
 
 
-@dataclass(frozen=True)
-class Display:
-    currency: Currency
-    rate: Decimal  # PLN per one unit of ``currency`` (1 for PLN)
+_current: ContextVar[Currency] = ContextVar("display", default=Currency.PLN)
 
 
-PLN_DISPLAY = Display(Currency.PLN, Decimal(1))
-_current: ContextVar[Display] = ContextVar("display", default=PLN_DISPLAY)
+def set_display(currency: Currency) -> None:
+    _current.set(currency)
 
 
-def set_display(display: Display) -> None:
-    _current.set(display)
-
-
-def current() -> Display:
+def current() -> Currency:
     return _current.get()
 
 
@@ -47,12 +39,9 @@ def parse_currency(code: str | None) -> Currency:
     return Currency.PLN
 
 
-def from_pln(amount: Decimal) -> Money:
-    """A PLN amount as the money to show: converted at the current rate unless viewing in PLN."""
-    display = _current.get()
-    if display.currency is Currency.PLN:
-        return Money(amount, Currency.PLN)
-    return Money(amount / display.rate, display.currency)
+def shown(amount: Decimal) -> Money:
+    """A figure computed by the engine, which already works in the viewing currency."""
+    return Money(amount, _current.get())
 
 
 def safe_next(target: str | None) -> str:

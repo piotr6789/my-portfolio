@@ -159,3 +159,10 @@ have no exchange per trade, so they use the NBP rate too; the FX change since pu
 Unrealized result of open positions + every realized result (net of commissions) + net dividends. The
 percentage is over the cost of everything ever bought in the sleeve (open cost plus cost of what was sold).
 Account fees and interest belong to no sleeve.
+
+## Viewing in USD or EUR
+
+The whole portfolio is computed in the chosen currency, not converted at the end: each purchase, sale,
+payment, deposit and past valuation uses the rates of its own day (cross rate through PLN, `InCurrency`).
+So returns differ between currencies: in PLN they include the exchange rate's moves, in USD a US stock's
+result is its price alone. The tax estimate and IKE contribution limits stay in PLN.

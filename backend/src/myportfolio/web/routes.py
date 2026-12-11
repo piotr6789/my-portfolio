@@ -19,7 +19,13 @@ from myportfolio.services.accounts import (
     build_fees,
     build_tax,
 )
-from myportfolio.services.dashboard import DEFAULT_PERIOD, SLEEVE_META, build_dashboard_data
+from myportfolio.services.dashboard import (
+    DEFAULT_PERIOD,
+    SLEEVE_META,
+    PortfolioContext,
+    build_dashboard_data,
+    in_currency,
+)
 from myportfolio.services.holdings import build_sleeve_page
 from myportfolio.services.position import build_position_detail
 from myportfolio.web.accounts_view import KIND_LABELS, VIEWS, dividend_chart, parse_view
@@ -66,6 +72,12 @@ def _render(request: Request, template: str, **context: object) -> HTMLResponse:
     return response
 
 
+def _portfolio(request: Request) -> PortfolioContext | None:
+    """The portfolio measured in the currency this request views it in."""
+    context = getattr(request.app.state, "portfolio", None)
+    return None if context is None else in_currency(context, current())
+
+
 PeriodQuery = Annotated[str, Query(pattern="^(1D|1W|1M|3M|1Y)$")]
 
 
@@ -73,11 +85,11 @@ def _dashboard_view(request: Request, period: str) -> DashboardView | None:
     """The dashboard from the engine, or ``None`` when there is no data to show yet.
 
     The demo ledger never changes while the app runs, so each period is computed once."""
-    context = getattr(request.app.state, "portfolio", None)
+    context = _portfolio(request)
     if context is None:
         return None
     cache: dict[tuple[str, str], DashboardView] = request.app.state.dashboard_cache
-    key = (period, current().currency.value)  # the view holds already formatted amounts
+    key = (period, current().value)  # the view holds already formatted amounts
     if key not in cache:
         cache[key] = build_dashboard_view(build_dashboard_data(context, period))
     return cache[key]
@@ -112,7 +124,7 @@ async def sleeves(request: Request, sleeve: str = "core") -> HTMLResponse:
         selected = parse_sleeve(sleeve)
     except KeyError:
         raise HTTPException(status_code=404, detail="Nie ma takiego portfela") from None
-    context = getattr(request.app.state, "portfolio", None)
+    context = _portfolio(request)
     screen: SleeveScreen | None = None
     if context is not None:
         screen = build_sleeve_screen(build_sleeve_page(context, selected))
@@ -123,7 +135,7 @@ async def sleeves(request: Request, sleeve: str = "core") -> HTMLResponse:
 
 @router.get("/positions/{account_id}/{symbol}", response_class=HTMLResponse)
 async def position(request: Request, account_id: str, symbol: str) -> HTMLResponse:
-    context = getattr(request.app.state, "portfolio", None)
+    context = _portfolio(request)
     detail = build_position_detail(context, account_id, symbol) if context else None
     if context is None or detail is None:
         raise HTTPException(status_code=404, detail="Nie ma takiej pozycji")
@@ -145,7 +157,7 @@ async def accounts(request: Request, view: str = "overview") -> HTMLResponse:
         selected = parse_view(view)
     except KeyError:
         raise HTTPException(status_code=404, detail="Nie ma takiego widoku") from None
-    context = getattr(request.app.state, "portfolio", None)
+    context = _portfolio(request)
     data: dict[str, object] = {}
     if context is not None:
         if selected == "overview":
@@ -157,7 +169,7 @@ async def accounts(request: Request, view: str = "overview") -> HTMLResponse:
         elif selected == "fees":
             data["fees"] = build_fees(context)
         else:
-            data["tax"] = build_tax(context)
+            data["tax"] = build_tax(request.app.state.portfolio)  # tax is always in PLN
     return _render(
         request,
         "pages/accounts.html",
