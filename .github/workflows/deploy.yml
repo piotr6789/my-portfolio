@@ -22,6 +22,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - name: Use Git Bash on Windows
+        # a runner started with the system PATH would pick WSL's bash.exe from System32
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: echo C:\Program Files\Git\bin>>"%GITHUB_PATH%"
       - name: Health-gated deploy with rollback
         shell: bash
         env:
