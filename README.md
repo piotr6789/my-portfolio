@@ -10,7 +10,7 @@ Think of a self-hosted alternative to myfund.pl: your financial data never leave
 
 [![CI](https://github.com/piotr6789/my-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/piotr6789/my-portfolio/actions/workflows/ci.yml)
 [![Security](https://github.com/piotr6789/my-portfolio/actions/workflows/security.yml/badge.svg)](https://github.com/piotr6789/my-portfolio/actions/workflows/security.yml)
-![Python](https://img.shields.io/badge/python-3.13-blue)
+![Python](https://img.shields.io/badge/python-3.15-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688)
 ![Docker](https://img.shields.io/badge/docker-ready-2496ED)
 ![Types](https://img.shields.io/badge/mypy-strict-success)
@@ -90,7 +90,7 @@ More detail: [`docs/01-architecture.md`](docs/01-architecture.md) and
 
 | Area | Choice |
 |---|---|
-| Language / runtime | Python 3.13, managed with [uv](https://docs.astral.sh/uv/) |
+| Language / runtime | Python 3.15, managed with [uv](https://docs.astral.sh/uv/) |
 | Web | FastAPI, Jinja2 + HTMX, plain-CSS design system with tokens, server-rendered SVG charts |
 | Data | SQLAlchemy 2, Alembic, SQLite |
 | Quality | pytest, Hypothesis (property tests), pytest-cov, ruff, mypy `--strict`, pre-commit |
