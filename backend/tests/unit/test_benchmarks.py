@@ -5,11 +5,14 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+import httpx
 import pytest
+import respx
 from sqlalchemy import Engine
 
 from myportfolio.db.benchmarks import load_benchmarks
 from myportfolio.domain.money import Currency
+from myportfolio.providers.bankier import URL, BankierClient
 from myportfolio.providers.base import DailyClose, PriceSeries, ProviderError
 from myportfolio.services.benchmarks import refresh_benchmarks
 from tests.market_support import TODAY, buy, instrument, new_database
@@ -86,3 +89,78 @@ def test_nothing_is_fetched_before_anything_is_imported(tmp_path: Path) -> None:
     assert refresh_benchmarks(empty, {"yahoo": source}, NOW) == ()
     assert source.asked == []
     empty.dispose()
+
+
+class Recent:
+    """What the free plan gives: only the last month."""
+
+    def daily_closes(self, symbol: str, start: date, end: date) -> PriceSeries:
+        days = (TODAY - timedelta(days=30), TODAY)
+        return PriceSeries(symbol, tuple(DailyClose(d, D(100)) for d in days))
+
+
+class Older:
+    def __init__(self, level: int = 100, error: bool = False) -> None:
+        self.calls = 0
+        self.level, self.error = level, error
+
+    def daily_closes(self, symbol: str, start: date, end: date) -> PriceSeries:
+        self.calls += 1
+        if self.error:
+            raise ProviderError("down")
+        days = (start, TODAY - timedelta(days=30))
+        return PriceSeries(symbol, tuple(DailyClose(d, D(self.level)) for d in days))
+
+
+def test_older_wig_history_is_added_once(engine: Engine) -> None:
+    older = Older()
+    sources = {"eodhd": Recent(), "bankier": older}
+    assert refresh_benchmarks(engine, sources, NOW) == ("wig",)
+    assert min(load_benchmarks(engine)["wig"].closes) == BOUGHT - timedelta(days=14)
+    refresh_benchmarks(engine, sources, NOW + timedelta(days=1))
+    assert older.calls == 1
+
+
+@pytest.mark.parametrize("older", [Older(level=150), Older(error=True)])
+def test_history_that_disagrees_or_fails_is_not_stored(engine: Engine, older: Older) -> None:
+    sources = {"eodhd": Recent(), "bankier": older}
+    refresh_benchmarks(engine, sources, NOW)
+    assert min(load_benchmarks(engine)["wig"].closes) == TODAY - timedelta(days=30)
+    refresh_benchmarks(engine, sources, NOW + timedelta(hours=1))
+    assert older.calls == 1  # not again the same day
+
+
+def test_without_recent_levels_there_is_nothing_to_check_history_against(engine: Engine) -> None:
+    older = Older()
+    assert refresh_benchmarks(engine, {"bankier": older}, NOW) == ()
+    assert older.calls == 0
+
+
+def millis(day: date) -> int:
+    return int(datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp()) * 1000
+
+
+class TestBankier:
+    @respx.mock
+    def test_long_ranges_are_asked_in_windows(self) -> None:
+        first, later = date(2021, 1, 4), date(2024, 1, 2)
+        route = respx.get(URL).respond(
+            json={"main": [[millis(first), 100.5], [millis(later), 200]]}
+        )
+        with httpx.Client() as http:
+            series = BankierClient(http).daily_closes("WIG", date(2021, 1, 1), date(2025, 1, 1))
+        assert route.call_count == 2
+        assert [(c.day, c.close) for c in series.closes] == [(first, D("100.5")), (later, D(200))]
+
+    @pytest.mark.parametrize(
+        "answer",
+        [httpx.Response(500), httpx.Response(200, json={}), httpx.ConnectError("no network")],
+    )
+    @respx.mock
+    def test_bad_answers_are_provider_errors(self, answer: httpx.Response | Exception) -> None:
+        if isinstance(answer, Exception):
+            respx.get(URL).mock(side_effect=answer)
+        else:
+            respx.get(URL).mock(return_value=answer)
+        with httpx.Client() as http, pytest.raises(ProviderError):
+            BankierClient(http).daily_closes("WIG", date(2025, 1, 1), date(2025, 2, 1))

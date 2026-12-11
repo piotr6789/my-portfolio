@@ -9,10 +9,15 @@ import httpx
 import structlog
 from fastapi import FastAPI
 
+from myportfolio.providers.bankier import BankierClient
 from myportfolio.providers.base import RateLimiter
 from myportfolio.providers.yahoo import INTERVAL_SECONDS, YahooClient
 from myportfolio.services import auto_refresh
-from myportfolio.services.benchmarks import PROVIDER_YAHOO, refresh_benchmarks
+from myportfolio.services.benchmarks import (
+    PROVIDER_BANKIER,
+    PROVIDER_YAHOO,
+    refresh_benchmarks,
+)
 from myportfolio.services.freshness import ErrorKind, RefreshHealth
 from myportfolio.services.full_history import fill_history
 from myportfolio.services.history_backfill import backfill_history
@@ -72,6 +77,7 @@ def start(app: FastAPI) -> "asyncio.Task[None] | None":
             index_sources = build_sources(settings, http)
             if settings.yahoo_history:
                 index_sources[PROVIDER_YAHOO] = YahooClient(http, RateLimiter(INTERVAL_SECONDS))
+                index_sources[PROVIDER_BANKIER] = BankierClient(http)
             # before the history backfill, which uses up whatever calls are left
             indices = refresh_benchmarks(app.state.db, index_sources, now)
             reports = []
