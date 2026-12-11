@@ -107,7 +107,7 @@ jobs:
           for i in $(seq 1 30); do curl --silent --fail http://localhost:8011/ready && break; sleep 1; done
       - name: Lighthouse CI (budgets are errors, a PR that breaks them fails)
         run: npx --yes @lhci/cli@0.15.x autorun --config=deploy/lighthouserc.json  # privacy-ignore: a package version, not an e-mail
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: lighthouse-report

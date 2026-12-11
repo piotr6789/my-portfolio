@@ -8,7 +8,7 @@ marked **unverified** have not been confirmed against a real source.
 ## 1. What the project is
 
 A local-first web app that shows the owner's stock portfolio from **XTB statements** (xStation XLSX exports),
-as a self-hosted alternative to a portfolio-tracking site. Python 3.13, FastAPI + Jinja2 + HTMX, SQLAlchemy +
+as a self-hosted alternative to a portfolio-tracking site. Python 3.15, FastAPI + Jinja2 + HTMX, SQLAlchemy +
 SQLite, plain CSS and server-side SVG charts. It runs in Docker on the owner's computer; financial data never
 leaves the machine except public price and NBP-rate lookups (tickers and dates only).
 
@@ -131,9 +131,7 @@ The owner's real data is **not in git** and must be provided by hand. Never ask 
 9. **Tool permission prompts.** On the old machine an automatic safety check sometimes refused `git push` right
    after real numbers had been printed in the session. Keep real numbers out of tool output where possible
    (print aggregates, not holdings), push in a separate step, and ask the owner to run the push if blocked.
-10. Two Dependabot PRs are open (Python base image 3.15, Grafana). The Grafana one is obsolete (the stack moved to the
-    hub, ADR-0009) and can be closed; the Python jump needs a real compatibility run.
-11. Several assumptions are **unverified** and listed on the Settings screen: margin rate, withholding rates,
+10. Several assumptions are **unverified** and listed on the Settings screen: margin rate, withholding rates,
     FX spread, the NBP day-before rule. Verify before relying on tax numbers (ideally with an accountant).
 
 ## 7. What to do next, in order

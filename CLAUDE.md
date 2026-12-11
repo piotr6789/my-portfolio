@@ -37,7 +37,7 @@ Python for this project. Talk to them in Polish unless they write in English.
 
 ## 3. Tech stack (decided — see `docs/adr/`)
 
-- Python 3.13 (Docker) / >=3.12 (declared), managed with **uv**
+- Python 3.15 (Docker) / >=3.12 (declared), managed with **uv**
 - **FastAPI** (JSON API under `/api`, server-rendered pages with **Jinja2 + HTMX**)
 - **SQLAlchemy 2.0** + **Alembic**, **SQLite** (file in `./data`, mounted volume)
 - **Pydantic v2** / pydantic-settings
