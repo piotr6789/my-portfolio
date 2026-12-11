@@ -14,6 +14,7 @@ from myportfolio.db.benchmarks import load_benchmarks
 from myportfolio.domain.money import Currency
 from myportfolio.providers.bankier import URL, BankierClient
 from myportfolio.providers.base import DailyClose, PriceSeries, ProviderError
+from myportfolio.services.auto_refresh import WARSAW
 from myportfolio.services.benchmarks import refresh_benchmarks
 from tests.market_support import TODAY, buy, instrument, new_database
 
@@ -62,12 +63,42 @@ def test_each_index_waits_its_turn_then_asks_only_for_recent_days(engine: Engine
     assert len(eodhd.asked) == 1
 
 
-def test_the_limited_provider_is_asked_once_per_calendar_day(engine: Engine) -> None:
+def asked_during_a_week(engine: Engine, source: object) -> list[str]:
+    """When the source was called, running every quarter of an hour from Monday afternoon."""
+    calls: list[str] = []
+    sources = {"eodhd": source}
+    refresh_benchmarks(engine, sources, NOW)  # the very first fetch, before the close
+    for quarter in range(1, 7 * 24 * 4):
+        now = NOW + timedelta(minutes=15 * quarter)
+        before = len(source.asked)  # type: ignore[attr-defined]
+        refresh_benchmarks(engine, sources, now)
+        if len(source.asked) > before:  # type: ignore[attr-defined]
+            calls.append(now.astimezone(WARSAW).strftime("%a %H:%M"))
+    return calls
+
+
+def test_wig_is_asked_after_every_gpw_session_and_not_at_weekends(engine: Engine) -> None:
+    assert asked_during_a_week(engine, Source()) == [
+        f"{day} 17:45" for day in ("Mon", "Tue", "Wed", "Thu", "Fri")
+    ]
+
+
+class NotPublished(Source):
+    def daily_closes(self, symbol: str, start: date, end: date) -> PriceSeries:
+        self.asked.append((symbol, start))
+        return PriceSeries(symbol, (DailyClose(BOUGHT, D(100)),))
+
+
+def test_a_level_not_published_yet_is_asked_for_once_more(engine: Engine) -> None:
+    calls = asked_during_a_week(engine, NotPublished())
+    assert calls[:4] == ["Mon 17:45", "Mon 20:45", "Tue 17:45", "Tue 20:45"]
+    assert len(calls) == 10
+
+
+def test_a_session_missed_while_off_is_fetched_at_the_next_start(engine: Engine) -> None:
     eodhd = Source()
-    midnight = NOW.replace(hour=0)
-    for hours in range(48):
-        refresh_benchmarks(engine, {"eodhd": eodhd}, midnight + timedelta(hours=hours))
-    assert len(eodhd.asked) == 2
+    refresh_benchmarks(engine, {"eodhd": eodhd}, NOW)
+    assert refresh_benchmarks(engine, {"eodhd": eodhd}, NOW + timedelta(days=1, hours=-4))
 
 
 def test_a_source_that_is_off_is_not_asked(engine: Engine) -> None:
