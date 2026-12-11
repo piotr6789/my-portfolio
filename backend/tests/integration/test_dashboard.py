@@ -332,3 +332,26 @@ class TestHoldingPeriods:
 
     def test_without_data_it_explains_what_to_do(self, client: TestClient) -> None:
         assert "Brak danych do wyświetlenia" in client.get("/partials/holdings").text
+
+
+class TestPricePerShare:
+    def test_each_stock_row_shows_its_current_price_next_to_the_ticker(
+        self, demo_client: TestClient
+    ) -> None:
+        context = demo_client.app.state.portfolio  # type: ignore[attr-defined]
+        data = build_holdings_data(context, "ALL")
+        spot = next(r.holding for r in data.rows if r.holding.price is not None)
+        assert spot.price is not None
+        html = demo_client.get("/partials/holdings").text
+        assert f'<span class="row-price num">{format_money(spot.price)}</span>' in html
+
+    def test_futures_have_no_price_per_share(self, demo_client: TestClient) -> None:
+        context = demo_client.app.state.portfolio  # type: ignore[attr-defined]
+        futures = [
+            r for r in build_holdings_data(context, "ALL").rows if r.holding.kind == "future"
+        ]
+        assert futures
+        assert all(r.holding.price is None for r in futures)
+
+    def test_the_phone_screen_shows_it_too(self, demo_client: TestClient) -> None:
+        assert 'class="row-price num"' in demo_client.get("/partials/mobile").text

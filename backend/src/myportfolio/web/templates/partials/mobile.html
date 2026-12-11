@@ -35,7 +35,7 @@
   <p class="muted m-note">Zysk lub strata: {{ holdings.period_label }}</p>
   <div class="rows">
     {% for p in holdings.positions %}
-    {{ position_row(p.ticker, p.name, p.value|money, p.weight, p.return_pct, gain=p.gain) }}
+    {{ position_row(p.ticker, p.name, p.value|money, p.weight, p.return_pct, gain=p.gain, price=p.price) }}
     {% endfor %}
   </div>
 </section>

@@ -35,7 +35,7 @@ from myportfolio.domain.ledger import (
 )
 from myportfolio.domain.lifetime import lifetime_by_sleeve
 from myportfolio.domain.lots import replay_lots
-from myportfolio.domain.money import Currency
+from myportfolio.domain.money import Currency, Money
 from myportfolio.domain.performance import (
     Benchmark,
     Return,
@@ -114,6 +114,7 @@ class HoldingRow:
     weight: Decimal
     return_pct: Decimal | None  # since purchase
     pl_pln: Decimal  # since purchase
+    price: Money | None = None  # per unit as quoted, in the instrument's own currency
 
 
 @dataclass(frozen=True)
@@ -178,6 +179,7 @@ def _holdings(now: PortfolioValuation) -> tuple[HoldingRow, ...]:
                 sum((p.weight for p in parts), ZERO),
                 (value - cost) / cost * 100 if cost else None,
                 value - cost,
+                Money(parts[0].price, parts[0].currency),
             )
         )
     rows += [

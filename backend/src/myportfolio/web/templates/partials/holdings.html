@@ -8,7 +8,7 @@
   <div class="rows-fill">
   <div class="rows rows--scroll" tabindex="0" role="region" aria-label="Lista wszystkich pozycji, przewijana">
     {% for p in holdings.positions %}
-    {{ position_row(p.ticker, p.name, p.value|money, p.weight, p.return_pct, href='/positions/' ~ p.account_id ~ '/' ~ p.ticker, gain=p.gain) }}
+    {{ position_row(p.ticker, p.name, p.value|money, p.weight, p.return_pct, href='/positions/' ~ p.account_id ~ '/' ~ p.ticker, gain=p.gain, price=p.price) }}
     {% endfor %}
   </div>
   </div>
