@@ -1,19 +1,24 @@
 {# Chart macros. Geometry comes from myportfolio/web/charts.py #}
 
-{% macro donut_chart(geo, labels, aria_label) -%}
+{% macro tip_data(tips, index) -%}
+{% if tips %} data-name="{{ tips[index].name }}" data-result="{{ tips[index].result }}" data-sign="{{ tips[index].sign }}"{% endif %}
+{%- endmacro %}
+
+{% macro donut_chart(geo, labels, aria_label, tips=none) -%}
 <div class="donut" role="img" aria-label="{{ aria_label }}">
   <svg viewBox="0 0 {{ geo.size }} {{ geo.size }}" aria-hidden="true" focusable="false">
     {% for s in geo.segments %}
     <path class="donut-seg" data-tone="{{ s.tone }}" d="{{ s.path }}" pathLength="100"
-          stroke-width="{{ geo.thickness }}" style="--i: {{ loop.index0 }}"/>
+          stroke-width="{{ geo.thickness }}" style="--i: {{ loop.index0 }}"{{ tip_data(tips, s.index) }}/>
     {% endfor %}
   </svg>
   {% for s in geo.segments %}
-  <div class="donut-chip" style="left: {{ s.chip_left|round(2) }}%; top: {{ s.chip_top|round(2) }}%; --i: {{ loop.index0 }}" aria-hidden="true">
+  <div class="donut-chip" style="left: {{ s.chip_left|round(2) }}%; top: {{ s.chip_top|round(2) }}%; --i: {{ loop.index0 }}" aria-hidden="true"{{ tip_data(tips, s.index) }}>
     <span class="badge" data-tone="{{ s.tone }}">{{ labels[s.index][:4] }}</span><b>{{ s.share|pct(0) }}</b>
   </div>
   {% endfor %}
   <div class="donut-center">{{ caller() if caller else "" }}</div>
+  {% if tips %}<div class="donut-tip" aria-hidden="true" hidden><b></b><span class="num"></span></div>{% endif %}
 </div>
 {%- endmacro %}
 

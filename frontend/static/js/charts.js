@@ -28,11 +28,41 @@
     chart.classList.add("is-active");
   }
 
+  /* Donut slices: full name and result next to the pointer. */
+  function slice(event) {
+    return event.target.closest && event.target.closest(".donut [data-name]");
+  }
+
+  function showSlice(part, event) {
+    var donut = part.closest(".donut");
+    var tip = donut.querySelector(".donut-tip");
+    var result = tip.lastElementChild;
+    var rect = donut.getBoundingClientRect();
+    tip.firstElementChild.textContent = part.dataset.name;
+    result.textContent = part.dataset.result;
+    result.className = "num text-" + part.dataset.sign;
+    tip.hidden = false;
+    var half = tip.offsetWidth / 2;
+    var x = Math.min(Math.max(event.clientX - rect.left, half), rect.width - half);
+    tip.style.left = x + "px";
+    tip.style.top = event.clientY - rect.top + "px";
+  }
+
   document.addEventListener("pointermove", function (event) {
+    var part = slice(event);
+    if (part) showSlice(part, event);
     var chart = event.target.closest && event.target.closest(".area[data-series]");
     if (chart) show(chart, event);
   });
+  document.addEventListener("pointerdown", function (event) {
+    var part = slice(event);
+    if (part) showSlice(part, event);
+  });
   document.addEventListener("pointerout", function (event) {
+    var part = slice(event);
+    if (part && !(event.relatedTarget && part.contains(event.relatedTarget))) {
+      part.closest(".donut").querySelector(".donut-tip").hidden = true;
+    }
     var chart = event.target.closest && event.target.closest(".area[data-series]");
     if (chart && !chart.contains(event.relatedTarget)) chart.classList.remove("is-active");
   });

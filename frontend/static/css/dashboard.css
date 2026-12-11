@@ -3,7 +3,8 @@
 .dashboard-top, .dashboard-bottom, .sleeves { display: grid; gap: var(--space-5); }
 .stack-col { display: grid; gap: var(--space-5); align-content: start; }
 
-.hero-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+/* the period switch always sits under the figures, however long they get */
+.hero-head { display: flex; flex-direction: column; align-items: flex-start;
   gap: var(--space-4); margin-bottom: var(--space-4); }
 .hero-foot { margin-top: var(--space-3); font-size: var(--text-sm); }
 

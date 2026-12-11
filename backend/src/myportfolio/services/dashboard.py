@@ -100,6 +100,7 @@ class HoldingRow:
     value_pln: Decimal  # futures: the unrealized result
     weight: Decimal
     return_pct: Decimal | None  # since purchase
+    pl_pln: Decimal  # since purchase
 
 
 @dataclass(frozen=True)
@@ -161,10 +162,20 @@ def _holdings(now: PortfolioValuation) -> tuple[HoldingRow, ...]:
                 value,
                 sum((p.weight for p in parts), ZERO),
                 (value - cost) / cost * 100 if cost else None,
+                value - cost,
             )
         )
     rows += [
-        HoldingRow(f.symbol, f.name, "future", f.account_id, f.unrealized_pl_pln, f.weight, None)
+        HoldingRow(
+            f.symbol,
+            f.name,
+            "future",
+            f.account_id,
+            f.unrealized_pl_pln,
+            f.weight,
+            None,
+            f.unrealized_pl_pln,
+        )
         for f in now.futures
     ]
     return tuple(sorted(rows, key=lambda r: (-r.value_pln, r.symbol)))

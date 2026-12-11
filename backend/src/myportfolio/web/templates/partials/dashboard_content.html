@@ -13,7 +13,7 @@
 
     <section class="card" aria-labelledby="h-structure">
       <h2 id="h-structure">Struktura portfela</h2>
-      {% call donut_chart(view.donut, view.donut_labels, view.donut_aria) %}
+      {% call donut_chart(view.donut, view.donut_labels, view.donut_aria, tips=view.donut_tips) %}
         <span class="stat-value stat-value--md num">{{ view.companies }}</span>
         <span class="muted">spółek</span>
       {% endcall %}

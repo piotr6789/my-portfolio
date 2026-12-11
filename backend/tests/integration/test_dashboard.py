@@ -11,6 +11,7 @@ from myportfolio.config import Settings
 from myportfolio.domain.money import Currency, Money
 from myportfolio.main import create_app
 from myportfolio.services.dashboard import build_dashboard_data
+from myportfolio.web.dashboard_view import build_dashboard_view
 from myportfolio.web.formatting import format_money
 
 
@@ -121,6 +122,20 @@ def test_the_donut_shows_every_company_and_cash(demo_client: TestClient) -> None
     assert "INNE" not in html
     assert ">GOT<" in html
     assert html.count('class="donut-chip"') == len(spot) + 1
+
+
+def test_a_donut_slice_tells_the_full_name_and_the_result(demo_client: TestClient) -> None:
+    html = demo_client.get("/").text
+    data = build_dashboard_data(demo_client.app.state.portfolio, "1M")  # type: ignore[attr-defined]
+    holding = next(h for h in data.holdings if h.kind != "future")
+    view = build_dashboard_view(data)
+    tip = view.donut_tips[0]
+    assert tip.name == holding.name
+    assert tip.result.endswith("%)")
+    assert tip.sign == ("gain" if holding.pl_pln > 0 else "loss")
+    # the segment and its badge both carry it
+    assert html.count(f'data-result="{tip.result}"') == 2
+    assert 'data-name="Gotówka"' in html
 
 
 def test_an_instrument_held_in_two_accounts_is_one_holding(demo_client: TestClient) -> None:

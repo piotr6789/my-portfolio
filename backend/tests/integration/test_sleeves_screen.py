@@ -101,6 +101,8 @@ class TestViewModel:
         page = page_for(demo_client, Sleeve.SATELLITE)
         screen = build_sleeve_screen(page)
         assert set(screen.donut_labels) == {h.symbol for h in page.holdings}
+        names = {h.symbol: h.name for h in page.holdings}
+        assert [t.name for t in screen.donut_tips] == [names[s] for s in screen.donut_labels]
         assert (
             len(screen.donut_labels) == len(set(screen.donut_labels)) == len(screen.donut.segments)
         )

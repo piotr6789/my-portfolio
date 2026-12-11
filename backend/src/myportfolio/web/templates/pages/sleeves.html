@@ -59,7 +59,7 @@
 
   <section class="card" aria-labelledby="h-comp">
     <h2 id="h-comp">Skład</h2>
-    {% call donut_chart(screen.donut, screen.donut_labels, screen.donut_aria) %}
+    {% call donut_chart(screen.donut, screen.donut_labels, screen.donut_aria, tips=screen.donut_tips) %}
       <span class="muted">{{ screen.weight|pct }}</span>
       <span class="muted">portfela</span>
     {% endcall %}
