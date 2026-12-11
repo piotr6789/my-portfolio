@@ -6,18 +6,19 @@
       <span class="stat-label">Wartość portfela</span>
       <span class="stat-value num" data-countup="{{ view.total.amount }}" data-suffix="{{ view.total.currency|csym }}">{{ view.total|money }}</span>
       <div class="stat-delta">
+        <span title="Zysk lub strata w stosunku do włożonych pieniędzy">{{ pill(view.paid_in_return_pct) }}</span>
         <span class="num text-{{ view.change.amount|signclass }}">{{ view.change|smoney }}</span>
         <span class="muted">{{ view.period_label }}</span>
       </div>
     </div>
-    <dl class="returns">
-      {% for label, hint, r in [("Zwrot inwestora", "MWR: liczy się, kiedy i ile wpłacasz", view.investor_return), ("Wynik portfela", "TWR: bez wpływu wpłat i wypłat", view.portfolio_return)] %}
-      <div title="{{ hint }}">
-        <dt class="stat-label">{{ label }}</dt>
-        <dd>{{ pill(r.period_pct if r else none) }}{% if r and r.annual_pct is not none %} <span class="muted num">{% if r.annual_pct > 0 %}+{% endif %}{{ r.annual_pct|pct }} rocznie</span>{% endif %}</dd>
+    <div class="returns">
+      {% for key, label, hint, r in [("twr", "TWR", "Wynik portfela: bez wpływu wpłat i wypłat", view.portfolio_return), ("mwr", "MWR", "Zwrot inwestora: liczy się, kiedy i ile wpłacasz", view.investor_return)] %}
+      <div class="return" title="{{ hint }}">
+        <label class="switch"><input type="checkbox" role="switch" data-show="{{ key }}"><span>{{ label }}</span></label>
+        <span class="return-value return-value--{{ key }}">{{ pill(r.period_pct if r else none) }}{% if r and r.annual_pct is not none %} <span class="muted num">{% if r.annual_pct > 0 %}+{% endif %}{{ r.annual_pct|pct }} rocznie</span>{% endif %}</span>
       </div>
       {% endfor %}
-    </dl>
+    </div>
     {{ segmented("Okres", periods, view.period, hx_url="/partials/dashboard", hx_target="#hero-content", hx_indicator="#hero", address="/") }}
   </div>
   {{ area_chart(view.area, view.area_series, "hero", "Wartość portfela, " ~ view.period_label) }}

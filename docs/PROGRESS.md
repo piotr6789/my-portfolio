@@ -26,6 +26,9 @@ The focus is polishing the web app.
    assumes every `.UK` ticker is in USD and every quote is in the major unit, while a GBP stock is quoted in
    pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
 
+Done 2026-12-11: the value card shows the plain result over the money paid in; TWR and MWR are behind
+two switches. The index comparison stays time-weighted.
+
 Done 2026-12-11: returns as on FundStat: the value card shows the money-weighted and the time-weighted
 return, and the comparison with indices uses the time-weighted one (docs/03).
 

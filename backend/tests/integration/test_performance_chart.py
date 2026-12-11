@@ -81,11 +81,12 @@ def test_the_chart_ends_at_the_portfolio_result_on_the_value_card(
     assert abs(last.gain - card.change_pln) < Decimal("0.000001")
 
 
-def test_the_value_card_shows_both_returns(demo_client: TestClient) -> None:
+def test_the_value_card_offers_both_returns_behind_switches(demo_client: TestClient) -> None:
     html = demo_client.get("/", params={"period": "ALL"}).text
-    assert "Zwrot inwestora" in html
-    assert "Wynik portfela" in html
+    for key in ("twr", "mwr"):
+        assert re.search(rf'<input type="checkbox" role="switch" data-show="{key}">', html)  # off
+        assert f"return-value--{key}" in html
     assert "rocznie" in html
     month = demo_client.get("/partials/dashboard", params={"period": "1M"}).text
-    assert "Zwrot inwestora" in month
+    assert 'data-show="twr"' in month
     assert "rocznie" not in month  # a month is not annualized

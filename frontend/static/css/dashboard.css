@@ -6,9 +6,19 @@
 /* the period switch always sits under the figures, however long they get */
 .hero-head { display: flex; flex-direction: column; align-items: flex-start;
   gap: var(--space-4); margin-bottom: var(--space-4); }
-.returns { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6, 2rem); margin: 0; }
-.returns div { display: grid; gap: var(--space-1); }
-.returns dd { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-sm); }
+/* TWR and MWR stay hidden until their switch is on (the choice is remembered, js/app.js) */
+.returns { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
+.return { display: flex; align-items: center; gap: var(--space-2); min-height: 1.75rem; font-size: var(--text-sm); }
+.return-value { display: none; align-items: center; gap: var(--space-2); }
+:root[data-show-twr] .return-value--twr, :root[data-show-mwr] .return-value--mwr { display: flex; }
+.switch { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; color: var(--text-muted); font-weight: 600; }
+.switch input { appearance: none; position: relative; width: 2rem; height: 1.125rem; margin: 0; cursor: pointer;
+  border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--border);
+  transition: background var(--dur-fast) var(--ease-out); }
+.switch input::before { content: ""; position: absolute; top: 2px; left: 2px; width: 0.75rem; height: 0.75rem;
+  border-radius: 50%; background: var(--text-muted); transition: transform var(--dur-fast) var(--ease-out); }
+.switch input:checked { background: var(--primary); border-color: var(--primary); }
+.switch input:checked::before { transform: translateX(0.875rem); background: var(--on-primary); }
 .hero-foot { margin-top: var(--space-3); font-size: var(--text-sm); }
 
 

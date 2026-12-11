@@ -82,6 +82,8 @@ def test_both_returns_of_the_whole_period_skip_moves_between_own_accounts() -> N
     )
     data = build_dashboard_data(context, "ALL")
     assert data.change_pln == D(-400)
+    assert data.paid_in_return_pct is not None
+    assert round(data.paid_in_return_pct, 2) == D("-44.44")  # -400 of the 900 left in
     assert data.portfolio_return is not None
     assert round(data.portfolio_return.period_pct, 2) == D("-44.44")
     assert data.investor_return is not None
