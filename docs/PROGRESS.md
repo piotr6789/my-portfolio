@@ -26,6 +26,9 @@ The focus is polishing the web app.
    assumes every `.UK` ticker is in USD and every quote is in the major unit, while a GBP stock is quoted in
    pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
 
+Done 2026-12-11: the period switch always sits under the value; donut slices show the full name and
+the result on hover. All figures were recomputed independently from the statements and raw prices.
+
 Done 2026-12-11: moves between own accounts no longer count as deposits and withdrawals; the whole-period
 return is the result over the money paid in.
 

@@ -20,6 +20,7 @@ from myportfolio.web.charts import (
 )
 from myportfolio.web.display import shown
 from myportfolio.web.formatting import format_date, format_money, format_percent
+from myportfolio.web.slice_tips import SliceTip, result_tip
 
 PERIODS = (*((key, key) for key in ("1D", "1W", "1M", "3M", "1Y", "YTD")), ("ALL", "Całość"))
 PERIOD_LABELS = {
@@ -94,6 +95,7 @@ class DashboardView:
     donut: DonutGeometry
     donut_labels: tuple[str, ...]
     donut_aria: str
+    donut_tips: tuple[SliceTip, ...]  # one per label
     companies: int
     bars: tuple[Bar, ...]
     bar_tips: tuple[str, ...]  # "lis 2026: 12,34 zł"
@@ -181,6 +183,10 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         donut=ring,
         donut_labels=labels,
         donut_aria=aria,
+        donut_tips=(
+            *(result_tip(h.name, _pln(h.pl_pln), h.return_pct) for h in spot),
+            SliceTip("Gotówka"),
+        ),
         companies=len(spot),
         bars=bar_chart([max(value, Decimal(0)) for _, value in data.dividends_by_month]),
         bar_tips=month_tips(data.dividends_by_month),

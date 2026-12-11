@@ -11,6 +11,7 @@ from myportfolio.services.holdings import FutureRow, HoldingRow, SleevePage
 from myportfolio.web.charts import DonutGeometry, donut
 from myportfolio.web.display import shown
 from myportfolio.web.formatting import format_percent
+from myportfolio.web.slice_tips import SliceTip, result_tip
 
 HUNDRED = Decimal(100)
 DONUT_TONES = 12
@@ -35,6 +36,7 @@ class SleeveScreen:
     donut: DonutGeometry
     donut_labels: tuple[str, ...]
     donut_aria: str
+    donut_tips: tuple[SliceTip, ...]  # one per label
     value: Money
     cost: Money
     unrealized: Money
@@ -73,6 +75,18 @@ def build_sleeve_screen(page: SleevePage) -> SleeveScreen:
     aria = f"Skład portfela {page.name}: " + ", ".join(
         f"{labels[s.index]} {format_percent(s.share, 0)}" for s in ring.segments
     )
+    tips = []
+    for symbol in labels:
+        held = [h for h in page.holdings if h.symbol == symbol]
+        if held:
+            result = sum((h.unrealized_pl_pln for h in held), Decimal(0))
+            cost = sum((h.cost_pln for h in held), Decimal(0))
+            pct = result / cost * HUNDRED if cost else None
+            tips.append(result_tip(held[0].name, _pln(result), pct))
+        else:
+            futures = [f for f in page.futures if f.symbol == symbol]
+            result = sum((f.unrealized_pl_pln for f in futures), Decimal(0))
+            tips.append(result_tip(futures[0].name, _pln(result), None))
     return SleeveScreen(
         tabs=sleeve_tabs(),
         selected=page.sleeve.value,
@@ -80,6 +94,7 @@ def build_sleeve_screen(page: SleevePage) -> SleeveScreen:
         donut=ring,
         donut_labels=labels,
         donut_aria=aria,
+        donut_tips=tuple(tips),
         value=_pln(page.value_pln),
         cost=_pln(page.cost_pln),
         unrealized=_pln(page.unrealized_pl_pln),
