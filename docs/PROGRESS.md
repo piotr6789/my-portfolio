@@ -26,6 +26,12 @@ The focus is polishing the web app.
    assumes every `.UK` ticker is in USD and every quote is in the major unit, while a GBP stock is quoted in
    pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
 
+Done 2026-12-11, first round of that feedback: pages switch instantly with a skeleton (`js/nav.js`); the
+period buttons reload only the value card; the dashboard sums an instrument across accounts and its ring shows
+every company
+(badges around it); sleeve cards show the result since the portfolio began; IKE cost is the PLN actually paid;
+smaller type in Inter / the Apple system font. Crypto stays a per-instrument tick on `/instruments`.
+
 Done 2026-12-11: today's value uses a current FX rate; sold instruments get real price history (the European
 ones arrive over several days within the free limit).
 

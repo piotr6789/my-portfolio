@@ -14,7 +14,7 @@ tiny.
 - **Charts as inline SVG generated on the server** from pure, unit-tested geometry functions
   (donut, area, bars). Animation via CSS; tiny vanilla JS only for tooltips.
 - Third-party JS is limited to **htmx**, vendored with its registry integrity hash verified.
-- The font (Plus Jakarta Sans, OFL) is self-hosted.
+- The font (Inter, OFL; Plus Jakarta Sans until 2026-12-11) is self-hosted.
 
 ## Consequences
 Smaller payload (about 50 KB font + ~50 KB htmx + a few KB own code), no Node toolchain, full control

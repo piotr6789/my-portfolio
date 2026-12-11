@@ -11,7 +11,7 @@ from myportfolio.domain.fx import rate_before
 from myportfolio.domain.ledger import AnyEntry, Buy, Dividend, FutureTrade, Sell
 from myportfolio.domain.lots import replay_lots, unrealized
 from myportfolio.domain.money import Currency
-from myportfolio.domain.portfolio import DEFAULT_MARGIN_RATE, Sleeve, value_portfolio
+from myportfolio.domain.portfolio import DEFAULT_MARGIN_RATE, Sleeve, tax_free, value_portfolio
 from myportfolio.services.dashboard import PortfolioContext
 
 ZERO = Decimal(0)
@@ -141,7 +141,7 @@ def _spot_core(
     price: Decimal,
     fx_now: Decimal,
 ) -> _Core | None:
-    replay = replay_lots(entries, ctx.fx)
+    replay = replay_lots(entries, ctx.fx, tax_free(ctx.accounts))
     book = replay.books.get((account_id, symbol))
     if book is None or not book.open_lots:
         return None

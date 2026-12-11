@@ -112,7 +112,9 @@
    the list is absolutely positioned, so it adds nothing to the card's intrinsic height. */
 .card--fill { display: flex; flex-direction: column; }
 .rows-fill { position: relative; flex: 1 1 auto; height: 27rem; margin-top: var(--space-2); }
-.rows-fill > .rows--scroll { position: absolute; inset: 0; max-height: none; margin-top: 0; }
+/* The wider box leaves room for the rows' hover background, which reaches past the text. */
+.rows-fill > .rows--scroll { position: absolute; inset: 0 calc(var(--space-2) * -1); max-height: none;
+  margin-top: 0; padding-inline: var(--space-2); overflow-x: hidden; }
 @media (min-width: 60rem) { .rows-fill { height: auto; min-height: 14rem; } }
 .row-ticker { font-weight: 800; }
 .row-sub { color: var(--text-muted); font-size: var(--text-sm); overflow: hidden;
@@ -222,3 +224,15 @@
 .display-switch a { padding: 2px var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 600; color: var(--text-muted); text-decoration: none; }
 .display-switch a[aria-current="true"] { background: var(--primary); color: #fff; }
 .display-switch a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* A submitted form: the button keeps its size and spins until the next page arrives. */
+.btn.is-busy { position: relative; color: transparent; }
+.btn.is-busy::after { content: ""; position: absolute; width: 1rem; height: 1rem; border-radius: 50%;
+  border: 2px solid var(--primary); border-top-color: transparent; animation: spin 0.7s linear infinite; }
+.btn--primary.is-busy::after { border-color: var(--on-primary); border-top-color: transparent; }
+@keyframes spin { to { transform: rotate(1turn); } }
+
+/* Page skeletons (partials/page_skeletons.html) */
+.sk-card { display: grid; gap: var(--space-3); align-content: start; margin-bottom: var(--space-5); }
+.sk-tabs { display: block; height: 2.5rem; margin-bottom: var(--space-5); border-radius: var(--radius-pill); }
+.sk-ring { width: 12rem; height: 12rem; justify-self: center; }

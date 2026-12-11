@@ -146,3 +146,16 @@ by hand once against the XTB UI (see `08-testing-strategy.md`).
   the value history before the valuation day.
 - Current rates are stored apart from the NBP table (`meta`, key `fx_live:<currency>`).
 
+## Rate actually paid (IKE, IKZE)
+
+On IKE/IKZE the broker exchanges PLN for each foreign trade, and the statement carries that exchange. The
+lot's rate is then PLN paid (or received) divided by the trade value, so cost and proceeds equal the money
+that moved, the broker's conversion margin included (it shows inside the FX effect, not as a fee). Taxable
+accounts keep the NBP rate of the previous day, because the tax estimate needs it. Foreign-currency accounts
+have no exchange per trade, so they use the NBP rate too; the FX change since purchase is in their result.
+
+## Result of a sleeve since the start (`domain/lifetime.py`)
+
+Unrealized result of open positions + every realized result (net of commissions) + net dividends. The
+percentage is over the cost of everything ever bought in the sleeve (open cost plus cost of what was sold).
+Account fees and interest belong to no sleeve.

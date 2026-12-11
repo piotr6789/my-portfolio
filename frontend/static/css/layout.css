@@ -50,8 +50,9 @@
 .icon { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor;
   stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.sidebar-footer { margin-top: auto; display: flex; justify-content: space-between;
-  align-items: center; padding: 0 var(--space-2); }
+.sidebar-footer { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between;
+  align-items: center; gap: var(--space-3) var(--space-2); }
+.sidebar-footer > .version { order: 1; width: 100%; font-size: var(--text-xs); text-align: center; }
 
 .icon-btn {
   display: inline-grid;
@@ -100,6 +101,7 @@
   .tabbar, .topbar { display: none; }
   .content { margin-left: var(--sidebar-w); max-width: none; padding: var(--space-6) var(--space-7); }
   .content > * { max-width: var(--content-max); margin-inline: auto; }
+  #page { width: 100%; }
 }
 
 /* Demo mode: a slim, calm notice that nothing on screen is real. */

@@ -1,4 +1,5 @@
 import re
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -81,12 +82,6 @@ class TestEdgeCases:
         assert "Brak danych do wyświetlenia" in html
         assert 'class="tabs"' not in html
 
-    def test_the_screen_stylesheet_is_loaded_only_where_needed(
-        self, demo_client: TestClient
-    ) -> None:
-        assert "css/screens.css" in demo_client.get("/sleeves").text
-        assert "css/screens.css" not in demo_client.get("/").text
-
     def test_sleeves_is_the_active_navigation_item(self, demo_client: TestClient) -> None:
         assert demo_client.get("/sleeves").text.count('aria-current="page"') == 3  # 2 nav + tab
 
@@ -101,13 +96,14 @@ class TestViewModel:
         with pytest.raises(KeyError):
             parse_sleeve("nope")
 
-    def test_the_donut_has_a_segment_per_top_position_plus_the_rest(
-        self, demo_client: TestClient
-    ) -> None:
-        screen = build_sleeve_screen(page_for(demo_client, Sleeve.SATELLITE))
-        assert len(screen.donut.segments) == len(screen.donut_labels) == 6  # 5 + INNE
-        assert screen.donut_labels[-1] == "INNE"
-        assert screen.weight == page_for(demo_client, Sleeve.SATELLITE).weight * 100
+    def test_the_donut_has_a_segment_for_every_company(self, demo_client: TestClient) -> None:
+        page = page_for(demo_client, Sleeve.SATELLITE)
+        screen = build_sleeve_screen(page)
+        assert set(screen.donut_labels) == {h.symbol for h in page.holdings}
+        assert (
+            len(screen.donut_labels) == len(set(screen.donut_labels)) == len(screen.donut.segments)
+        )
+        assert screen.weight == page.weight * 100
 
     def test_fees_are_shown_as_a_negative_amount(self, demo_client: TestClient) -> None:
         screen = build_sleeve_screen(page_for(demo_client, Sleeve.CORE))
@@ -115,3 +111,13 @@ class TestViewModel:
         assert screen.unrealized.amount == (
             screen.instrument.amount + screen.fx.amount + screen.fees.amount
         )
+
+
+def test_a_sleeve_with_nothing_held_says_so_instead_of_showing_a_futures_table(
+    demo_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    empty = replace(page_for(demo_client, Sleeve.CORE), holdings=(), futures=())
+    monkeypatch.setattr("myportfolio.web.routes.build_sleeve_page", lambda *_: empty)
+    html = demo_client.get("/sleeves", params={"sleeve": "core"}).text
+    assert "brak otwartych pozycji" in html
+    assert "<table" not in html

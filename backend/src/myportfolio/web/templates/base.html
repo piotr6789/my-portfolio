@@ -28,15 +28,18 @@
       document.documentElement.dataset.theme = theme;
     })();
   </script>
-  <link rel="preload" href="/static/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
   <link rel="stylesheet" href="{{ asset('css/base.css') }}">
   <link rel="stylesheet" href="{{ asset('css/layout.css') }}">
   <link rel="stylesheet" href="{{ asset('css/components.css') }}">
   <link rel="stylesheet" href="{{ asset('css/charts.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/screens.css') }}">
   {% block head %}{% endblock %}
   <script src="{{ asset('vendor/htmx.min.js') }}" defer></script>
   <script src="{{ asset('js/app.js') }}" defer></script>
+  <script src="{{ asset('js/nav.js') }}" defer></script>
   <script src="{{ asset('js/charts.js') }}" defer></script>
   <script src="{{ asset('js/vitals.js') }}" defer></script>
 </head>
@@ -55,7 +58,7 @@
         {% endfor %}
       </nav>
       <div class="sidebar-footer">
-        <span class="muted num">{{ app_version[:7] }}</span>
+        <span class="muted num version">{{ app_version[:7] }}</span>
         {% include "partials/display_switch.html" %}
         {% include "partials/theme_toggle.html" %}
       </div>
@@ -67,6 +70,7 @@
         {% include "partials/display_switch.html" %}
         {% include "partials/theme_toggle.html" %}
       </div>
+      <div id="page">
       {% if request.app.state.settings.demo_mode %}
       <div class="demo-banner" role="note">
         <strong>Tryb demo</strong> · dane przykładowe: ceny z {{ request.app.state.demo.snapshot.as_of|date }}, konta i transakcje wygenerowane
@@ -80,6 +84,7 @@
       </div>
       {% endif %}
       {% block content %}{% endblock %}
+      </div>
     </main>
 
     <nav class="tabbar" aria-label="Nawigacja mobilna">
@@ -91,5 +96,6 @@
     </nav>
   </div>
   <div class="toast-region" role="status" aria-live="polite"></div>
+  {% include "partials/page_skeletons.html" %}
 </body>
 </html>

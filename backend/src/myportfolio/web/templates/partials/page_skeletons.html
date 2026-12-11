@@ -1,0 +1,11 @@
+{# What a page looks like while it loads. The navigation script shows the one matching the address. #}
+{% macro header() %}<div class="page-header"><div style="display:grid;gap:.5rem"><span class="skeleton" style="width:10rem;height:1.75rem"></span><span class="skeleton skeleton--line" style="width:18rem;max-width:70vw"></span></div></div>{% endmacro %}
+{% macro tabs() %}<span class="skeleton sk-tabs"></span>{% endmacro %}
+{% macro summary() %}<div class="card sk-card"><span class="skeleton skeleton--line" style="width:9rem"></span><span class="skeleton" style="width:13rem;height:2rem"></span><span class="skeleton skeleton--line" style="width:16rem;max-width:100%"></span><span class="skeleton" style="height:5rem"></span></div>{% endmacro %}
+{% macro table(count) %}<div class="card sk-card"><span class="skeleton skeleton--line" style="width:8rem"></span>{% for _ in range(count) %}<span class="skeleton" style="height:2.25rem"></span>{% endfor %}</div>{% endmacro %}
+
+<template data-skeleton="dashboard">{{ header() }}{% include "partials/dashboard_skeleton.html" %}</template>
+<template data-skeleton="sleeves">{{ header() }}{{ tabs() }}<div class="screen-top">{{ summary() }}<div class="card sk-card"><span class="skeleton skeleton--circle sk-ring"></span></div></div>{{ table(6) }}</template>
+<template data-skeleton="accounts">{{ header() }}{{ tabs() }}{{ summary() }}<div class="account-grid">{% for _ in range(4) %}{{ summary() }}{% endfor %}</div></template>
+<template data-skeleton="positions">{{ header() }}<div class="screen-top">{{ summary() }}{{ summary() }}</div>{{ table(5) }}</template>
+<template data-skeleton="default">{{ header() }}<div class="settings-grid">{{ table(4) }}{{ table(4) }}</div></template>

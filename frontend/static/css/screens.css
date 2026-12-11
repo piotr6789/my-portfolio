@@ -1,6 +1,7 @@
 /* Shared by the detail screens (Portfele, Konta, pozycja). */
 .tabs {
-  display: inline-flex;
+  display: flex;
+  overflow-x: auto;
   gap: 2px;
   padding: 3px;
   background: var(--surface-2);
@@ -8,6 +9,8 @@
   margin-bottom: var(--space-5);
 }
 .tabs a {
+  flex: 1 0 auto;
+  text-align: center;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   color: var(--text-muted);

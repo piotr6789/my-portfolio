@@ -52,7 +52,7 @@ Chart series order (sleeves and allocations): violet → teal → orange → lig
 light violet → grey (`Other`). Colors must stay distinguishable for color-blind users
 (labels carry the meaning too).
 
-Typography: **Plus Jakarta Sans** (variable, OFL licence), self-hosted, latin + latin-ext subsets
+Typography: the system font on Apple devices, elsewhere **Inter** (variable, OFL licence), self-hosted, latin + latin-ext subsets
 (~50 KB). Chosen for its friendly geometric shapes; revisit at the Phase 1 gate if the owner
 prefers another. Numbers use `tabular-nums`.
 Scale: 12 / 14 / 16 / 20 / 28 / 40; weights 500 / 600 / 700 / 800 for key figures.

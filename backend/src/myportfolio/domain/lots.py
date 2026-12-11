@@ -15,13 +15,13 @@ PLN figures named ``*_pln``.
 """
 
 from collections import deque
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from myportfolio.domain.fx import FxRates, rate_before
-from myportfolio.domain.ledger import AnyEntry, Buy, Sell, StockSplit
+from myportfolio.domain.ledger import AnyEntry, Buy, FxConversion, Sell, StockSplit
 from myportfolio.domain.money import Currency
 
 COMMISSION_PRECISION = Decimal("1e-10")
@@ -214,10 +214,34 @@ class LotReplay:
     realized: list[RealizedPart]
 
 
-def replay_lots(entries: Iterable[AnyEntry], fx: FxRates) -> LotReplay:
+def paid_rate(trade: Buy | Sell, conversion: FxConversion | None) -> Decimal | None:
+    """PLN per unit of the trade currency in the exchange the broker made for this very trade."""
+    if conversion is None:
+        return None
+    pln, other = conversion.sold, conversion.bought
+    if isinstance(trade, Sell):
+        pln, other = other, pln
+    if pln.currency is not Currency.PLN or other.currency is not trade.currency:
+        return None
+    return (pln.amount / (trade.quantity * trade.price)).quantize(
+        COMMISSION_PRECISION, rounding=ROUND_HALF_UP
+    )
+
+
+def replay_lots(
+    entries: Iterable[AnyEntry], fx: FxRates, paid_rate_accounts: Collection[str] = ()
+) -> LotReplay:
     """Replay buys and sells in ledger order: open lots per (account, symbol) and realized parts.
 
-    Both buys and sells use the last FX rate before the trade day (docs/03 section 1)."""
+    Both buys and sells use the last FX rate before the trade day (docs/03 section 1). On the
+    accounts in ``paid_rate_accounts`` (IKE, IKZE) a trade with its own currency exchange uses the
+    rate actually paid instead, so the cost is the PLN that left the account."""
+    entries = list(entries)
+    conversions = {
+        e.key: e
+        for e in entries
+        if isinstance(e, FxConversion) and e.account_id in paid_rate_accounts
+    }
     books: dict[tuple[str, str], FifoBook] = {}
     realized: list[RealizedPart] = []
     for entry in entries:
@@ -230,7 +254,9 @@ def replay_lots(entries: Iterable[AnyEntry], fx: FxRates) -> LotReplay:
             continue
         key = (entry.account_id, entry.symbol)
         book = books.setdefault(key, FifoBook(entry.account_id, entry.symbol, entry.currency))
-        rate = rate_before(fx, entry.currency, entry.on)
+        rate = paid_rate(entry, conversions.get(f"{entry.key}:fx")) or rate_before(
+            fx, entry.currency, entry.on
+        )
         if isinstance(entry, Buy):
             book.buy(entry.on, entry.quantity, entry.price, entry.commission.amount, rate)
         else:

@@ -75,7 +75,7 @@ jobs:
           curl --fail --silent http://localhost:8000/ | grep -q 'lang="pl"'
           curl --fail --silent http://localhost:8000/api/demo/summary | grep -q accounts
           curl --fail --silent -o /dev/null http://localhost:8000/static/css/tokens.css
-          curl --fail --silent -o /dev/null http://localhost:8000/static/fonts/plus-jakarta-sans-latin-wght-normal.woff2
+          curl --fail --silent -o /dev/null http://localhost:8000/static/fonts/inter-latin-wght-normal.woff2
           curl --fail --silent http://localhost:8000/metrics | grep -q myportfolio_build_info
       - name: Smoke test real mode (the default), empty data directory
         run: |

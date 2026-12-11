@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import pill, stat, target_line %}
 {% from "components/charts.html" import donut_chart %}
-{% block head %}<link rel="stylesheet" href="{{ asset('css/screens.css') }}">{% endblock %}
 {% block content %}
 <header class="page-header">
   <div>
@@ -19,6 +18,13 @@
   {% endfor %}
 </nav>
 
+{% if not screen.page.holdings and not screen.page.futures %}
+<section class="card empty-state" aria-label="Pusty portfel {{ screen.page.name }}">
+  <h2>{{ screen.page.name }}: brak otwartych pozycji</h2>
+  <p>Wynik tego portfela od początku, razem ze sprzedanymi pozycjami, pokazuje pulpit.</p>
+  <p><a class="btn btn--primary" href="/">Przejdź do pulpitu</a></p>
+</section>
+{% else %}
 <div class="screen-top">
   <section class="card" aria-label="Podsumowanie portfela {{ screen.page.name }}">
     <span class="stat-label">{{ screen.page.name }} · {{ screen.page.caption }}</span>
@@ -108,5 +114,6 @@
     {% endif %}
   </div>
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}

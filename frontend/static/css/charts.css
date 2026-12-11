@@ -5,6 +5,13 @@
 [data-tone="4"] { --tone: var(--s4); }
 [data-tone="5"] { --tone: var(--s5); }
 [data-tone="6"] { --tone: var(--s6); }
+/* A ring with every company needs more than six colours: the rest are mixes of the first ones. */
+[data-tone="7"] { --tone: color-mix(in srgb, var(--s1) 55%, var(--s3)); }
+[data-tone="8"] { --tone: color-mix(in srgb, var(--s2) 55%, var(--s1)); }
+[data-tone="9"] { --tone: color-mix(in srgb, var(--s3) 55%, var(--s2)); }
+[data-tone="10"] { --tone: color-mix(in srgb, var(--s1) 55%, var(--text)); }
+[data-tone="11"] { --tone: color-mix(in srgb, var(--s2) 55%, var(--text)); }
+[data-tone="12"] { --tone: color-mix(in srgb, var(--s3) 55%, var(--text)); }
 
 /* ---- Donut ---------------------------------------------------------------------------------- */
 .donut { position: relative; width: 100%; max-width: 26rem; margin-inline: auto; aspect-ratio: 1; }
