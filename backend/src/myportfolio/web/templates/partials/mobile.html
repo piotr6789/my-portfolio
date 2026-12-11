@@ -1,0 +1,43 @@
+{% from "components/ui.html" import pill, position_row %}
+{% set fresh = freshness_of(request) %}
+<section class="m-value" aria-label="Wartość portfela">
+  <span class="stat-label">Wartość portfela</span>
+  <span class="m-total num">{{ view.total|money }}</span>
+  <div class="stat-delta">
+    {{ pill(view.paid_in_return_pct) }}
+    <span class="num text-{{ view.change.amount|signclass }}">{{ view.change|smoney }}</span>
+    <span class="muted">{{ view.period_label }}</span>
+  </div>
+</section>
+
+<div class="segmented m-periods" role="group" aria-label="Okres">
+  {% for key, text in periods %}<button type="button" data-period="{{ key }}" aria-pressed="{{ 'true' if key == view.period else 'false' }}">{{ text }}</button>{% endfor %}
+</div>
+
+<section class="card m-sleeves" aria-labelledby="m-h-sleeves">
+  <h2 id="m-h-sleeves">Portfele</h2>
+  <div class="m-bar" role="img" aria-label="Podział portfela: {% for s in view.sleeves %}{{ s.name }} {{ s.weight|pct(0) }}{% if not loop.last %}, {% endif %}{% endfor %}">
+    {% for s in view.sleeves %}<span style="--w: {{ s.weight|round(2) }}; --tone: var(--s{{ s.tone }})"></span>{% endfor %}
+  </div>
+  {% for s in view.sleeves %}
+  <div class="m-sleeve">
+    <span class="legend-dot" style="--tone: var(--s{{ s.tone }})"></span>
+    <div><strong>{{ s.name }}</strong> <span class="muted">{{ s.weight|pct }}</span></div>
+    <div class="m-sleeve-figures"><strong class="num">{{ s.value|money }}</strong><span class="num text-{{ s.change.amount|signclass }}">{{ s.change|smoney }}</span></div>
+    {{ pill(s.return_pct) }}
+  </div>
+  {% endfor %}
+  <p class="muted m-note">Wynik portfeli: od początku, ze sprzedażami i dywidendami.</p>
+</section>
+
+<section class="card" aria-labelledby="m-h-holdings">
+  <h2 id="m-h-holdings">Spółki <span class="muted">{{ holdings.positions|length }}</span></h2>
+  <p class="muted m-note">Zysk lub strata: {{ holdings.period_label }}</p>
+  <div class="rows">
+    {% for p in holdings.positions %}
+    {{ position_row(p.ticker, p.name, p.value|money, p.weight, p.return_pct, gain=p.gain) }}
+    {% endfor %}
+  </div>
+</section>
+
+<p class="muted m-foot">Stan na {{ view.as_of }}{% if fresh and fresh.updated_at %} · ceny: {{ updated_label(fresh) }}{% elif not fresh %} · dane przykładowe{% endif %}</p>

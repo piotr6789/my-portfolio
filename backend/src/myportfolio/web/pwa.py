@@ -11,11 +11,12 @@ MANIFEST = {
     "short_name": "Portfolio",
     "description": "Prywatny podgląd portfela inwestycyjnego",
     "lang": "pl",
-    "start_url": "/",
+    "start_url": "/m",
     "scope": "/",
     "display": "standalone",
     "background_color": "#0D0E1A",
     "theme_color": "#0D0E1A",
+    "shortcuts": [{"name": "Pulpit", "url": "/"}],
     "icons": [
         {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
         {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},

@@ -158,6 +158,24 @@ async def dashboard_partial(request: Request, period: PeriodQuery = DEFAULT_PERI
     return _render(request, template, view=view, periods=PERIODS_OPTIONS)
 
 
+@router.get("/m", response_class=HTMLResponse)
+async def mobile(request: Request) -> HTMLResponse:
+    """The phone screen's shell: no figures in it, so the service worker may keep it."""
+    return _render(request, "pages/mobile.html")
+
+
+@router.get("/partials/mobile", response_class=HTMLResponse)
+async def mobile_partial(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> HTMLResponse:
+    """What the phone screen shows: value, sleeves and holdings for one period."""
+    view = _dashboard_view(request, period)
+    holdings = _holdings_view(request, period)
+    if view is None or holdings is None:
+        return _render(request, "partials/dashboard_empty.html")
+    return _render(
+        request, "partials/mobile.html", view=view, holdings=holdings, periods=PERIODS_OPTIONS
+    )
+
+
 @router.get("/partials/holdings", response_class=HTMLResponse)
 async def holdings_partial(
     request: Request, period: PeriodQuery = DEFAULT_HOLDINGS_PERIOD

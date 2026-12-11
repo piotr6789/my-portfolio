@@ -43,5 +43,15 @@ The owner asked which language is best for mobile. Recommendation, in order:
    (closer to Angular/TS skills). Python-native mobile options (Kivy/BeeWare) are not
    recommended for a polished UI.
 
-Decision deferred; the architecture only requires that business logic stays behind
-`/api` and `services`, which it does.
+Decided 2026-12-11 (ADR-0011): the PWA, with a separate light screen at `/m` (value, sleeves, holdings,
+results) and the last figures kept on the phone. Native stays an option, and the architecture still keeps the
+business logic behind `/api` and `services`.
+
+### Setting up the phone (once)
+
+1. Install Tailscale on the PC and on the phone and sign in with the same account.
+2. On the PC: `tailscale serve --bg 8010`. It prints an `https://<pc>.<tailnet>.ts.net` address, reachable
+   only from the owner's devices. Never use `tailscale funnel`: it publishes to the internet and the app has
+   no login.
+3. On the phone open that address plus `/m`, then Safari: Share, Add to Home Screen (Android: Chrome menu,
+   Install app). The icon opens the phone screen.

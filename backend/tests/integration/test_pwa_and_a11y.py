@@ -14,7 +14,7 @@ class TestInstallableApp:
         assert response.headers["content-type"].startswith("application/manifest+json")
         manifest = response.json()
         assert manifest["display"] == "standalone"
-        assert manifest["start_url"] == "/"
+        assert manifest["start_url"] == "/m"
         sizes = {icon["sizes"] for icon in manifest["icons"]}
         assert {"192x192", "512x512"} <= sizes
         assert any(icon.get("purpose") == "maskable" for icon in manifest["icons"])
@@ -34,9 +34,10 @@ class TestInstallableApp:
         self, demo_client: TestClient
     ) -> None:
         source = demo_client.get("/sw.js").text
-        assert "cache.addAll([OFFLINE])" in source
-        # only /static/ responses are put in the cache; navigations just fall back to /offline
-        assert source.count("cache.put") == 1
+        assert "cache.addAll([OFFLINE, SHELL])" in source
+        # only /static/ responses and the figure-free phone shell are put in the cache
+        assert source.count("cache.put") == 2
+        assert 'const SHELL = "/m"' in source
         assert 'url.pathname.startsWith("/static/")' in source
 
     def test_offline_page_is_self_contained(self, demo_client: TestClient) -> None:

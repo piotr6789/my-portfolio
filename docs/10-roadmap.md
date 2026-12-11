@@ -115,4 +115,6 @@ Tick boxes in the PR that completes the item.
       figure worked out by hand. Still open: compare a real portfolio with XTB at the same moment
 
 ## Phase 8 — Mobile
-- [ ] PWA hardening; decide native (Flutter / React Native) based on real need
+- [x] Decision: PWA with its own light screen (`/m`), reached over Tailscale; no native app (ADR-0011)
+- [x] Phone screen: value, sleeves and holdings per period; last figures kept on the phone for an instant start
+- [ ] Set up Tailscale (PC and phones), `tailscale serve`, install the PWA and check it on a real iPhone and Android
