@@ -78,7 +78,7 @@ def _portfolio(request: Request) -> PortfolioContext | None:
     return None if context is None else in_currency(context, current())
 
 
-PeriodQuery = Annotated[str, Query(pattern="^(1D|1W|1M|3M|1Y)$")]
+PeriodQuery = Annotated[str, Query(pattern="^(1D|1W|1M|3M|1Y|YTD|ALL)$")]
 
 
 def _dashboard_view(request: Request, period: str) -> DashboardView | None:

@@ -19,13 +19,15 @@ from myportfolio.web.charts import (
 from myportfolio.web.display import shown
 from myportfolio.web.formatting import format_date, format_money, format_percent
 
-PERIODS = tuple((key, key) for key in ("1D", "1W", "1M", "3M", "1Y"))
+PERIODS = (*((key, key) for key in ("1D", "1W", "1M", "3M", "1Y", "YTD")), ("ALL", "Całość"))
 PERIOD_LABELS = {
     "1D": "dziś",
     "1W": "ostatni tydzień",
     "1M": "ostatni miesiąc",
     "3M": "ostatnie 3 miesiące",
     "1Y": "ostatni rok",
+    "YTD": "od początku roku",
+    "ALL": "od pierwszego zakupu",
 }
 MONTHS = ("sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru")
 HUNDRED = Decimal(100)

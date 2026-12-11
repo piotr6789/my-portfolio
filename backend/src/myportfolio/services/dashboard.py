@@ -20,7 +20,14 @@ from decimal import Decimal
 from myportfolio.domain.futures import replay_futures
 from myportfolio.domain.fx import FxRates, InCurrency, rate_before
 from myportfolio.domain.income import dividend_summary
-from myportfolio.domain.ledger import Account, AnyEntry, Deposit, Withdrawal
+from myportfolio.domain.ledger import (
+    Account,
+    AnyEntry,
+    Buy,
+    Deposit,
+    FutureTrade,
+    Withdrawal,
+)
 from myportfolio.domain.lifetime import lifetime_by_sleeve
 from myportfolio.domain.lots import replay_lots
 from myportfolio.domain.money import Currency
@@ -36,11 +43,12 @@ from myportfolio.domain.returns import modified_dietz
 from myportfolio.domain.targets import TargetGap, target_gap
 
 ZERO = Decimal(0)
-PERIOD_KEYS = ("1D", "1W", "1M", "3M", "1Y")
+PERIOD_KEYS = ("1D", "1W", "1M", "3M", "1Y", "YTD", "ALL")
 DEFAULT_PERIOD = "1M"
 PERIOD_DAYS = {"1D": 1, "1W": 7, "1M": 30, "3M": 90, "1Y": 365}
 _SAMPLE_STEP_DAYS = {"1D": 1, "1W": 1, "1M": 1, "3M": 2, "1Y": 7}
 MIN_CHART_DAYS = 7
+OPEN_PERIOD_POINTS = 60  # a chart of any length stays about this detailed
 SLEEVE_META = {
     Sleeve.CORE: ("Core", "ETF", 1),
     Sleeve.SATELLITE: ("Satellite", "Akcje", 2),
@@ -179,9 +187,21 @@ def sleeve_gap(
     return target_gap(by_sleeve[sleeve].value_pln / base * 100, targets.get(sleeve, ZERO), base)
 
 
-def _sample_dates(period: str, as_of: date) -> list[date]:
-    window = max(PERIOD_DAYS[period], MIN_CHART_DAYS)
-    step = _SAMPLE_STEP_DAYS[period]
+def period_start(period: str, as_of: date, entries: Sequence[AnyEntry]) -> date:
+    """The day a period's result is measured from: its closing value is the starting point."""
+    if period == "YTD":
+        return date(as_of.year - 1, 12, 31)
+    if period == "ALL":
+        bought = (e.on for e in entries if isinstance(e, Buy | FutureTrade))
+        return min(bought, default=as_of) - timedelta(days=1)
+    return as_of - timedelta(days=PERIOD_DAYS[period])
+
+
+def _sample_dates(period: str, as_of: date, start: date | None = None) -> list[date]:
+    if start is None:
+        start = as_of - timedelta(days=PERIOD_DAYS[period])
+    window = max((as_of - start).days, MIN_CHART_DAYS)
+    step = _SAMPLE_STEP_DAYS.get(period) or -(-window // OPEN_PERIOD_POINTS)  # rounded up
     first = as_of - timedelta(days=window)
     days = [first + timedelta(days=offset) for offset in range(0, window, step)]
     return [*days, as_of]
@@ -203,7 +223,7 @@ def _pln_price(ctx: PortfolioContext, info: InstrumentInfo, day: date) -> Decima
 
 
 def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
-    if period not in PERIOD_DAYS:
+    if period not in PERIOD_KEYS:
         raise ValueError(f"unknown period {period!r}")
     cache: dict[date, PortfolioValuation] = {}
 
@@ -215,7 +235,7 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
         return cache[day]
 
     now = valuation(ctx.as_of)
-    start = ctx.as_of - timedelta(days=PERIOD_DAYS[period])
+    start = period_start(period, ctx.as_of, ctx.entries)
     flows = [
         (
             e.on,
@@ -322,7 +342,7 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
         change_pln=change,
         return_pct=result.return_pct if result else None,
         series=tuple(
-            (day, valuation(day).total_value_pln) for day in _sample_dates(period, ctx.as_of)
+            (day, valuation(day).total_value_pln) for day in _sample_dates(period, ctx.as_of, start)
         ),
         cash_pln=now.cash_value_pln,
         sleeves=tuple(sleeves),
