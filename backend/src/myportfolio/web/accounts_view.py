@@ -7,7 +7,7 @@ from decimal import Decimal
 from myportfolio.domain.ledger import AccountKind
 from myportfolio.services.accounts import DividendsData
 from myportfolio.web.charts import Bar, bar_chart
-from myportfolio.web.dashboard_view import MONTHS
+from myportfolio.web.dashboard_view import MONTHS, month_tips
 
 VIEWS = (("overview", "Konta"), ("dividends", "Dywidendy"), ("fees", "Opłaty"), ("tax", "Podatek"))
 KIND_LABELS = {
@@ -30,6 +30,7 @@ def parse_view(key: str) -> str:
 @dataclass(frozen=True)
 class DividendChart:
     bars: tuple[Bar, ...]
+    tips: tuple[str, ...]
     months: tuple[str, ...]
     current: int
     width: int
@@ -38,6 +39,7 @@ class DividendChart:
 
 def dividend_chart(data: DividendsData) -> DividendChart:
     return DividendChart(
+        tips=month_tips(data.by_month),
         bars=bar_chart(
             [max(value, Decimal(0)) for _, value in data.by_month],
             width=WIDTH,

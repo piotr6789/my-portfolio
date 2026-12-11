@@ -26,6 +26,9 @@ The focus is polishing the web app.
    assumes every `.UK` ticker is in USD and every quote is in the major unit, while a GBP stock is quoted in
    pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
 
+Done 2026-12-11: dashboard periods YTD and whole period; full price history from Yahoo (opt-in, ADR-0010);
+amount tooltips on the dividend bars; the sleeve screen shows the same since-the-start figure as the dashboard.
+
 Done 2026-12-11: returns are computed in the chosen viewing currency (docs/03), and changing it keeps the
 chosen period.
 

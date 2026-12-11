@@ -7,6 +7,7 @@ their result; futures carry exposure, estimated margin and their unrealized resu
 from dataclasses import dataclass
 from decimal import Decimal
 
+from myportfolio.domain.lifetime import lifetime_by_sleeve
 from myportfolio.domain.money import Currency
 from myportfolio.domain.portfolio import Sleeve, value_portfolio
 from myportfolio.domain.targets import TargetGap
@@ -73,6 +74,8 @@ class SleevePage:
     holdings: tuple[HoldingRow, ...]
     futures: tuple[FutureRow, ...]
     gap: TargetGap | None = None
+    lifetime_pl_pln: Decimal = ZERO  # since the start, sales and dividends included
+    lifetime_return_pct: Decimal | None = None
 
     @property
     def unrealized_pl_pln(self) -> Decimal:
@@ -138,6 +141,7 @@ def build_sleeve_page(ctx: PortfolioContext, sleeve: Sleeve) -> SleevePage:
         if f.sleeve is sleeve
     )
     name, caption, _ = SLEEVE_META[sleeve]
+    lifetime = lifetime_by_sleeve(valuation, ctx.entries, ctx.instruments, ctx.fx)[sleeve]
     summary = valuation.by_sleeve[sleeve]
     return SleevePage(
         sleeve=sleeve,
@@ -152,4 +156,6 @@ def build_sleeve_page(ctx: PortfolioContext, sleeve: Sleeve) -> SleevePage:
         gap=sleeve_gap(ctx.targets, sleeve, valuation.by_sleeve),
         holdings=holdings,
         futures=futures,
+        lifetime_pl_pln=lifetime.result_pln,
+        lifetime_return_pct=lifetime.return_pct,
     )

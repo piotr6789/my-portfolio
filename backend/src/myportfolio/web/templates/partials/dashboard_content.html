@@ -53,7 +53,7 @@
       <section class="card" aria-labelledby="h-dividends">
         <h2 id="h-dividends">Dywidendy, ostatnie 12 miesięcy</h2>
         <div class="stat-value stat-value--md num dividends-total">{{ view.dividend_total|money }}</div>
-        {{ bar_chart(view.bars, view.months, 480, 160, "Dywidendy w kolejnych miesiącach roku", current=view.current_month) }}
+        {{ bar_chart(view.bars, view.months, 480, 160, "Dywidendy w kolejnych miesiącach roku", current=view.current_month, tips=view.bar_tips) }}
       </section>
 
       <section class="card" aria-labelledby="h-accounts">

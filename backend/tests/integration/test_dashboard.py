@@ -240,6 +240,13 @@ class TestSleevesAndSections:
         assert format_money(Money(data.dividends_net_12m_pln, Currency.PLN)) in html
         assert html.count('class="bar') >= 6
 
+    def test_each_dividend_bar_tells_its_month_and_amount(self, demo_client: TestClient) -> None:
+        for path in ("/", "/accounts?view=dividends"):
+            html = demo_client.get(path).text
+            tips = re.findall(r'data-tip="([^"]+)"', html)
+            assert len(tips) == 12
+            assert all(re.match(r"\w{3} 20\d\d: .*zł$", tip) for tip in tips)
+
     def test_accounts_card_lists_every_account(self, demo_client: TestClient) -> None:
         html = demo_client.get("/").text
         for name in ("IKE", "Konto PLN", "Konto EUR", "Konto USD", "Konto kontraktów"):
