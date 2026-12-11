@@ -4,7 +4,7 @@
 
 Consolidates positions from multiple brokerage accounts (IKE retirement account, taxable
 PLN/EUR/USD accounts, futures) into one clean view, splits them into **Core (ETFs)**,
-**Satellite (single stocks)** and **Contracts (futures)** sleeves, and does the
+**Satellite (single stocks)**, **Crypto** and **Contracts (futures)** sleeves, and does the
 multi-currency, fee and tax arithmetic that spreadsheets usually get wrong.
 Think of a self-hosted alternative to myfund.pl: your financial data never leaves your machine.
 
@@ -33,10 +33,24 @@ pleasant to use. This project is built around three ideas:
 3. **Smooth and beautiful.** A calm, tidy interface with fluid loaders and performance budgets
    enforced in CI, so "feels fast" is measured rather than hoped for.
 
+## What it does
+
+- **Dashboard**: portfolio value and result over a chosen period (1D to the whole history), allocation
+  ring, sleeve cards, positions, dividends and accounts.
+- **Returns**: the plain result over the money paid in; time-weighted (TWR) and money-weighted (MWR)
+  returns on request.
+- **Comparison with the market**: the portfolio's time-weighted line next to the S&P 500 and the WIG
+  index, in the viewing currency.
+- **Screens** for sleeves (with target allocation), accounts (including the IKE yearly limit),
+  dividends, fees, a PIT-38 estimate and single positions.
+- **Statement import** (XTB), idempotent, with anything unrecognized listed for review.
+- **Automatic prices** and NBP exchange rates, values shown in PLN, USD or EUR, daily restore-tested
+  backups, installable as a web app.
+
 ## Status
 
-The project is developed **UI-first on a realistic demo dataset**; real broker data is connected
-last ([ADR-0005](docs/adr/0005-demo-first-development.md)).
+In daily use on real data. It was developed **UI-first on a realistic demo dataset**, which is still
+available as demo mode ([ADR-0005](docs/adr/0005-demo-first-development.md)).
 
 | Phase | Scope | State |
 |---|---|---|
@@ -45,10 +59,11 @@ last ([ADR-0005](docs/adr/0005-demo-first-development.md)).
 | 2. Demo dataset | Market snapshot, synthetic accounts and ledger, demo mode | Done |
 | 3. Calculation engine | Lots/FIFO, FX, P/L split, futures, XIRR, dividends, fees, IKE | Done |
 | 4. Monitoring | Metrics and Web Vitals, plugged into a central Prometheus/Loki/Grafana hub, Lighthouse budgets in CI | Done |
-| 5. Screens | Dashboard, sleeves, accounts, dividends, fees, position detail, settings | Done on demo data |
-| 6. UX polish | Accessibility, PWA, performance audit | Planned |
-| 7. Real data | XTB and futures importers, price providers, tax estimate | Planned |
+| 5. Screens | Dashboard, sleeves, accounts, dividends, fees, position detail, settings | Done |
+| 6. UX polish | Accessibility, PWA, performance budgets | Done |
+| 7. Real data | XTB importer, price providers, tax estimate | Done, except the futures importer |
 | 8. Mobile | PWA first, native decision later | Planned |
+| 9. Crypto sleeve | A fourth sleeve for crypto-related listings | Done |
 
 Full roadmap with checkboxes: [`docs/10-roadmap.md`](docs/10-roadmap.md).
 
@@ -57,9 +72,9 @@ Full roadmap with checkboxes: [`docs/10-roadmap.md`](docs/10-roadmap.md).
 ```mermaid
 flowchart LR
     subgraph Sources
-        X[Broker exports<br/>XTB / futures]
+        X[Broker exports<br/>XTB]
         N[NBP FX rates]
-        P[Price providers]
+        P[Prices and<br/>index levels]
     end
     X --> I[importers]
     N --> PR[providers]
@@ -147,8 +162,10 @@ same script by hand).
 Operational endpoints: `GET /health` (liveness), `GET /ready` (readiness), `GET /metrics`
 (Prometheus).
 
-Configuration is via environment variables (see [`.env.example`](.env.example)). Local data and
-broker exports live in `data/` and are git-ignored.
+Configuration is via environment variables (see [`.env.example`](.env.example)): API keys for the price
+providers (Twelve Data, EODHD) and an opt-in switch for unofficial sources of price history
+([ADR-0010](docs/adr/0010-yahoo-price-history.md)). Local data and broker exports live in `data/` and are
+git-ignored.
 
 ## Project structure
 
