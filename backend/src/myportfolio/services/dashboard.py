@@ -6,8 +6,10 @@ charts and text is the web layer's job.
 
 Semantics shown on screen:
 * the headline change is the period's result without deposits and withdrawals, so adding money
-  never looks like a gain; beside it are the money-weighted return (the investor's) and the
-  time-weighted one (the portfolio's), see ``domain/performance.py``;
+  never looks like a gain; its percentage is simply that result over the money put to work (the
+  starting value plus what was paid in, less what was taken out);
+* the money-weighted return (the investor's) and the time-weighted one (the portfolio's), see
+  ``domain/performance.py``, are shown only on request;
 * a holding is one instrument across all accounts, and its pill is the result since purchase;
 * a sleeve's figures cover the whole life of the portfolio, including what has been sold
   (``domain/lifetime.py``; no percentage for futures, which have no cost basis).
@@ -142,6 +144,7 @@ class DashboardData:
     start: date
     total_pln: Decimal
     change_pln: Decimal
+    paid_in_return_pct: Decimal | None  # the result over the money put in
     investor_return: Return | None  # money-weighted
     portfolio_return: Return | None  # time-weighted
     series: tuple[tuple[date, Decimal], ...]
@@ -279,6 +282,7 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
         [(day, valuation(day).total_value_pln) for day in cut_days(start, ctx.as_of, flows)],
         flows,
     )
+    paid_in = start_value + net_flows
     length = (ctx.as_of - start).days
     investor = money_weighted_return(start_value, now.total_value_pln, flows, start, ctx.as_of)
     # without any money at work there is nothing to measure
@@ -375,6 +379,7 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
         start=start,
         total_pln=total,
         change_pln=change,
+        paid_in_return_pct=change / paid_in * 100 if paid_in > 0 else None,
         investor_return=investor,
         portfolio_return=portfolio,
         series=tuple(

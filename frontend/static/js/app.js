@@ -62,7 +62,31 @@ if ("serviceWorker" in navigator) {
     });
   }
 
-  function onPage() { countUp(); markTheme(); }
+  /* Extra figures (<input data-show="twr">): off until switched on, then remembered. The state
+     lives on <html>, so it survives reloading the card for another period. */
+  var EXTRAS = ["twr", "mwr"];
+  EXTRAS.forEach(function (name) {
+    try {
+      if (localStorage.getItem("show-" + name)) document.documentElement.setAttribute("data-show-" + name, "");
+    } catch (e) { /* storage may be unavailable */ }
+  });
+  function markExtras() {
+    document.querySelectorAll("[data-show]").forEach(function (input) {
+      input.checked = document.documentElement.hasAttribute("data-show-" + input.dataset.show);
+    });
+  }
+  document.addEventListener("change", function (event) {
+    var input = event.target.closest("[data-show]");
+    if (!input) return;
+    document.documentElement.toggleAttribute("data-show-" + input.dataset.show, input.checked);
+    try {
+      if (input.checked) localStorage.setItem("show-" + input.dataset.show, "1");
+      else localStorage.removeItem("show-" + input.dataset.show);
+    } catch (e) { /* storage may be unavailable */ }
+  });
+  document.body.addEventListener("htmx:afterSwap", markExtras);
+
+  function onPage() { countUp(); markTheme(); markExtras(); }
   document.addEventListener("DOMContentLoaded", onPage);
   document.addEventListener("page:loaded", onPage);
 

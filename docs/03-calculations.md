@@ -82,6 +82,10 @@ XTB schedule facts (commission %, minimums, FX spread, free monthly turnover) ar
   using daily valuations; requires historical prices — available only once price
   history exists, so it ships after XIRR.
 - Show native-currency return and PLN return separately (FX effect).
+- **Headline percentage on the value card** (owner's decision 2026-12-11): the period's result over the
+  money put to work, `gain / (starting value + deposits - withdrawals)`; over the whole period that is the
+  result over the money paid in. The two returns below are behind switches, off by default, because the
+  money-weighted period figure was easy to misread as the share of money lost.
 - **Dashboard returns, as FundStat defines them** (owner's decision 2026-12-11; `domain/performance.py`;
   FundStat's definitions from fundstat.pl/pl/docs/calculations, read 2026-12-11):
   - *Zwrot inwestora* = money-weighted (XIRR of starting value, dated deposits/withdrawals and end value);
@@ -90,7 +94,6 @@ XTB schedule facts (commission %, minimums, FX spread, free monthly turnover) ar
     works from the start of its day, a withdrawal leaves at its end (our choice: FundStat does not say).
   - The annual figure is shown only for periods of a year or more (TWR annualized geometrically).
   - Amount in zł: value - starting value - net money in.
-  - These replace the earlier single figure (Modified Dietz, and result over money paid in for the whole period).
 - **Comparison with indices**: the portfolio's time-weighted line next to the plain change of each index,
   converted into the viewing currency at each day's rate. S&P 500 is a price index (no dividends),
   WIG a total return index. An index whose prices do not cover the whole period is not drawn.

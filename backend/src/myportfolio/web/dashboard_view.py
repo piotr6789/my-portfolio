@@ -87,6 +87,7 @@ class DashboardView:
     as_of: str
     total: Money
     change: Money
+    paid_in_return_pct: Decimal | None
     investor_return: Return | None
     portfolio_return: Return | None
     sleeves: tuple[SleeveView, ...]
@@ -150,6 +151,7 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         as_of=format_date(data.as_of),
         total=_pln(total),
         change=_pln(data.change_pln),
+        paid_in_return_pct=data.paid_in_return_pct,
         investor_return=data.investor_return,
         portfolio_return=data.portfolio_return,
         sleeves=tuple(
