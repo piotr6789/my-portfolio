@@ -95,7 +95,7 @@ class TestSwitch:
         with make(tmp_path) as client:
             context = client.app.state.portfolio  # type: ignore[attr-defined]
             returns = {
-                c: build_dashboard_data(in_currency(context, c), "1Y").return_pct
+                c: build_dashboard_data(in_currency(context, c), "1Y").portfolio_return
                 for c in (Currency.PLN, Currency.USD)
             }
         assert returns[Currency.PLN] != returns[Currency.USD]

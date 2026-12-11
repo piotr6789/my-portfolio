@@ -26,6 +26,9 @@ The focus is polishing the web app.
    assumes every `.UK` ticker is in USD and every quote is in the major unit, while a GBP stock is quoted in
    pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
 
+Done 2026-12-11: returns as on FundStat: the value card shows the money-weighted and the time-weighted
+return, and the comparison with indices uses the time-weighted one (docs/03).
+
 Done 2026-12-11: a dashboard card with the result over time next to S&P 500 and WIG (own period switch).
 EODHD serves `WIG.INDX` on the free plan, but only about a year of it; the older part is filled once from
 bankier.pl, so the whole-period view has WIG too.

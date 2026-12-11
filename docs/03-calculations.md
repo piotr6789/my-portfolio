@@ -82,14 +82,17 @@ XTB schedule facts (commission %, minimums, FX spread, free monthly turnover) ar
   using daily valuations; requires historical prices — available only once price
   history exists, so it ships after XIRR.
 - Show native-currency return and PLN return separately (FX effect).
-- **Comparison with indices** (dashboard, `domain/performance.py`; owner's decision 2026-12-11: one
-  measure on the whole screen): the portfolio line on each sample day (about 60 per chart) is computed like
-  the value card's figure for a period ending that day: Modified Dietz, or result over money paid in for the
-  whole period. An index line is the same money in the index: the starting value buys it on the first day,
-  each deposit buys and each withdrawal sells at that day's level, then the same formula is applied. This
-  answers "would buying the index have been better", and depends on the timing of deposits (a time-weighted
-  return, which does not, was tried first and dropped because it disagreed with the card).
-  S&P 500 and WIG are converted into the viewing currency; S&P 500 is a price index (no dividends),
+- **Dashboard returns, as FundStat defines them** (owner's decision 2026-12-11; `domain/performance.py`;
+  FundStat's definitions from fundstat.pl/pl/docs/calculations, read 2026-12-11):
+  - *Zwrot inwestora* = money-weighted (XIRR of starting value, dated deposits/withdrawals and end value);
+    the period figure is `(1 + annual) ^ (days / 365) - 1`.
+  - *Wynik portfela* = time-weighted: cut at every deposit and withdrawal, the pieces multiplied. A deposit
+    works from the start of its day, a withdrawal leaves at its end (our choice: FundStat does not say).
+  - The annual figure is shown only for periods of a year or more (TWR annualized geometrically).
+  - Amount in zł: value - starting value - net money in.
+  - These replace the earlier single figure (Modified Dietz, and result over money paid in for the whole period).
+- **Comparison with indices**: the portfolio's time-weighted line next to the plain change of each index,
+  converted into the viewing currency at each day's rate. S&P 500 is a price index (no dividends),
   WIG a total return index. An index whose prices do not cover the whole period is not drawn.
 
 ### Period returns on the dashboard (`domain/returns.py`, `services/dashboard.py`)

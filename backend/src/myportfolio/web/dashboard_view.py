@@ -7,6 +7,7 @@ from datetime import date
 from decimal import Decimal
 
 from myportfolio.domain.money import Money
+from myportfolio.domain.performance import Return
 from myportfolio.domain.targets import TargetGap
 from myportfolio.services.dashboard import DashboardData, SleeveRow
 from myportfolio.web.charts import (
@@ -86,7 +87,8 @@ class DashboardView:
     as_of: str
     total: Money
     change: Money
-    return_pct: Decimal | None
+    investor_return: Return | None
+    portfolio_return: Return | None
     sleeves: tuple[SleeveView, ...]
     positions: tuple[PositionView, ...]
     accounts: tuple[AccountView, ...]
@@ -148,7 +150,8 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         as_of=format_date(data.as_of),
         total=_pln(total),
         change=_pln(data.change_pln),
-        return_pct=data.return_pct,
+        investor_return=data.investor_return,
+        portfolio_return=data.portfolio_return,
         sleeves=tuple(
             SleeveView(
                 s.name,

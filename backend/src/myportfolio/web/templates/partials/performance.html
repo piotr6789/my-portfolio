@@ -16,5 +16,5 @@
   </ul>
   {{ compare_chart(performance.chart, performance.keys, performance.series, performance.aria) }}
   <div class="compare-days" aria-hidden="true"><span>{{ performance.first_day }}</span><span>{{ performance.last_day }}</span></div>
-  <p class="muted hero-foot">S&amp;P 500 i WIG pokazują, co byłoby, gdyby te same wpłaty w te same dni trafiły w indeks. Procenty liczone są tak jak w karcie wartości. Indeksy są przeliczone na walutę widoku; S&amp;P 500 nie zawiera dywidend, WIG je zawiera.{% if performance.missing %} Brak notowań dla tego okresu: {{ performance.missing|join(", ") }}.{% endif %}</p>
+  <p class="muted hero-foot">Portfel to „Wynik portfela” (TWR): wpłaty i wypłaty nie mają na niego wpływu, dlatego można go porównać z indeksami. Indeksy są przeliczone na walutę widoku po kursie z każdego dnia; S&amp;P 500 nie zawiera dywidend, WIG je zawiera.{% if performance.missing %} Brak notowań dla tego okresu: {{ performance.missing|join(", ") }}.{% endif %}</p>
 </section>

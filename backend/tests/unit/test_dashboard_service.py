@@ -127,7 +127,8 @@ class TestHeadline:
             build_demo_ledger(load_snapshot()), data.start
         ).total_value_pln
         assert data.total_pln - start_value > data.change_pln  # money added is taken out
-        assert data.return_pct is not None
+        assert data.portfolio_return is not None
+        assert data.investor_return is not None
 
     def test_the_series_covers_the_window_and_ends_at_the_total(
         self, ledger: DemoLedger, ctx: PortfolioContext

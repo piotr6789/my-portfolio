@@ -6,6 +6,9 @@
 /* the period switch always sits under the figures, however long they get */
 .hero-head { display: flex; flex-direction: column; align-items: flex-start;
   gap: var(--space-4); margin-bottom: var(--space-4); }
+.returns { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6, 2rem); margin: 0; }
+.returns div { display: grid; gap: var(--space-1); }
+.returns dd { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-sm); }
 .hero-foot { margin-top: var(--space-3); font-size: var(--text-sm); }
 
 

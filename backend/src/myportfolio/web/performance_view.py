@@ -43,16 +43,18 @@ def _signed_money(value: Decimal) -> str:
 
 
 def build_performance_view(data: PerformanceData) -> PerformanceView:
-    drawn = [(PORTFOLIO, "Portfel", data.points)]
-    drawn += [(b.key, b.name, b.points) for b in data.benchmarks if b.points is not None]
-    chart = line_chart([[p.return_pct for p in points] for _, _, points in drawn])
+    drawn = [(PORTFOLIO, "Portfel", tuple(point.return_pct for point in data.points))]
+    drawn += [(b.key, b.name, b.returns) for b in data.benchmarks if b.returns is not None]
+    chart = line_chart([values for _, _, values in drawn])
 
     series: list[dict[str, str | float]] = []
     for i, point in enumerate(data.points):
-        lines = [
-            f"{name}: {_signed_percent(points[i].return_pct)} ({_signed_money(points[i].gain)})"
-            for _, name, points in drawn
-        ]
+        lines = []
+        for key, name, values in drawn:
+            text = f"{name}: {_signed_percent(values[i])}"
+            if key == PORTFOLIO:
+                text += f" ({_signed_money(point.gain)})"
+            lines.append(text)
         series.append(
             {
                 "x": round(chart.xs[i], 2),
@@ -62,7 +64,7 @@ def build_performance_view(data: PerformanceData) -> PerformanceView:
             }
         )
 
-    legend = tuple(LegendItem(key, name, points[-1].return_pct) for key, name, points in drawn)
+    legend = tuple(LegendItem(key, name, values[-1]) for key, name, values in drawn)
     gain = data.points[-1].gain
     return PerformanceView(
         period=data.period,
@@ -74,7 +76,7 @@ def build_performance_view(data: PerformanceData) -> PerformanceView:
         gain_sign=gain,
         first_day=format_date(data.points[0].day),
         last_day=format_date(data.points[-1].day),
-        missing=tuple(b.name for b in data.benchmarks if b.points is None),
+        missing=tuple(b.name for b in data.benchmarks if b.returns is None),
         aria="Wynik w czasie: "
         + ", ".join(f"{item.name} {_signed_percent(item.return_pct)}" for item in legend),
     )
