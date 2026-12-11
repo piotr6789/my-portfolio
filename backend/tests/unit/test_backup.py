@@ -177,6 +177,10 @@ def test_daily_job_writes_a_verified_backup_once(
         found = backup.list_backups(tmp_path)
         assert len(found) == 1
         text = client.get("/metrics").text
+        # the archive appears a moment before the job records that it succeeded
+        while time.monotonic() < deadline and "last_backup_timestamp_seconds" not in text:
+            time.sleep(0.1)
+            text = client.get("/metrics").text
         assert "myportfolio_backup_failing 0.0" in text
         assert "myportfolio_last_backup_timestamp_seconds" in text
 
