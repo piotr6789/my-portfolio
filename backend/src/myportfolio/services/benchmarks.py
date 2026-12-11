@@ -1,8 +1,8 @@
 """Fetch the index levels the dashboard compares the portfolio with.
 
 * S&P 500: Yahoo Finance, only when the owner switched it on (ADR-0010); checked about hourly.
-* WIG: EODHD (``WIG.INDX``, unverified), at most one call per calendar day: the free plan has 20,
-  shared with the owner's own prices.
+* WIG: EODHD (``WIG.INDX``, about a year of history), at most one call per calendar day: the free
+  plan has 20, shared with the owner's own prices.
 
 Only the index symbol and a date range leave the machine."""
 

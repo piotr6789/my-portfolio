@@ -18,6 +18,12 @@ def test_the_dashboard_compares_the_portfolio_with_both_indices(demo_client: Tes
     assert "Brak notowań" not in html
 
 
+def test_the_chart_sits_below_the_sleeve_cards(demo_client: TestClient) -> None:
+    html = demo_client.get("/").text
+    assert html.index('class="sleeves"') < html.index('id="performance"')
+    assert html.index('id="performance"') < html.index('class="dashboard-bottom"')
+
+
 @pytest.mark.parametrize("period", PERFORMANCE_PERIODS)
 def test_every_period_can_be_chosen(demo_client: TestClient, period: str) -> None:
     response = demo_client.get("/partials/performance", params={"period": period})
