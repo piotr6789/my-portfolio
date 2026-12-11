@@ -11,6 +11,7 @@
         <span class="muted">{{ view.period_label }}</span>
       </div>
     </div>
+    {% if view.show_returns %}
     <div class="returns">
       {% for key, label, hint, r in [("twr", "TWR", "Wynik portfela: bez wpływu wpłat i wypłat", view.portfolio_return), ("mwr", "MWR", "Zwrot inwestora: liczy się, kiedy i ile wpłacasz", view.investor_return)] %}
       <div class="return" title="{{ hint }}">
@@ -19,6 +20,7 @@
       </div>
       {% endfor %}
     </div>
+    {% endif %}
     {{ segmented("Okres", periods, view.period, hx_url="/partials/dashboard", hx_target="#hero-content", hx_indicator="#hero", address="/") }}
   </div>
   {{ area_chart(view.area, view.area_series, "hero", "Wartość portfela, " ~ view.period_label) }}

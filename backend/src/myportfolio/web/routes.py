@@ -20,10 +20,12 @@ from myportfolio.services.accounts import (
     build_tax,
 )
 from myportfolio.services.dashboard import (
+    DEFAULT_HOLDINGS_PERIOD,
     DEFAULT_PERIOD,
     SLEEVE_META,
     PortfolioContext,
     build_dashboard_data,
+    build_holdings_data,
     in_currency,
 )
 from myportfolio.services.holdings import build_sleeve_page
@@ -32,7 +34,12 @@ from myportfolio.services.position import build_position_detail
 from myportfolio.web.accounts_view import KIND_LABELS, VIEWS, dividend_chart, parse_view
 from myportfolio.web.charts import area_chart, area_series, bar_chart, donut
 from myportfolio.web.dashboard_view import PERIODS as PERIODS_OPTIONS
-from myportfolio.web.dashboard_view import DashboardView, build_dashboard_view
+from myportfolio.web.dashboard_view import (
+    DashboardView,
+    HoldingsView,
+    build_dashboard_view,
+    build_holdings_view,
+)
 from myportfolio.web.design_gallery import (
     DIVIDENDS,
     DONUT_LABELS,
@@ -55,7 +62,7 @@ from myportfolio.web.instruments_view import instrument_rows
 from myportfolio.web.performance_view import PERIOD_OPTIONS as PERFORMANCE_OPTIONS
 from myportfolio.web.performance_view import PerformanceView, build_performance_view
 from myportfolio.web.position_view import build_position_screen
-from myportfolio.web.refresh import PERFORMANCE_CACHE, refresh_portfolio
+from myportfolio.web.refresh import HOLDINGS_CACHE, PERFORMANCE_CACHE, refresh_portfolio
 from myportfolio.web.settings_view import (
     TARGET_SLEEVES,
     assumptions,
@@ -98,6 +105,18 @@ def _dashboard_view(request: Request, period: str) -> DashboardView | None:
     return cache[key]
 
 
+def _holdings_view(request: Request, period: str) -> HoldingsView | None:
+    context = _portfolio(request)
+    if context is None:
+        return None
+    cache = request.app.state.dashboard_cache
+    key = (HOLDINGS_CACHE + period, current().value)
+    if key not in cache:
+        cache[key] = build_holdings_view(build_holdings_data(context, period))
+    view: HoldingsView = cache[key]
+    return view
+
+
 PerformanceQuery = Annotated[str, Query(pattern="^(1M|3M|6M|1Y|YTD|ALL)$")]
 
 
@@ -122,6 +141,7 @@ async def dashboard(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> H
         page_title="Pulpit",
         view=_dashboard_view(request, period),
         periods=PERIODS_OPTIONS,
+        holdings=_holdings_view(request, DEFAULT_HOLDINGS_PERIOD),
         performance=_performance_view(request, DEFAULT_PERFORMANCE_PERIOD),
         performance_periods=PERFORMANCE_OPTIONS,
     )
@@ -136,6 +156,17 @@ async def dashboard_partial(request: Request, period: PeriodQuery = DEFAULT_PERI
     view = _dashboard_view(request, period)
     template = "partials/hero.html" if view else "partials/dashboard_empty.html"
     return _render(request, template, view=view, periods=PERIODS_OPTIONS)
+
+
+@router.get("/partials/holdings", response_class=HTMLResponse)
+async def holdings_partial(
+    request: Request, period: PeriodQuery = DEFAULT_HOLDINGS_PERIOD
+) -> HTMLResponse:
+    """The list of holdings for its own period switch."""
+    view = _holdings_view(request, period)
+    if view is None:
+        return _render(request, "partials/dashboard_empty.html")
+    return _render(request, "partials/holdings.html", holdings=view, periods=PERIODS_OPTIONS)
 
 
 @router.get("/partials/performance", response_class=HTMLResponse)

@@ -36,9 +36,9 @@ pleasant to use. This project is built around three ideas:
 ## What it does
 
 - **Dashboard**: portfolio value and result over a chosen period (1D to the whole history), allocation
-  ring, sleeve cards, positions, dividends and accounts.
+  ring, sleeve cards, what each holding earned over a period, dividends and accounts.
 - **Returns**: the plain result over the money paid in; time-weighted (TWR) and money-weighted (MWR)
-  returns on request.
+  returns on request for periods of three months or more.
 - **Comparison with the market**: the portfolio's time-weighted line next to the S&P 500 and the WIG
   index, in the viewing currency.
 - **Screens** for sleeves (with target allocation), accounts (including the IKE yearly limit),

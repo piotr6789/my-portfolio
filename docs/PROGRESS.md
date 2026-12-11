@@ -26,6 +26,9 @@ The focus is polishing the web app.
    assumes every `.UK` ticker is in USD and every quote is in the major unit, while a GBP stock is quoted in
    pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
 
+Done 2026-12-11: the holdings list has its own period switch and shows what each instrument earned; the
+TWR/MWR switches appear only for periods of three months or more.
+
 Done 2026-12-11: the value card shows the plain result over the money paid in; TWR and MWR are behind
 two switches. The index comparison stays time-weighted.
 

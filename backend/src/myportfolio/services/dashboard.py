@@ -10,7 +10,8 @@ Semantics shown on screen:
   starting value plus what was paid in, less what was taken out);
 * the money-weighted return (the investor's) and the time-weighted one (the portfolio's), see
   ``domain/performance.py``, are shown only on request;
-* a holding is one instrument across all accounts, and its pill is the result since purchase;
+* a holding is one instrument across all accounts; its row shows what it earned in the period
+  chosen on that card (``domain/holding_results.py``), its donut slice the result since purchase;
 * a sleeve's figures cover the whole life of the portfolio, including what has been sold
   (``domain/lifetime.py``; no percentage for futures, which have no cost basis).
 """
@@ -22,6 +23,7 @@ from decimal import Decimal
 
 from myportfolio.domain.futures import replay_futures
 from myportfolio.domain.fx import FxRates, InCurrency, rate_before
+from myportfolio.domain.holding_results import results_by_symbol
 from myportfolio.domain.income import dividend_summary
 from myportfolio.domain.ledger import (
     Account,
@@ -55,6 +57,7 @@ from myportfolio.domain.targets import TargetGap, target_gap
 ZERO = Decimal(0)
 PERIOD_KEYS = ("1D", "1W", "1M", "3M", "1Y", "YTD", "ALL")
 DEFAULT_PERIOD = "1M"
+DEFAULT_HOLDINGS_PERIOD = "ALL"
 PERIOD_DAYS = {"1D": 1, "1W": 7, "1M": 30, "3M": 90, "1Y": 365}
 _SAMPLE_STEP_DAYS = {"1D": 1, "1W": 1, "1M": 1, "3M": 2, "1Y": 7}
 MIN_CHART_DAYS = 7
@@ -191,6 +194,46 @@ def _holdings(now: PortfolioValuation) -> tuple[HoldingRow, ...]:
         for f in now.futures
     ]
     return tuple(sorted(rows, key=lambda r: (-r.value_pln, r.symbol)))
+
+
+@dataclass(frozen=True)
+class HoldingResultRow:
+    holding: HoldingRow
+    gain_pln: Decimal  # over the chosen period
+    return_pct: Decimal | None
+
+
+@dataclass(frozen=True)
+class HoldingsData:
+    period: str
+    rows: tuple[HoldingResultRow, ...]  # largest first
+
+
+def build_holdings_data(ctx: PortfolioContext, period: str) -> HoldingsData:
+    if period not in PERIOD_KEYS:
+        raise ValueError(f"unknown period {period!r}")
+
+    def holdings(day: date) -> tuple[HoldingRow, ...]:
+        return _holdings(
+            value_portfolio(ctx.entries, ctx.accounts, ctx.instruments, ctx.prices, ctx.fx, day)
+        )
+
+    start = period_start(period, ctx.as_of, ctx.entries)
+    now = holdings(ctx.as_of)
+    results = results_by_symbol(
+        ctx.entries,
+        ctx.fx,
+        {h.symbol: h.value_pln for h in holdings(start)},
+        {h.symbol: h.value_pln for h in now},
+        start,
+        ctx.as_of,
+    )
+    return HoldingsData(
+        period,
+        tuple(
+            HoldingResultRow(h, results[h.symbol].gain, results[h.symbol].return_pct) for h in now
+        ),
+    )
 
 
 def sleeve_gap(

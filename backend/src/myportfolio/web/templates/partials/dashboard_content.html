@@ -1,4 +1,4 @@
-{% from "components/ui.html" import pill, position_row, progress, target_line %}
+{% from "components/ui.html" import pill, progress, skeleton_rows, target_line %}
 {% from "components/charts.html" import donut_chart, bar_chart %}
 <div class="dashboard">
   <div class="dashboard-top">
@@ -47,16 +47,14 @@
   </div>
 
   <div class="dashboard-bottom">
-    <section class="card card--fill" aria-labelledby="h-holdings">
-      <h2 id="h-holdings">Pozycje <span class="muted">{{ view.positions|length }}</span></h2>
-      <div class="rows-fill">
-      <div class="rows rows--scroll" tabindex="0" role="region" aria-label="Lista wszystkich pozycji, przewijana">
-        {% for p in view.positions %}
-        {{ position_row(p.ticker, p.name, p.value|money, p.weight, p.return_pct, href='/positions/' ~ p.account_id ~ '/' ~ p.ticker) }}
-        {% endfor %}
+    <div id="holdings" class="stateful">
+      <div id="holdings-content" class="state-content">
+        {% include "partials/holdings.html" %}
       </div>
+      <div class="state-skeleton" aria-hidden="true">
+        <div class="card">{{ skeleton_rows(6) }}</div>
       </div>
-    </section>
+    </div>
 
     <div class="stack-col">
       <section class="card" aria-labelledby="h-dividends">
