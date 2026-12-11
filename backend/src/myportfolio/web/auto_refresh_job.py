@@ -11,6 +11,7 @@ from fastapi import FastAPI
 
 from myportfolio.services import auto_refresh
 from myportfolio.services.freshness import ErrorKind, RefreshHealth
+from myportfolio.services.history_backfill import backfill_history
 from myportfolio.services.market_refresh import refresh_market, refresh_quotes
 from myportfolio.services.market_sources import build_fx_source, build_sources
 from myportfolio.web.refresh import reload_real_data
@@ -62,6 +63,22 @@ def start(app: FastAPI) -> "asyncio.Task[None] | None":
         _record("quotes", stored, errors[0] if errors else None)
         reload_real_data(app)
 
+    def backfill(now: datetime) -> None:
+        with httpx.Client(timeout=30.0) as http:
+            report = backfill_history(
+                app.state.db,
+                build_sources(settings, http),
+                now.date(),
+                auto_refresh.history_reserve(now),
+            )
+        if report.stored or report.unavailable:
+            log.info(
+                "history_backfill",
+                stored=len(report.stored),
+                unavailable=len(report.unavailable),
+            )
+            reload_real_data(app)
+
     return asyncio.create_task(
         auto_refresh.run(
             app.state.db,
@@ -70,5 +87,6 @@ def start(app: FastAPI) -> "asyncio.Task[None] | None":
             quotes,
             settings.refresh_minutes,
             log=lambda event, **kw: log.info(event, **kw),
+            backfill=backfill,
         )
     )

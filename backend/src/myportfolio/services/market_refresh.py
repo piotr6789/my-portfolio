@@ -12,7 +12,13 @@ from pathlib import Path
 
 from sqlalchemy import Engine, select
 
-from myportfolio.db.market import set_market_meta, store_close, store_closes, store_fx
+from myportfolio.db.market import (
+    set_market_meta,
+    store_close,
+    store_closes,
+    store_fx,
+    store_live_fx,
+)
 from myportfolio.db.models import InstrumentRow
 from myportfolio.db.repository import load_accounts, load_entries
 from myportfolio.db.session import session_scope
@@ -25,7 +31,7 @@ from myportfolio.providers.base import (
     ProviderError,
     QuotaExceededError,
 )
-from myportfolio.providers.symbols import PROVIDER_MANUAL
+from myportfolio.providers.symbols import PROVIDER_MANUAL, PROVIDER_TWELVE_DATA
 from myportfolio.services.freshness import ErrorKind
 
 NOTE = "Real data: end-of-day prices (Twelve Data, EODHD) and NBP table A rates."
@@ -123,6 +129,7 @@ def refresh_market(
                 fx[currency] = _fx_rates(fx_source, currency, fx_start, today)
         except ProviderError as error:
             fx_error = str(error)
+    refresh_live_fx(engine, sources, today)
 
     last_days = [last.day for s in collected.series.values() if (last := s.last()) is not None]
     as_of = max(last_days) if last_days else None
@@ -156,7 +163,9 @@ def refresh_quotes(
     errors: list[ErrorKind] | None = None,
 ) -> tuple[str, ...]:
     """Only the latest quotes of held instruments from the given providers, stored as today's
-    price (history and FX stay as they are). A failed quote keeps the previous price."""
+    price (history and NBP rates stay as they are). A failed quote keeps the previous price.
+    Current exchange rates are refreshed along with them, whichever providers are due."""
+    refresh_live_fx(engine, sources, today)
     with session_scope(engine) as session:
         held = {symbol for (_, symbol) in positions(load_entries(session))}
         rows = [
@@ -188,6 +197,31 @@ def refresh_quotes(
                     store_close(session, row.symbol, row.provider, today, stored[row.symbol])
             set_market_meta(session, today, NOTE, datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
     return tuple(sorted(stored))
+
+
+def refresh_live_fx(
+    engine: Engine, sources: dict[str, DailyCloseSource], today: date
+) -> tuple[str, ...]:
+    """Current rates to PLN (Twelve Data) for valuing today's holdings. Cost basis, history and
+    tax keep using NBP. A failed lookup keeps the previous rate."""
+    fetch = getattr(sources.get(PROVIDER_TWELVE_DATA), "latest_price", None)
+    if fetch is None:
+        return ()
+    with session_scope(engine) as session:
+        rows = {r.symbol: r for r in session.scalars(select(InstrumentRow))}
+        currencies = _currencies(load_entries(session), rows, load_accounts(session)) - {"PLN"}
+    rates: dict[str, Decimal] = {}
+    for currency in sorted(currencies):
+        try:
+            rates[currency] = fetch(f"{currency}/PLN")
+        except QuotaExceededError:
+            break
+        except ProviderError:
+            continue
+    with session_scope(engine) as session:
+        for currency, rate in rates.items():
+            store_live_fx(session, currency, today, rate)
+    return tuple(rates)
 
 
 def _apply_latest(

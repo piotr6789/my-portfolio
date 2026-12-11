@@ -16,7 +16,7 @@
         {{ segmented("Okres", periods, view.period, hx_url="/partials/dashboard", hx_target="#dashboard-content", hx_indicator="#dashboard", hx_push="/") }}
       </div>
       {{ area_chart(view.area, view.area_series, "hero", "Wartość portfela, " ~ view.period_label) }}
-      <p class="muted hero-foot">Stan na {{ view.as_of }}</p>
+      <p class="muted hero-foot">Stan na {{ view.as_of }}{% if view.history_note %}. {{ view.history_note }}{% endif %}</p>
     </section>
 
     <section class="card" aria-labelledby="h-structure">

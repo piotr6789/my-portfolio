@@ -16,6 +16,7 @@ from myportfolio.domain.portfolio import Sleeve, default_sleeve
 
 NOTE_KEY, AS_OF_KEY, GENERATED_KEY = "market_note", "market_as_of", "market_generated_at"
 FX_SOURCE = "nbp"
+LIVE_FX_KEY = "fx_live:"  # current rates, kept apart from the NBP table: value "day|rate"
 
 
 def save_market(session: Session, snapshot: Snapshot) -> None:
@@ -67,8 +68,9 @@ def save_market(session: Session, snapshot: Snapshot) -> None:
         session.merge(MetaRow(key=key, value=value))
 
 
-def load_snapshot(session: Session) -> Snapshot:
-    """The market data as a ``Snapshot`` (the shape the engine adapters already consume)."""
+def load_snapshot(session: Session, complete: bool = True) -> Snapshot:
+    """The market data as a ``Snapshot`` (the shape the engine adapters already consume).
+    ``complete=False`` for real data, where not every instrument has a close on the as-of date."""
     closes: dict[str, dict[date, Decimal]] = {}
     for point in session.scalars(select(PricePointRow)):
         closes.setdefault(point.symbol, {})[point.day] = point.close
@@ -97,7 +99,14 @@ def load_snapshot(session: Session) -> Snapshot:
         for r in session.scalars(select(InstrumentRow).order_by(text("instruments.rowid")))
     ]
     meta = {m.key: m.value for m in session.scalars(select(MetaRow))}
+    live_fx = {}
+    for key, value in meta.items():
+        if key.startswith(LIVE_FX_KEY):
+            on, current = value.split("|")
+            live_fx[key.removeprefix(LIVE_FX_KEY)] = (date.fromisoformat(on), Decimal(current))
     return Snapshot(
+        complete=complete,
+        live_fx=live_fx,
         as_of=date.fromisoformat(meta[AS_OF_KEY]),
         generated_at=meta[GENERATED_KEY],
         note=meta[NOTE_KEY],
@@ -146,6 +155,10 @@ def store_fx(session: Session, currency: str, rates: dict[date, Decimal]) -> Non
     """Merge NBP rates of one currency (older stored days are kept)."""
     for day, rate in rates.items():
         session.merge(FxRateRow(currency=currency, day=day, rate=rate, source=FX_SOURCE))
+
+
+def store_live_fx(session: Session, currency: str, day: date, rate: Decimal) -> None:
+    session.merge(MetaRow(key=LIVE_FX_KEY + currency, value=f"{day.isoformat()}|{rate}"))
 
 
 def set_market_meta(session: Session, as_of: date, note: str, generated_at: str) -> None:

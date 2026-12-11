@@ -87,6 +87,19 @@ class DashboardView:
     months: tuple[str, ...]
     current_month: int
     dividend_total: Money
+    history_note: str = ""
+
+
+MAX_NAMED_IN_NOTE = 5
+
+
+def _history_note(symbols: tuple[str, ...]) -> str:
+    if not symbols:
+        return ""
+    named = ", ".join(symbols[:MAX_NAMED_IN_NOTE])
+    rest = len(symbols) - MAX_NAMED_IN_NOTE
+    more = f" i {rest} innych" if rest > 0 else ""
+    return f"Wykres jest częściowo szacowany (brak pełnych notowań: {named}{more})."
 
 
 def _sleeve_note(row: SleeveRow) -> str:
@@ -158,4 +171,5 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         months=tuple(MONTHS[month.month - 1] for month, _ in data.dividends_by_month),
         current_month=len(data.dividends_by_month) - 1,
         dividend_total=_pln(data.dividends_net_12m_pln),
+        history_note=_history_note(data.approximate_history),
     )

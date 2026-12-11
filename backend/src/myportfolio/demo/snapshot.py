@@ -4,7 +4,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 DEFAULT_SNAPSHOT_PATH = Path(__file__).parent / "snapshot.json"
 SNAPSHOT_NOTE = (
@@ -59,6 +59,10 @@ class Snapshot(BaseModel):
     note: str
     fx: dict[str, dict[date, Decimal]]
     instruments: list[DemoInstrument]
+    # Real data only, never part of the committed demo file. ``complete`` is False there because a
+    # sold instrument (or one whose quote failed today) has no close on the as-of date.
+    complete: bool = Field(default=True, exclude=True)
+    live_fx: dict[str, tuple[date, Decimal]] = Field(default_factory=dict, exclude=True)
 
     @model_validator(mode="after")
     def _consistent(self) -> "Snapshot":
@@ -67,7 +71,7 @@ class Snapshot(BaseModel):
             raise ValueError("duplicate instrument symbols")
         # an instrument with no closes at all (e.g. long sold) is priced from its trades instead
         missing = [i.symbol for i in self.instruments if i.closes and self.as_of not in i.closes]
-        if missing:
+        if self.complete and missing:
             raise ValueError(f"no close on the as-of date for: {', '.join(missing)}")
         for currency, rates in self.fx.items():
             if not any(day <= self.as_of for day in rates):

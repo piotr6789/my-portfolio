@@ -69,6 +69,9 @@ class TwelveDataClient:
             "start_date": start.isoformat(),
             "end_date": end.isoformat(),
             "order": "ASC",
+            # raw closes: the default is split-adjusted, but the ledger holds the quantities of
+            # the day and applies splits itself
+            "adjust": "none",
         }
         if exchange:
             params["exchange"] = exchange

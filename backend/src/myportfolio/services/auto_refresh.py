@@ -33,6 +33,9 @@ TICK_SECONDS = 300
 FIRST_DELAY_SECONDS = 20
 FULL_DAY_KEY = "auto_full_day"
 QUOTES_KEY = "auto_quotes_at:"
+# calls of a daily budget that fetching old history leaves for today's prices
+RESERVE_UNTIL_EUROPE_CLOSES = 12
+RESERVE_AFTER_EUROPE_CLOSES = 2
 
 
 @dataclass
@@ -55,6 +58,12 @@ def in_session(provider: str, now: datetime) -> bool:
     local = now.astimezone(WARSAW)
     start, end = SESSIONS[provider]
     return local.weekday() < 5 and start <= local.time() <= end
+
+
+def history_reserve(now: datetime) -> int:
+    local = now.astimezone(WARSAW)
+    closed = local.weekday() >= 5 or local.time() > SESSIONS[PROVIDER_EODHD][1]
+    return RESERVE_AFTER_EUROPE_CLOSES if closed else RESERVE_UNTIL_EUROPE_CLOSES
 
 
 def plan(state: State, now: datetime, providers: frozenset[str], refresh_minutes: int) -> Plan:
@@ -104,6 +113,7 @@ async def run(
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     sleep: Callable[[float], "asyncio.Future[None]"] = asyncio.sleep,  # type: ignore[assignment]
     ticks: int | None = None,
+    backfill: Callable[[datetime], None] | None = None,
 ) -> None:
     """The loop. ``full_refresh`` returns whether it got prices (a day without a connection is not
     marked done, so it is tried again); a failing job never stops the loop."""
@@ -129,6 +139,8 @@ async def run(
                         state.quotes_at[provider] = now
                     log("auto_refresh_quotes", providers=sorted(due.quotes))
                 await asyncio.to_thread(save_state, engine, state)
+                if backfill is not None:
+                    await asyncio.to_thread(backfill, now)
             except Exception as error:
                 log("auto_refresh_failed", error=type(error).__name__)
         await sleep(TICK_SECONDS)

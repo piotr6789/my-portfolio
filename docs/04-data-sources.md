@@ -78,3 +78,13 @@ UCITS ETFs can list on several exchanges/currencies: map each explicitly and ver
 ## API keys
 
 Stored in `.env` (gitignored), documented in `.env.example`. Never log keys.
+
+## Price history (verified 2026-12-11)
+
+- Twelve Data `time_series` is **split-adjusted by default**; we ask for `adjust=none`, because the ledger holds
+  the quantities of the day and applies splits itself.
+- Sold instruments are backfilled once each (`services/history_backfill.py`), most recently sold first, only if
+  sold within the last year. With EODHD the backfill leaves 12 calls untouched until the European close and 2
+  afterwards, so it can take days. An instrument the provider does not know keeps the estimate from trade
+  prices, and the dashboard says so.
+
