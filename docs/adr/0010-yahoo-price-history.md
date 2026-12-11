@@ -34,3 +34,6 @@ from the official providers.
   under the same switch (**verified** 2026-12-11: daily closes up to 2026-01-02, within 0.01% of EODHD on the
   overlapping days). It is unofficial; a series that disagrees with the stored levels by more than 1% is
   rejected.
+- Schedule (owner's wish, 2026-12-11): WIG is asked after each GPW session (17:45 Warsaw), not once per
+  calendar day, with one retry three hours later if EODHD has not published the level yet (publication time
+  **unverified**).
