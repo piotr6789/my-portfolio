@@ -190,6 +190,30 @@ class TestLoop:
         assert events == ["auto_refresh_quotes"]
 
 
+class TestHistory:
+    def test_calls_are_kept_for_todays_prices_until_europe_closes(self) -> None:
+        assert auto_refresh.history_reserve(at(THURSDAY, 8)) == 12
+        assert auto_refresh.history_reserve(at(THURSDAY, 12)) == 12
+        assert auto_refresh.history_reserve(at(THURSDAY, 18)) == 2
+        assert auto_refresh.history_reserve(at(SATURDAY, 12)) == 2
+
+    def test_the_loop_backfills_after_every_refresh_check(self) -> None:
+        engine = new_engine()
+        asked: list[datetime] = []
+
+        async def no_sleep(_: float) -> None:
+            return None
+
+        recorder = Recorder()
+        asyncio.run(
+            auto_refresh.run(
+                engine, lambda: BOTH, recorder.full, recorder.quotes, 60,
+                clock=lambda: at(THURSDAY, 17), sleep=no_sleep, ticks=2, backfill=asked.append,
+            )
+        )  # fmt: skip
+        assert asked == [at(THURSDAY, 17)] * 2
+
+
 class TestDailyBudget:
     def test_it_counts_across_instances_like_a_restart(self, tmp_path: Path) -> None:
         path = tmp_path / "cache" / "budget.json"

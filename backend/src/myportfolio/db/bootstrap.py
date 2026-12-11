@@ -77,7 +77,7 @@ def load_real_ledger(engine: Engine) -> DemoLedger | None:
         return DemoLedger(
             accounts=tuple(load_accounts(session)),
             entries=tuple(entries),
-            snapshot=load_snapshot(session),
+            snapshot=load_snapshot(session, complete=False),
         )
 
 

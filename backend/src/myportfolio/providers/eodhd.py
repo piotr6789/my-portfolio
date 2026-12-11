@@ -33,6 +33,11 @@ class EodhdClient:
         self._http = http
         self._budget = budget
 
+    @property
+    def calls_left(self) -> int | None:
+        """Calls left in the budget, or ``None`` when there is no budget."""
+        return self._budget.remaining if self._budget else None
+
     def latest_price(self, symbol: str) -> Decimal:
         """The latest price (delayed by 15-20 minutes on most exchanges). Costs one call."""
         if self._budget:

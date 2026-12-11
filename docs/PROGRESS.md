@@ -21,10 +21,13 @@
 
 The focus is polishing the web app.
 
-1. Decide whether market values should use a current FX rate instead of the last NBP table (see "Broker
-   comparison" below). Cost basis stays on NBP either way.
-2. Value history and period return for instruments that were sold: today they follow the owner's trade prices
-   and are only approximate.
+1. Polish the web app from the owner's feedback while using it.
+2. Before the next statement import: London instruments quoted in pounds are not handled. The importer
+   assumes every `.UK` ticker is in USD and every quote is in the major unit, while a GBP stock is quoted in
+   pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
+
+Done 2026-12-11: today's value uses a current FX rate; sold instruments get real price history (the European
+ones arrive over several days within the free limit).
 
 On the owner's side: export fresh statements (positions opened after the last import are missing), review the
 warnings on `/import` and turn Monitoring on in the App Launcher.
@@ -88,6 +91,8 @@ warnings on `/import` and turn Monitoring on in the App Launcher.
 
 ## History
 
+- 2026-12-11 — Current FX rate for today's value; real closes for sold instruments; Twelve Data history no
+  longer split-adjusted; real data loads even when an instrument has no price on the latest day.
 - 2026-12-11 — Prices and backups had stopped: the deploy script ran the container as Git Bash's user id, which
   could not write files created by the image's user. On Windows the container now keeps the image's user.
 - 2026-12-11 — The deploy failed after a runner restart: `bash` resolved to WSL's. The workflow now puts Git

@@ -57,6 +57,7 @@ class PortfolioContext:
     fx: FxRates
     as_of: date
     targets: Mapping[Sleeve, Decimal] = field(default_factory=dict)  # percent, may be empty
+    approximate_history: tuple[str, ...] = ()  # instruments without full price history
 
 
 @dataclass(frozen=True)
@@ -109,6 +110,7 @@ class DashboardData:
     dividends_by_month: tuple[tuple[date, Decimal], ...]  # last 12 months, net, zeros included
     dividends_net_12m_pln: Decimal
     margin_pln: Decimal
+    approximate_history: tuple[str, ...] = ()
 
 
 def sleeve_gap(
@@ -278,4 +280,5 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
         dividends_by_month=by_month,
         dividends_net_12m_pln=sum((value for _, value in by_month), ZERO),
         margin_pln=now.margin_pln,
+        approximate_history=ctx.approximate_history,
     )

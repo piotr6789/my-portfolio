@@ -136,3 +136,13 @@ tests (e.g. Hypothesis: split a lot sale into two sells → same total realized 
 XIRR of a single deposit and terminal value equals the closed-form annual rate),
 (3) a golden end-to-end fixture portfolio whose expected numbers are cross-checked
 by hand once against the XTB UI (see `08-testing-strategy.md`).
+
+## Current exchange rate for today's value
+
+- Holdings and cash **on the valuation day** are converted at the current rate (Twelve Data `/price`,
+  e.g. `USD/PLN`; verified on the free plan 2026-12-11), refreshed with the quotes. Without a current rate,
+  or with one older than the last NBP table, the NBP rate is used.
+- Everything else stays on NBP table A: cost basis, realized results, dividends, tax, IKE contributions and
+  the value history before the valuation day.
+- Current rates are stored apart from the NBP table (`meta`, key `fx_live:<currency>`).
+
