@@ -21,7 +21,7 @@ from myportfolio.domain.futures import (
     unrealized_future,
 )
 from myportfolio.domain.fx import FxRates
-from myportfolio.domain.ledger import Account, AnyEntry, cash_balances
+from myportfolio.domain.ledger import Account, AccountKind, AnyEntry, cash_balances
 from myportfolio.domain.lots import RealizedPart, replay_lots, unrealized
 from myportfolio.domain.money import Currency
 
@@ -228,6 +228,11 @@ class _Held:
     fees_pln: Decimal
 
 
+def tax_free(accounts: Iterable[Account]) -> frozenset[str]:
+    """Accounts outside capital gains tax, where cost can follow the money rather than tax rules."""
+    return frozenset(a.id for a in accounts if a.kind in (AccountKind.IKE, AccountKind.IKZE))
+
+
 def value_portfolio(
     entries: Iterable[AnyEntry],
     accounts: Sequence[Account],
@@ -239,7 +244,7 @@ def value_portfolio(
 ) -> PortfolioValuation:
     """Value everything the ledger holds on ``as_of`` (later entries are ignored)."""
     ledger = [e for e in entries if e.on <= as_of]
-    replay = replay_lots(ledger, fx)
+    replay = replay_lots(ledger, fx, tax_free(accounts))
 
     held: list[_Held] = []
     for (account_id, symbol), book in replay.books.items():
