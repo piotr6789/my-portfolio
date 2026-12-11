@@ -21,6 +21,11 @@
 .switch input:checked::before { transform: translateX(0.875rem); background: var(--on-primary); }
 .hero-foot { margin-top: var(--space-3); font-size: var(--text-sm); }
 
+/* the holdings card fills its grid cell, so its list can take the height of the column beside it */
+#holdings-content { display: grid; }
+.holdings-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.holdings-note { margin-top: var(--space-2); font-size: var(--text-sm); }
+
 
 .sleeve { display: grid; gap: var(--space-3); color: var(--text);
   transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }

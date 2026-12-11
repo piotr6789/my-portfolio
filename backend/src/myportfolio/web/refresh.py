@@ -11,13 +11,19 @@ from myportfolio.db.benchmarks import load_benchmarks
 from myportfolio.db.bootstrap import load_instrument_sleeves, load_real_ledger, load_sleeve_targets
 from myportfolio.demo.engine import demo_context
 from myportfolio.demo.ledger import DemoLedger
-from myportfolio.services.dashboard import PERIOD_KEYS, PortfolioContext, build_dashboard_data
+from myportfolio.services.dashboard import (
+    PERIOD_KEYS,
+    PortfolioContext,
+    build_dashboard_data,
+    build_holdings_data,
+)
 from myportfolio.services.performance import PERFORMANCE_PERIODS, build_performance
 from myportfolio.services.real_context import real_context
-from myportfolio.web.dashboard_view import build_dashboard_view
+from myportfolio.web.dashboard_view import build_dashboard_view, build_holdings_view
 from myportfolio.web.performance_view import build_performance_view
 
 PERFORMANCE_CACHE = "performance:"
+HOLDINGS_CACHE = "holdings:"
 
 
 def build_portfolio(demo: DemoLedger, engine: Engine, *, real: bool = False) -> PortfolioContext:
@@ -62,6 +68,11 @@ def warm_dashboard(context: PortfolioContext, cache: dict[tuple[str, str], Any])
     for period in PERIOD_KEYS:
         cache.setdefault(
             (period, "PLN"), build_dashboard_view(build_dashboard_data(context, period))
+        )
+    for period in PERIOD_KEYS:
+        cache.setdefault(
+            (HOLDINGS_CACHE + period, "PLN"),
+            build_holdings_view(build_holdings_data(context, period)),
         )
     for period in PERFORMANCE_PERIODS:
         cache.setdefault(

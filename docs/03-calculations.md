@@ -85,7 +85,8 @@ XTB schedule facts (commission %, minimums, FX spread, free monthly turnover) ar
 - **Headline percentage on the value card** (owner's decision 2026-12-11): the period's result over the
   money put to work, `gain / (starting value + deposits - withdrawals)`; over the whole period that is the
   result over the money paid in. The two returns below are behind switches, off by default, because the
-  money-weighted period figure was easy to misread as the share of money lost.
+  money-weighted period figure was easy to misread as the share of money lost. The switches appear only
+  for periods of three months (90 days) or more (owner's decision 2026-12-11).
 - **Dashboard returns, as FundStat defines them** (owner's decision 2026-12-11; `domain/performance.py`;
   FundStat's definitions from fundstat.pl/pl/docs/calculations, read 2026-12-11):
   - *Zwrot inwestora* = money-weighted (XIRR of starting value, dated deposits/withdrawals and end value);
@@ -102,10 +103,16 @@ XTB schedule facts (commission %, minimums, FX spread, free monthly turnover) ar
 
 The headline change and return for a period (1D, 1W, 1M, 3M, 1Y) use the **Modified Dietz** method so that
 money deposited or withdrawn never looks like a gain: `gain = end - start - net flows`, `return = gain /
-(start + sum(flow * (days left / period days)))`. A position's pill is the move of its price in PLN over the
-period (from its purchase day when bought during the period); a sleeve's pill is its result since purchase
+(start + sum(flow * (days left / period days)))`. A holding's row is described below; a sleeve's pill is its result since purchase
 relative to cost (futures have no cost basis and show a dash). The value history is the engine's valuation
 of the whole ledger on each sampled day.
+
+### Result per holding (`domain/holding_results.py`)
+
+The holdings list has its own period switch (default: the whole period). For each instrument held today,
+across all accounts: `gain = value at end - value at start - purchases (with commissions) + sales (net of
+commissions) + net dividends`, each flow at the rate of its day. Percentage = `gain / (value at start +
+purchases)`. Shares received for free count wholly as gain. Futures show the amount only.
 
 ## 6. Dividends
 

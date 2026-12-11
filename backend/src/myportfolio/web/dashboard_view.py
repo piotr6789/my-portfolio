@@ -9,7 +9,12 @@ from decimal import Decimal
 from myportfolio.domain.money import Money
 from myportfolio.domain.performance import Return
 from myportfolio.domain.targets import TargetGap
-from myportfolio.services.dashboard import DashboardData, SleeveRow
+from myportfolio.services.dashboard import (
+    PERIOD_DAYS,
+    DashboardData,
+    HoldingsData,
+    SleeveRow,
+)
 from myportfolio.web.charts import (
     AreaGeometry,
     Bar,
@@ -56,7 +61,15 @@ class PositionView:
     name: str
     value: Money
     weight: Decimal  # percent
-    return_pct: Decimal | None  # since purchase
+    gain: Money  # over the period chosen on the card
+    return_pct: Decimal | None
+
+
+@dataclass(frozen=True)
+class HoldingsView:
+    period: str
+    period_label: str
+    positions: tuple[PositionView, ...]
 
 
 @dataclass(frozen=True)
@@ -90,8 +103,8 @@ class DashboardView:
     paid_in_return_pct: Decimal | None
     investor_return: Return | None
     portfolio_return: Return | None
+    show_returns: bool  # TWR and MWR say little about a period shorter than three months
     sleeves: tuple[SleeveView, ...]
-    positions: tuple[PositionView, ...]
     accounts: tuple[AccountView, ...]
     area: AreaGeometry
     area_series: list[dict[str, str | float]]
@@ -154,6 +167,7 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         paid_in_return_pct=data.paid_in_return_pct,
         investor_return=data.investor_return,
         portfolio_return=data.portfolio_return,
+        show_returns=(data.as_of - data.start).days >= PERIOD_DAYS["3M"],
         sleeves=tuple(
             SleeveView(
                 s.name,
@@ -167,17 +181,6 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
                 s.gap,
             )
             for s in data.sleeves
-        ),
-        positions=tuple(
-            PositionView(
-                h.account_id,
-                h.symbol,
-                h.name,
-                _pln(h.value_pln),
-                h.weight * HUNDRED,
-                h.return_pct,
-            )
-            for h in data.holdings
         ),
         accounts=tuple(
             AccountView(a.name, _pln(a.value_pln), a.weight * HUNDRED, index % 5 + 1)
@@ -199,4 +202,23 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
         current_month=len(data.dividends_by_month) - 1,
         dividend_total=_pln(data.dividends_net_12m_pln),
         history_note=_history_note(data.approximate_history),
+    )
+
+
+def build_holdings_view(data: HoldingsData) -> HoldingsView:
+    return HoldingsView(
+        data.period,
+        PERIOD_LABELS[data.period],
+        tuple(
+            PositionView(
+                row.holding.account_id,
+                row.holding.symbol,
+                row.holding.name,
+                _pln(row.holding.value_pln),
+                row.holding.weight * HUNDRED,
+                _pln(row.gain_pln),
+                row.return_pct,
+            )
+            for row in data.rows
+        ),
     )

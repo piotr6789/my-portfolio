@@ -10,9 +10,9 @@ from fastapi.testclient import TestClient
 from myportfolio.config import Settings
 from myportfolio.domain.money import Currency, Money
 from myportfolio.main import create_app
-from myportfolio.services.dashboard import build_dashboard_data
-from myportfolio.web.dashboard_view import build_dashboard_view
-from myportfolio.web.formatting import format_money
+from myportfolio.services.dashboard import build_dashboard_data, build_holdings_data
+from myportfolio.web.dashboard_view import build_dashboard_view, build_holdings_view
+from myportfolio.web.formatting import format_money, format_signed_money
 
 
 def engine_total(client: TestClient, period: str = "1M") -> Decimal:
@@ -272,7 +272,7 @@ class TestCachingAndEmptyState:
     def test_each_period_is_computed_once(self, demo_client: TestClient) -> None:
         demo_client.get("/", params={"period": "3M"})
         cache = demo_client.app.state.dashboard_cache  # type: ignore[attr-defined]
-        assert set(cache) == {("3M", "PLN"), ("performance:1Y", "PLN")}
+        assert set(cache) == {("3M", "PLN"), ("holdings:ALL", "PLN"), ("performance:1Y", "PLN")}
         first = cache[("3M", "PLN")]
         demo_client.get("/partials/dashboard", params={"period": "3M"})
         assert cache[("3M", "PLN")] is first
@@ -296,3 +296,39 @@ class TestCachingAndEmptyState:
         ).render()
         assert "pill--flat" in html
         assert "—" in html
+
+
+class TestHoldingPeriods:
+    def test_the_list_has_its_own_switch_starting_with_the_whole_period(
+        self, demo_client: TestClient
+    ) -> None:
+        html = demo_client.get("/").text
+        assert 'hx-get="/partials/holdings?period=1D"' in html
+        assert 'hx-target="#holdings-content"' in html
+        card = html[html.index('id="holdings-content"') :]
+        assert re.search(r'aria-pressed="true"[^>]*>Całość<', card)
+        assert "Zysk lub strata: od pierwszego zakupu" in card
+
+    @pytest.mark.parametrize("period", ["1D", "1W", "1M", "3M", "1Y", "YTD", "ALL"])
+    def test_each_row_shows_what_the_company_earned_in_the_period(
+        self, demo_client: TestClient, period: str
+    ) -> None:
+        context = demo_client.app.state.portfolio  # type: ignore[attr-defined]
+        data = build_holdings_data(context, period)
+        html = demo_client.get("/partials/holdings", params={"period": period}).text
+        assert "<html" not in html
+        assert html.count('class="row-result"') == len(data.rows) == 45
+        first = build_holdings_view(data).positions[0]
+        assert format_signed_money(first.gain) in html
+
+    def test_a_longer_period_gives_other_results(self, demo_client: TestClient) -> None:
+        context = demo_client.app.state.portfolio  # type: ignore[attr-defined]
+        week = build_holdings_data(context, "1W").rows
+        year = build_holdings_data(context, "1Y").rows
+        assert [r.gain_pln for r in week] != [r.gain_pln for r in year]
+
+    def test_invalid_period_is_rejected(self, demo_client: TestClient) -> None:
+        assert demo_client.get("/partials/holdings", params={"period": "5Y"}).status_code == 422
+
+    def test_without_data_it_explains_what_to_do(self, client: TestClient) -> None:
+        assert "Brak danych do wyświetlenia" in client.get("/partials/holdings").text

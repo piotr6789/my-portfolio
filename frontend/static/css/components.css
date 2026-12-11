@@ -123,6 +123,7 @@
 .row-sub { color: var(--text-muted); font-size: var(--text-sm); overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
 .row .pill { justify-self: end; }
+.row-result { display: grid; justify-items: end; gap: 2px; font-size: var(--text-sm); white-space: nowrap; }
 .row-figures { display: grid; text-align: right; }
 .row-figures strong { font-weight: 700; }
 .row-figures span { color: var(--text-muted); font-size: var(--text-sm); }

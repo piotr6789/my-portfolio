@@ -87,6 +87,12 @@ def test_the_value_card_offers_both_returns_behind_switches(demo_client: TestCli
         assert re.search(rf'<input type="checkbox" role="switch" data-show="{key}">', html)  # off
         assert f"return-value--{key}" in html
     assert "rocznie" in html
-    month = demo_client.get("/partials/dashboard", params={"period": "1M"}).text
-    assert 'data-show="twr"' in month
-    assert "rocznie" not in month  # a month is not annualized
+    quarter = demo_client.get("/partials/dashboard", params={"period": "3M"}).text
+    assert 'data-show="twr"' in quarter
+    assert "rocznie" not in quarter  # less than a year is not annualized
+
+
+@pytest.mark.parametrize("period", ["1D", "1W", "1M"])
+def test_short_periods_offer_no_switches(demo_client: TestClient, period: str) -> None:
+    html = demo_client.get("/partials/dashboard", params={"period": period}).text
+    assert "data-show=" not in html
