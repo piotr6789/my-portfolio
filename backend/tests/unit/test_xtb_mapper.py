@@ -183,6 +183,16 @@ class TestTrades:
         (buy,) = [b for b in of_type(mapped(data), Buy) if b.symbol == "BBB.US"]
         assert buy.commission.amount == 0
 
+    def test_the_newer_sale_type_name_is_a_sale(self) -> None:
+        data = sheets()
+        for row in data["Cash Operations"]:
+            if row and row[0] == "Stock sell":
+                row[0] = "Stocks/ETF sale"
+        result = mapped(data)
+        assert of_type(result, Sell) == of_type(mapped(), Sell)
+        assert of_type(result, Sell)
+        assert not any("Stocks/ETF" in i.message for i in result.issues)
+
     def test_a_foreign_purchase_is_converted_first_and_a_sale_converted_after(self) -> None:
         result = mapped(account=PLN_ACCOUNT)
         entries = result.entries

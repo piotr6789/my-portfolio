@@ -34,6 +34,9 @@ KNOWN_TYPES = frozenset(
         "Free funds interest tax",
     }
 )
+# Newer xStation exports name the cash leg of a sale "Stocks/ETF sale" (and of a purchase
+# "Stock purchase"); both are the same operation as the older "Stock sell".
+TYPE_ALIASES = {"Stocks/ETF sale": "Stock sell", "Stocks/ETF purchase": "Stock purchase"}
 _TRADE_COMMENT = re.compile(
     r"^(?P<side>OPEN|CLOSE) BUY(?: \S+)? (?P<qty>\d+(?:\.\d+)?)(?:/(?P<total>\d+(?:\.\d+)?))? "
     r"@ (?P<price>\d+(?:\.\d+)?)$"
@@ -186,6 +189,7 @@ def _parse_cash(sheet: Sheet, issues: list[Issue]) -> list[CashOperation]:
     operations: list[CashOperation] = []
     for offset, row in enumerate(sheet[start + 1 :], start=start + 2):
         kind = _cell(row, columns, "Type")
+        kind = TYPE_ALIASES.get(kind, kind)
         if kind in ("", "Total"):
             continue
         amount = _decimal(_cell(row, columns, "Amount"))

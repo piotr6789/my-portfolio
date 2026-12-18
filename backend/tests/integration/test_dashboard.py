@@ -145,6 +145,12 @@ def test_an_instrument_held_in_two_accounts_is_one_holding(demo_client: TestClie
     assert sum(h.value_pln for h in data.holdings) == sum(p.value_pln for p in data.positions)
 
 
+def test_a_holding_shows_the_units_held_summed_over_accounts(demo_client: TestClient) -> None:
+    data = build_dashboard_data(demo_client.app.state.portfolio, "1M")  # type: ignore[attr-defined]
+    assert all(h.quantity is not None and h.quantity > 0 for h in data.holdings)
+    assert " szt.</span>" in demo_client.get("/partials/holdings").text
+
+
 def test_hover_series_is_valid_json_ending_at_the_total(demo_client: TestClient) -> None:
     raw = re.search(r"data-series='([^']+)'", demo_client.get("/").text)
     assert raw is not None

@@ -25,6 +25,7 @@ def build_templates(version: str) -> Jinja2Templates:
     env.filters.update(
         num=formatting.format_number,
         money=formatting.format_money,
+        qty=formatting.format_quantity,
         smoney=formatting.format_signed_money,
         pct=formatting.format_percent,
         pp=formatting.format_points,

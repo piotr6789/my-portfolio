@@ -19,6 +19,10 @@
 
 ## Next steps
 
+Done 2026-12-18: newer xStation exports name the sale cash leg `Stocks/ETF sale`, which the importer did not
+know, so sales were skipped and the position stayed open (fixed with an alias; re-import the statements to
+book the missing sales). The dashboard holdings list shows the units held for each instrument.
+
 The focus is polishing the web app.
 
 1. Polish the web app from the owner's feedback while using it.

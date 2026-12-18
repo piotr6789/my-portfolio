@@ -34,7 +34,7 @@ together with the account). Operation types seen:
 | `IKE deposit` | transfer between the main account and its IKE (in on one side, out on the other) | `Transfer in/out operation on account with id N` |
 | `Withdrawal` | funds out | provider text |
 | `Transfer` | conversion between the owner's own currency accounts | `Currency conversion, USD to PLN from TA: A to: B, Exchange rate:R` |
-| `Stock purchase` / `Stock sell` | cash leg of opening / closing a position (also for ETFs) | `OPEN BUY [TICKER] qty[/total] @ price` and `CLOSE BUY ...` |
+| `Stock purchase` / `Stock sell` (newer exports: `Stocks/ETF sale`, read as `Stock sell`) | cash leg of opening / closing a position (also for ETFs) | `OPEN BUY [TICKER] qty[/total] @ price` and `CLOSE BUY ...` |
 | `Dividend` | gross dividend in the account currency | `TICKER CUR amount/ SHR` |
 | `Withholding tax` | tax withheld at source, negative, its own row | `TICKER CUR WHT 15%` |
 | `SEC fee` | small US regulatory fee on sales | `Sec Fee adj TICKER yyyymmdd` |
