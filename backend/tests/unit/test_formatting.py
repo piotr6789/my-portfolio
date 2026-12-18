@@ -9,6 +9,7 @@ from myportfolio.web.formatting import (
     format_money,
     format_number,
     format_percent,
+    format_quantity,
     format_signed_money,
     sign_class,
 )
@@ -36,6 +37,19 @@ class TestNumber:
     def test_places_can_be_changed(self) -> None:
         assert format_number(Decimal("1.23456"), 4) == "1,2346"
         assert format_number(Decimal("12.9"), 0) == "13"
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("37", "37"),
+            ("37.0", "37"),
+            ("1200", f"1{NBSP}200"),
+            ("0.5", "0,5"),
+            ("2.12345", "2,1235"),
+        ],
+    )
+    def test_quantity_has_no_trailing_zeros(self, value: str, expected: str) -> None:
+        assert format_quantity(Decimal(value)) == expected
 
     def test_signed_adds_plus_for_positive_only(self) -> None:
         assert format_number(Decimal("5"), signed=True) == "+5,00"

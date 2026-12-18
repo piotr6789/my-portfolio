@@ -47,6 +47,12 @@ def format_number(value: Decimal | int | str, places: int = 2, *, signed: bool =
     return ("+" + text) if signed and rounded > 0 else text
 
 
+def format_quantity(value: Decimal | int | str) -> str:
+    """Units held: whole numbers plain, fractions with up to four places and no trailing zeros."""
+    text = format_number(value, 4)
+    return text.rstrip("0").rstrip(",") if "," in text else text
+
+
 def format_money(value: Money | Decimal | int | str, currency: Currency | None = None) -> str:
     """``Money(1234.5, PLN)`` -> ``1 234,50 zł``."""
     if isinstance(value, Money):
