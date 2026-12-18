@@ -115,6 +115,7 @@ class HoldingRow:
     return_pct: Decimal | None  # since purchase
     pl_pln: Decimal  # since purchase
     price: Money | None = None  # per unit as quoted, in the instrument's own currency
+    quantity: Decimal | None = None  # units held, summed over accounts (futures: contracts)
 
 
 @dataclass(frozen=True)
@@ -180,6 +181,7 @@ def _holdings(now: PortfolioValuation) -> tuple[HoldingRow, ...]:
                 (value - cost) / cost * 100 if cost else None,
                 value - cost,
                 Money(parts[0].price, parts[0].currency),
+                sum((p.quantity for p in parts), ZERO),
             )
         )
     rows += [
@@ -192,6 +194,8 @@ def _holdings(now: PortfolioValuation) -> tuple[HoldingRow, ...]:
             f.weight,
             None,
             f.unrealized_pl_pln,
+            None,
+            Decimal(f.contracts),
         )
         for f in now.futures
     ]
