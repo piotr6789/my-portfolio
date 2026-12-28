@@ -14,6 +14,7 @@ from sqlalchemy import Engine, select
 from myportfolio.db.market import store_close, store_closes
 from myportfolio.db.models import PricePointRow
 from myportfolio.db.session import session_scope
+from myportfolio.domain.money import Currency
 from myportfolio.providers.base import (
     DailyClose,
     NotFoundError,
@@ -183,3 +184,13 @@ def test_a_daily_refresh_keeps_history_older_than_what_it_fetched(engine: Engine
     with session_scope(engine) as session:
         store_closes(session, "KEPT.US", "twelvedata", {TODAY: D(120)})
     assert stored(engine, "KEPT.US") == {BOUGHT: D(80), TODAY: D(120)}
+
+
+def test_pence_closes_agree_with_trades_booked_in_pounds(tmp_path: Path) -> None:
+    listed = instrument("PPP.UK", "GBP", "eodhd").model_copy(
+        update={"price_unit": "minor", "provider_symbol": "PPP.LSE"}
+    )
+    trade = buy("PPP.UK", BOUGHT, price="1.00", currency=Currency.GBP)
+    engine = new_database(tmp_path, [listed], [trade])
+    report = fill_history(engine, Source("101", currency="GBp"), TODAY)
+    assert report.stored == ("PPP.UK",)

@@ -21,11 +21,13 @@ from myportfolio.services.benchmarks import (
 from myportfolio.services.freshness import ErrorKind, RefreshHealth
 from myportfolio.services.full_history import fill_history
 from myportfolio.services.history_backfill import backfill_history
+from myportfolio.services.listing_currency import confirm_listings
 from myportfolio.services.market_refresh import refresh_market, refresh_quotes
 from myportfolio.services.market_sources import build_fx_source, build_sources
 from myportfolio.web.refresh import reload_real_data
 
 CACHE_DIR = "cache/providers"
+IMPORT_DIR = "imports"
 
 
 def start(app: FastAPI) -> "asyncio.Task[None] | None":
@@ -81,6 +83,15 @@ def start(app: FastAPI) -> "asyncio.Task[None] | None":
             # before the history backfill, which uses up whatever calls are left
             indices = refresh_benchmarks(app.state.db, index_sources, now)
             reports = []
+            relisted: tuple[str, ...] = ()
+            if settings.yahoo_history:  # units first: history is checked against them
+                relisted = confirm_listings(
+                    app.state.db,
+                    YahooClient(http, RateLimiter(INTERVAL_SECONDS)),
+                    build_fx_source(http),
+                    Path(settings.data_dir) / IMPORT_DIR,
+                    now.date(),
+                )
             if settings.yahoo_history:  # first: it saves the other providers' daily calls
                 yahoo = YahooClient(http, RateLimiter(INTERVAL_SECONDS))
                 reports.append(("yahoo", fill_history(app.state.db, yahoo, now.date())))
@@ -103,7 +114,7 @@ def start(app: FastAPI) -> "asyncio.Task[None] | None":
                     stored=len(report.stored),
                     unavailable=len(report.unavailable),
                 )
-        if indices or any(report.stored for _, report in reports):
+        if relisted or indices or any(report.stored for _, report in reports):
             reload_real_data(app)
 
     return asyncio.create_task(

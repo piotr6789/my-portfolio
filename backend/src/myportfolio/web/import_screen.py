@@ -8,7 +8,9 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from myportfolio.providers.yahoo import YahooClient
 from myportfolio.services.importing import import_directory, load_report
+from myportfolio.services.listing_currency import confirm_listings
 from myportfolio.services.market_refresh import MarketReport, refresh_market
 from myportfolio.services.market_sources import build_fx_source, build_sources
 from myportfolio.web.refresh import reload_real_data
@@ -79,6 +81,15 @@ def run_import(request: Request) -> Response:
     directory = import_directory_path(request)
     directory.mkdir(parents=True, exist_ok=True)
     import_directory(engine, directory)  # type: ignore[arg-type]
+    if request.app.state.settings.yahoo_history:
+        with httpx.Client(timeout=30.0) as http:
+            confirm_listings(
+                engine,  # type: ignore[arg-type]
+                YahooClient(http),
+                build_fx_source(http),
+                directory,
+                datetime.now(UTC).date(),
+            )
     reload_real_data(request.app)
     return RedirectResponse("/import?done=import", status_code=303)
 

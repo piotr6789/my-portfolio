@@ -63,7 +63,7 @@ class MarketReport:
         return ErrorKind.PROVIDER
 
 
-def _fx_rates(source: FxSource, currency: str, start: date, end: date) -> dict[date, Decimal]:
+def fetch_fx_rates(source: FxSource, currency: str, start: date, end: date) -> dict[date, Decimal]:
     rates: dict[date, Decimal] = {}
     cursor = start
     while cursor <= end:
@@ -126,7 +126,7 @@ def refresh_market(
         fx_start = min(e.on for e in entries) - timedelta(days=10)
         try:
             for currency in currencies:
-                fx[currency] = _fx_rates(fx_source, currency, fx_start, today)
+                fx[currency] = fetch_fx_rates(fx_source, currency, fx_start, today)
         except ProviderError as error:
             fx_error = str(error)
     refresh_live_fx(engine, sources, today)

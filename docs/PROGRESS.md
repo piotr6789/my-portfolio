@@ -26,9 +26,10 @@ book the missing sales). The dashboard holdings list shows the units held for ea
 The focus is polishing the web app.
 
 1. Polish the web app from the owner's feedback while using it.
-2. Before the next statement import: London instruments quoted in pounds are not handled. The importer
-   assumes every `.UK` ticker is in USD and every quote is in the major unit, while a GBP stock is quoted in
-   pence by the provider (`price_unit`). Needs the currency taken per instrument, not from the suffix.
+
+Done 2026-12-28: London shares quoted in pence were valued as dollars (about a hundred times too much on
+the value chart). The quote provider now confirms each London listing's currency and unit, the statements
+are re-read to correct stored trades, and real-mode prices divide pence by 100 (docs/05).
 
 Done 2026-12-11: the phone screen `/m` (PWA start page; value, sleeves, holdings, last figures kept on the
 phone). Still to do by the owner: Tailscale on the PC and phones, then install the PWA (`docs/07-ui-and-mobile.md`).

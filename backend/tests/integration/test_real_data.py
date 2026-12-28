@@ -351,3 +351,17 @@ def test_the_import_screen_says_whether_prices_refresh_by_themselves(tmp_path: P
     with TestClient(create_app(on)) as client:
         html = client.get("/import").text
     assert "co 60 min (USA) i co 120 min (Europa)" in html
+
+
+def test_an_import_confirms_london_quotations_when_yahoo_is_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[Path] = []
+    monkeypatch.setattr(
+        "myportfolio.web.import_screen.confirm_listings",
+        lambda engine, quotes, fx, statements, today: asked.append(statements),
+    )
+    settings = Settings(data_dir=tmp_path, version="test", demo_mode=False, yahoo_history=True)
+    with TestClient(create_app(settings), follow_redirects=False) as client:
+        assert post(client, "/import/run") == 303
+    assert asked == [tmp_path / "imports"]

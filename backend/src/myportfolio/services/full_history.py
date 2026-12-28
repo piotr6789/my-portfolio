@@ -18,6 +18,7 @@ from myportfolio.db.repository import load_entries
 from myportfolio.db.session import session_scope
 from myportfolio.demo.fetch import DailyCloseSource
 from myportfolio.domain.ledger import AnyEntry, Buy, Sell, positions
+from myportfolio.domain.price_units import PriceUnit, to_minor
 from myportfolio.providers.base import (
     NotFoundError,
     PriceSeries,
@@ -68,6 +69,8 @@ def _wanted(engine: Engine, today: date) -> list[_Wanted]:
                 continue
             if meta.get(TRIED_KEY + symbol) == today.isoformat():
                 continue
+            # compared with the provider's closes, so in the unit it quotes (pence for minor)
+            unit = PriceUnit.MINOR if row.price_unit == "minor" else PriceUnit.MAJOR
             wanted.append(
                 _Wanted(
                     symbol,
@@ -76,7 +79,7 @@ def _wanted(engine: Engine, today: date) -> list[_Wanted]:
                     start,
                     end,
                     window,
-                    tuple((t.on, t.price) for t in mine if t.price > 0),
+                    tuple((t.on, to_minor(t.price, unit)) for t in mine if t.price > 0),
                 )
             )
     return wanted

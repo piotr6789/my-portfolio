@@ -17,6 +17,7 @@ from myportfolio.demo.snapshot import Snapshot
 from myportfolio.domain.ledger import AnyEntry, Buy, FutureTrade, Sell
 from myportfolio.domain.money import Currency
 from myportfolio.domain.portfolio import Sleeve
+from myportfolio.domain.price_units import PriceUnit, to_major
 from myportfolio.services.dashboard import PortfolioContext
 
 COVERAGE_SLACK_DAYS = 7  # weekends and holidays at the start of a holding
@@ -32,8 +33,10 @@ class RealPrices:
         for instrument in snapshot.instruments:
             days = sorted(instrument.closes)
             if days:
-                self._closes[instrument.symbol] = (days, [instrument.closes[d] for d in days])
-                anchors.setdefault(instrument.symbol, {})[days[0]] = instrument.closes[days[0]]
+                unit = PriceUnit.MINOR if instrument.price_unit == "minor" else PriceUnit.MAJOR
+                closes = [to_major(instrument.closes[d], unit) for d in days]
+                self._closes[instrument.symbol] = (days, closes)
+                anchors.setdefault(instrument.symbol, {})[days[0]] = closes[0]
         for entry in entries:
             if isinstance(entry, Buy | Sell | FutureTrade):
                 anchors.setdefault(entry.symbol, {}).setdefault(entry.on, entry.price)
