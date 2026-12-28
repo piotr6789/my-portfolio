@@ -13,8 +13,8 @@ Semantics shown on screen:
 * a holding is one instrument across all accounts; its row shows what it earned in the period
   chosen on that card (``domain/holding_results.py``), its donut slice the result since purchase;
 * a sleeve's result follows the period chosen on the value card, including what was sold in it;
-  for the whole period it is the lifetime result (``domain/lifetime.py``; no percentage for
-  futures, which have no cost basis).
+  for the whole period it is the lifetime result. Its percentage is over the money put into the
+  sleeve (``domain/lifetime.py``; none for futures).
 """
 
 from collections.abc import Mapping, Sequence
@@ -34,7 +34,7 @@ from myportfolio.domain.ledger import (
     FutureTrade,
     Withdrawal,
 )
-from myportfolio.domain.lifetime import lifetime_by_sleeve
+from myportfolio.domain.lifetime import lifetime_by_sleeve, return_on_money_put_in
 from myportfolio.domain.lots import replay_lots
 from myportfolio.domain.money import Currency, Money
 from myportfolio.domain.performance import (
@@ -265,8 +265,8 @@ def _sleeve_periods(
     for sleeve in Sleeve:
         mine = [r for s, r in results.items() if ctx.instruments[s].sleeve is sleeve]
         gain = sum((r.gain for r in mine), ZERO)
-        at_work = sum((r.at_work for r in mine), ZERO)
-        percent = gain / at_work * 100 if at_work > 0 and sleeve is not Sleeve.CONTRACTS else None
+        value = closing.by_sleeve[sleeve].value_pln
+        percent = None if sleeve is Sleeve.CONTRACTS else return_on_money_put_in(gain, value)
         periods[sleeve] = (gain, percent)
     return periods
 

@@ -178,12 +178,15 @@ have no exchange per trade, so they use the NBP rate too; the FX change since pu
 ## Result of a sleeve since the start (`domain/lifetime.py`)
 
 Unrealized result of open positions + every realized result (net of commissions) + net dividends. The
-percentage is over the cost of everything ever bought in the sleeve (open cost plus cost of what was sold).
-Account fees and interest belong to no sleeve.
+percentage is the result over the money put into the sleeve, `value now - result` (purchases less sales and
+dividends), so money that bought something again after a sale counts once, as on the value card. It is empty
+when as much or more has been taken out than put in, and for futures. Account fees and interest belong to no
+sleeve.
 
 On the dashboard the sleeve cards follow the period of the value card: the sum of the per-instrument period
-results (`domain/holding_results.py`) of every instrument of the sleeve, sold ones included, over the starting
-value plus purchases. "Whole period" shows the lifetime figure above.
+results (`domain/holding_results.py`) of every instrument of the sleeve, sold ones included. The percentage
+uses the same `value - result` (starting value plus purchases less sales and dividends). "Whole period" shows
+the lifetime figure above.
 
 ## Viewing in USD or EUR
 
