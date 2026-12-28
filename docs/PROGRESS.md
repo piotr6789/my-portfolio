@@ -27,6 +27,9 @@ The focus is polishing the web app.
 
 1. Polish the web app from the owner's feedback while using it.
 
+Done 2026-12-28: the sleeve cards on the dashboard (and the phone screen) show the result for the period
+chosen on the value card.
+
 Done 2026-12-28: London shares quoted in pence were valued as dollars (about a hundred times too much on
 the value chart). The quote provider now confirms each London listing's currency and unit, the statements
 are re-read to correct stored trades, and real-mode prices divide pence by 100 (docs/05).

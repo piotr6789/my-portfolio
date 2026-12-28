@@ -181,6 +181,10 @@ Unrealized result of open positions + every realized result (net of commissions)
 percentage is over the cost of everything ever bought in the sleeve (open cost plus cost of what was sold).
 Account fees and interest belong to no sleeve.
 
+On the dashboard the sleeve cards follow the period of the value card: the sum of the per-instrument period
+results (`domain/holding_results.py`) of every instrument of the sleeve, sold ones included, over the starting
+value plus purchases. "Whole period" shows the lifetime figure above.
+
 ## Viewing in USD or EUR
 
 The whole portfolio is computed in the chosen currency, not converted at the end: each purchase, sale,

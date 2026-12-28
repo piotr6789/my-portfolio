@@ -8,7 +8,7 @@ portfolio's headline uses. Futures have no cost basis, so they get an amount onl
 
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -23,6 +23,7 @@ ZERO = Decimal(0)
 class PeriodResult:
     gain: Decimal
     return_pct: Decimal | None
+    at_work: Decimal = field(default=ZERO, compare=False)  # starting value plus purchases
 
 
 def results_by_symbol(
@@ -74,5 +75,5 @@ def results_by_symbol(
         gain = value - before - paid[symbol] + received[symbol]
         at_work = before + paid[symbol]
         percent = gain / at_work * 100 if at_work > 0 and symbol not in futures else None
-        results[symbol] = PeriodResult(gain, percent)
+        results[symbol] = PeriodResult(gain, percent, at_work)
     return results

@@ -1,0 +1,17 @@
+{% from "components/ui.html" import pill, progress, target_line %}
+<div class="sleeves" id="sleeve-cards"{% if oob %} hx-swap-oob="true"{% endif %}>
+    {% for s in view.sleeves %}
+    <a class="card sleeve" href="/sleeves" aria-label="{{ s.name }}: {{ s.value|money }}">
+      <div class="sleeve-head">
+        <span class="legend-dot" style="--tone: var(--s{{ s.tone }})"></span>
+        <h3>{{ s.name }}</h3><span class="muted">{{ s.caption }}</span>
+        {{ pill(s.return_pct) }}
+      </div>
+      <div class="stat-value stat-value--md num">{{ s.value|money }}</div>
+      <div class="sleeve-foot"><span class="muted">{{ s.weight|pct }} portfela</span><span class="num text-{{ s.change.amount|signclass }}">{{ s.change|smoney }}</span></div>
+      <div class="sleeve-note">{{ s.note }}</div>
+      {{ target_line(s.gap) }}
+      {{ progress(s.weight, s.tone) }}
+    </a>
+    {% endfor %}
+  </div>
