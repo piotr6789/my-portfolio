@@ -202,3 +202,10 @@ single account, not for the whole portfolio (totals, XIRR, period returns).
 
 The "whole period" return is the result divided by the money paid in from outside less what was taken out.
 Shorter periods keep Modified Dietz, which weighs each payment by how long it was invested.
+
+## Result of a holding (`domain/holding_results.py`)
+
+The list of holdings and the donut tips count the current position only: everything since the instrument was
+last bought after a complete sale (quantity summed over accounts), including partial sales and net dividends
+since then. The percentage is `result / (value now - result)`, as for sleeves. Sleeve cards keep the whole
+history, sold positions included.

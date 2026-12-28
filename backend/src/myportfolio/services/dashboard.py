@@ -11,7 +11,8 @@ Semantics shown on screen:
 * the money-weighted return (the investor's) and the time-weighted one (the portfolio's), see
   ``domain/performance.py``, are shown only on request;
 * a holding is one instrument across all accounts; its row shows what it earned in the period
-  chosen on that card (``domain/holding_results.py``), its donut slice the result since purchase;
+  chosen on that card (``domain/holding_results.py``), its donut slice the result since it opened;
+  both count from the last time the instrument was bought after being sold completely;
 * a sleeve's result follows the period chosen on the value card, including what was sold in it;
   for the whole period it is the lifetime result. Its percentage is over the money put into the
   sleeve (``domain/lifetime.py``; none for futures).
@@ -24,7 +25,11 @@ from decimal import Decimal
 
 from myportfolio.domain.futures import replay_futures
 from myportfolio.domain.fx import FxRates, InCurrency, rate_before
-from myportfolio.domain.holding_results import results_by_symbol
+from myportfolio.domain.holding_results import (
+    PeriodResult,
+    results_by_symbol,
+    results_of_current_positions,
+)
 from myportfolio.domain.income import dividend_summary
 from myportfolio.domain.ledger import (
     Account,
@@ -229,14 +234,7 @@ def build_holdings_data(ctx: PortfolioContext, period: str) -> HoldingsData:
 
     start = period_start(period, ctx.as_of, ctx.entries)
     now = holdings(ctx.as_of)
-    results = results_by_symbol(
-        ctx.entries,
-        ctx.fx,
-        {h.symbol: h.value_pln for h in holdings(start)},
-        {h.symbol: h.value_pln for h in now},
-        start,
-        ctx.as_of,
-    )
+    results = _position_results(ctx, holdings(start), now, start)
     return HoldingsData(
         period,
         tuple(
@@ -269,6 +267,31 @@ def _sleeve_periods(
         percent = None if sleeve is Sleeve.CONTRACTS else return_on_money_put_in(gain, value)
         periods[sleeve] = (gain, percent)
     return periods
+
+
+def _position_results(
+    ctx: PortfolioContext,
+    opening: tuple[HoldingRow, ...],
+    closing: tuple[HoldingRow, ...],
+    start: date,
+) -> dict[str, PeriodResult]:
+    return results_of_current_positions(
+        ctx.entries,
+        ctx.fx,
+        {h.symbol: h.value_pln for h in opening},
+        {h.symbol: h.value_pln for h in closing},
+        start,
+        ctx.as_of,
+    )
+
+
+def _since_opened(ctx: PortfolioContext, rows: tuple[HoldingRow, ...]) -> tuple[HoldingRow, ...]:
+    """The rows with the result of each current position since it was opened."""
+    results = _position_results(ctx, (), rows, period_start("ALL", ctx.as_of, ctx.entries))
+    return tuple(
+        replace(r, pl_pln=results[r.symbol].gain, return_pct=results[r.symbol].return_pct)
+        for r in rows
+    )
 
 
 def sleeve_gap(
@@ -476,5 +499,5 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
         dividends_net_12m_pln=sum((value for _, value in by_month), ZERO),
         margin_pln=now.margin_pln,
         approximate_history=ctx.approximate_history,
-        holdings=_holdings(now),
+        holdings=_since_opened(ctx, _holdings(now)),
     )
