@@ -248,7 +248,8 @@ class TestSleeveResultForThePeriod:
         )
         satellite = build_dashboard_data(ctx, period).sleeves[1]
         assert satellite.period_pl_pln == D(230)  # 10 x 20 held, 30 on the sale
-        assert satellite.period_return_pct == D(230) / D(1050) * 100
+        # 1050 at the start less the 80 taken out by the sale
+        assert satellite.period_return_pct == D(230) / D(970) * 100
 
 
 def _trade(

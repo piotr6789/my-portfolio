@@ -46,14 +46,27 @@ def test_a_sleeve_with_nothing_held_still_shows_what_it_earned() -> None:
     entries = [trade(Buy, "ETFX", 5, "100"), trade(Sell, "ETFX", 9, "130")]
     core = lifetime(entries)[Sleeve.CORE]
     assert core.result_pln == D(300)  # type: ignore[attr-defined]
-    assert core.return_pct == D(30)  # type: ignore[attr-defined]
+    assert core.return_pct is None  # type: ignore[attr-defined]  # more taken out than put in
+
+
+def test_money_from_a_sale_that_bought_again_counts_once() -> None:
+    # 1000 of own money: bought, sold for 1100, all of it reinvested, now worth 1200
+    entries = [
+        trade(Buy, "STKY", 5, "100"),
+        trade(Sell, "STKY", 9, "110"),
+        trade(Buy, "STKY", 12, "110"),
+    ]
+    satellite = lifetime(entries)[Sleeve.SATELLITE]
+    assert satellite.result_pln == D(200)  # type: ignore[attr-defined]
+    assert satellite.return_pct == D(20)  # type: ignore[attr-defined]
 
 
 def test_held_positions_and_net_dividends_count_too() -> None:
     dividend = Dividend("a", date(2026, 1, 20), "div", "STKY", Money(D(50), PLN), Money(D(10), PLN))
     satellite = lifetime([trade(Buy, "STKY", 5, "100"), dividend])[Sleeve.SATELLITE]
     assert satellite.result_pln == D(240)  # type: ignore[attr-defined]  # 200 unrealized + 40 net
-    assert satellite.return_pct == D(24)  # type: ignore[attr-defined]
+    # 1000 paid, 40 came back as dividends: 960 of own money
+    assert satellite.return_pct == D(25)  # type: ignore[attr-defined]
 
 
 def test_an_unused_sleeve_has_no_percentage() -> None:

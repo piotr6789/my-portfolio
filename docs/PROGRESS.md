@@ -27,6 +27,8 @@ The focus is polishing the web app.
 
 1. Polish the web app from the owner's feedback while using it.
 
+Done 2026-12-28: a sleeve's percentage is its result over the money put into it, not over all purchases.
+
 Done 2026-12-28: the sleeve cards on the dashboard (and the phone screen) show the result for the period
 chosen on the value card.
 
