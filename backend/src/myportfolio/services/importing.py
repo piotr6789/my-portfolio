@@ -8,18 +8,22 @@ the Import screen: nothing unrecognised is dropped silently."""
 import json
 import tempfile
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import Engine, delete
+from sqlalchemy import Engine, delete, select
+from sqlalchemy.orm import Session
 
-from myportfolio.db.market import upsert_instrument
+from myportfolio.db.codec import to_row
+from myportfolio.db.market import load_listings, upsert_instrument
 from myportfolio.db.models import LedgerEntryRow, MetaRow
 from myportfolio.db.repository import mark_own_transfers, save_accounts, save_entries
 from myportfolio.db.session import session_scope
 from myportfolio.demo.snapshot import DemoInstrument
+from myportfolio.domain.ledger import AnyEntry
+from myportfolio.domain.money import Currency
 from myportfolio.importers.xtb.mapper import (
     MappedStatement,
     SeenInstrument,
@@ -89,7 +93,7 @@ def _unzip(path: Path, target: Path) -> list[Path]:
     return extracted
 
 
-def _instrument(seen: SeenInstrument) -> DemoInstrument:
+def _instrument(seen: SeenInstrument, price_unit: str = "major") -> DemoInstrument:
     listing = listing_for(seen.ticker)
     return DemoInstrument(
         symbol=seen.ticker,
@@ -98,7 +102,7 @@ def _instrument(seen: SeenInstrument) -> DemoInstrument:
         country=listing.country,
         exchange=listing.exchange or None,
         currency=seen.currency.value,
-        price_unit="major",
+        price_unit=price_unit,
         provider=listing.provider,
         provider_symbol=listing.provider_symbol,
         synthetic=False,
@@ -106,7 +110,25 @@ def _instrument(seen: SeenInstrument) -> DemoInstrument:
     )
 
 
-def _store(engine: Engine, mapped: MappedStatement) -> tuple[int, int]:
+def _correct_listed(session: Session, entries: tuple[AnyEntry, ...], listed: set[str]) -> None:
+    """Trades stored before their listing's currency was confirmed are rewritten in place (the
+    order within a day is kept); a currency exchange that is no longer needed is removed."""
+    trades = {e.key for e in entries if getattr(e, "symbol", None) in listed}
+    keys = trades | {f"{key}:fx" for key in trades}
+    fresh = {e.key: to_row(e).payload for e in entries if e.key in keys}
+    for row in session.scalars(select(LedgerEntryRow).where(LedgerEntryRow.natural_key.in_(keys))):
+        if row.natural_key not in fresh:
+            session.delete(row)
+        elif row.payload != fresh[row.natural_key]:
+            row.payload = fresh[row.natural_key]
+
+
+def _store(
+    engine: Engine,
+    mapped: MappedStatement,
+    listings: Mapping[str, tuple[str, str]] | None = None,
+) -> tuple[int, int]:
+    listings = listings or {}
     with session_scope(engine) as session:
         # Shares rebuilt from Closed Positions used to be stored as cash purchases; they are
         # receipts now (no cash moves), so replace the old rows with the corrected entries.
@@ -117,8 +139,10 @@ def _store(engine: Engine, mapped: MappedStatement) -> tuple[int, int]:
             )
         )
         for seen in mapped.instruments.values():
-            upsert_instrument(session, _instrument(seen))
+            unit = listings[seen.ticker][1] if seen.ticker in listings else "major"
+            upsert_instrument(session, _instrument(seen, unit))
         session.flush()
+        _correct_listed(session, mapped.entries, set(listings))
         if mapped.entries:
             save_accounts(session, [mapped.account])
             session.flush()
@@ -148,6 +172,9 @@ def import_directory(engine: Engine, directory: Path) -> ImportReport:
     """Import every statement found in ``directory``; one broken file never stops the others."""
     confirmed = confirmed_notes(directory)
     reports: list[FileReport] = []
+    with session_scope(engine) as session:
+        listings = load_listings(session)
+    currencies = {symbol: Currency(code) for symbol, (code, _) in listings.items()}
     with statement_files(directory) as paths:
         ordered = sorted(
             paths,
@@ -161,11 +188,11 @@ def import_directory(engine: Engine, directory: Path) -> ImportReport:
         for path in ordered:
             try:
                 account = account_for_file(path)
-                mapped = map_statement(parse_xtb_file(path), account)
+                mapped = map_statement(parse_xtb_file(path), account, currencies)
             except (ValueError, XtbFormatError, XlsxError) as error:
                 reports.append(FileReport(path.name, None, error=str(error)))
                 continue
-            added, skipped = _store(engine, mapped)
+            added, skipped = _store(engine, mapped, listings)
             reports.append(
                 FileReport(
                     path.name,

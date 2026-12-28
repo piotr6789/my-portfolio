@@ -8,6 +8,7 @@ quantity, both with an issue so the owner sees them.
 """
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -36,8 +37,9 @@ from myportfolio.importers.xtb.parser import CashOperation, Issue, ParsedExport
 
 CENT = Decimal("0.01")
 NEGATIVE_CASH_TOLERANCE = Decimal(1)  # in the account currency: XTB rounds and books late
-# Quotation currency by ticker suffix. ``UK`` is USD for the ETFs seen so far (verified against
-# trades on EUR and USD accounts); London listings in pounds would need a per-instrument entry.
+# Quotation currency by ticker suffix. ``UK`` is only a first guess (USD, verified for London ETFs):
+# London also quotes in pence, which the statement does not say. The quote provider does, and the
+# confirmed currency is then passed in as ``currencies`` (services/listing_currency.py).
 SUFFIX_CURRENCY = {
     "PL": Currency.PLN,
     "US": Currency.USD,
@@ -83,11 +85,17 @@ def account_for_file(path: Path) -> Account:
     return Account(account_id, name, "xtb", kind, currency)
 
 
-def instrument_currency(ticker: str) -> Currency | None:
+def instrument_currency(
+    ticker: str, currencies: Mapping[str, Currency] | None = None
+) -> Currency | None:
+    if currencies and ticker in currencies:
+        return currencies[ticker]
     return SUFFIX_CURRENCY.get(ticker.rsplit(".", 1)[-1])
 
 
-def map_statement(export: ParsedExport, account: Account) -> MappedStatement:
+def map_statement(
+    export: ParsedExport, account: Account, currencies: Mapping[str, Currency] | None = None
+) -> MappedStatement:
     issues: list[Issue] = list(export.issues)
     entries: list[tuple[CashOperation | None, AnyEntry]] = []
     instruments: dict[str, SeenInstrument] = {}
@@ -111,7 +119,7 @@ def map_statement(export: ParsedExport, account: Account) -> MappedStatement:
                 kind = Withdrawal if op.amount < 0 else Deposit
                 entries.append((op, kind(account.id, day, key(op), money)))
             case "Stock purchase" | "Stock sell":
-                mapped = _map_trade(op, account, instruments, issues)
+                mapped = _map_trade(op, account, instruments, issues, currencies)
                 entries.extend((op, e) for e in mapped)
             case "Dividend":
                 tax = withholding.get(op.id)
@@ -121,7 +129,7 @@ def map_statement(export: ParsedExport, account: Account) -> MappedStatement:
                 entries.append(
                     (op, Dividend(account.id, day, key(op), op.ticker, money, tax_money))
                 )
-                _see(op, account, instruments, issues)
+                _see(op, account, instruments, issues, currencies)
             case "Withholding tax":
                 pass  # attached to its dividend (or reported below)
             case "SEC fee" | "Free funds interest tax":
@@ -159,7 +167,7 @@ def map_statement(export: ParsedExport, account: Account) -> MappedStatement:
                 )
             )
 
-    rebuilt = _rebuild_missing_purchases(export, account, ordered, instruments, issues)
+    rebuilt = _rebuild_missing_purchases(export, account, ordered, instruments, issues, currencies)
     final = [entry for _, entry in entries] + rebuilt
     final.sort(key=lambda e: e.on)  # stable: the time order within a day is kept
     final = _insert_splits(final, export, account, issues)
@@ -226,8 +234,9 @@ def _see(
     account: Account,
     instruments: dict[str, SeenInstrument],
     issues: list[Issue],
+    currencies: Mapping[str, Currency] | None,
 ) -> Currency | None:
-    currency = instrument_currency(op.ticker)
+    currency = instrument_currency(op.ticker, currencies)
     if currency is None:
         if op.ticker and op.ticker not in instruments:
             issues.append(
@@ -264,8 +273,9 @@ def _map_trade(
     account: Account,
     instruments: dict[str, SeenInstrument],
     issues: list[Issue],
+    currencies: Mapping[str, Currency] | None,
 ) -> list[AnyEntry]:
-    currency = _see(op, account, instruments, issues)
+    currency = _see(op, account, instruments, issues, currencies)
     if currency is None or op.trade is None:
         return []
     day, buying = op.time.date(), op.type == "Stock purchase"
@@ -322,6 +332,7 @@ def _rebuild_missing_purchases(
     ordered: list[CashOperation],
     instruments: dict[str, SeenInstrument],
     issues: list[Issue],
+    currencies: Mapping[str, Currency] | None,
 ) -> list[AnyEntry]:
     opened = {op.position_id for op in ordered if op.trade and op.trade.side == "open"}
     rebuilt: list[AnyEntry] = []
@@ -330,7 +341,7 @@ def _rebuild_missing_purchases(
         if closed.position_id in opened or closed.position_id in seen:
             continue
         seen.add(closed.position_id)
-        currency = instrument_currency(closed.ticker)
+        currency = instrument_currency(closed.ticker, currencies)
         volume = sum(
             (c.volume for c in export.closed if c.position_id == closed.position_id), Decimal(0)
         )

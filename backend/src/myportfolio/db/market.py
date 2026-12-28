@@ -16,6 +16,7 @@ from myportfolio.domain.portfolio import Sleeve, default_sleeve
 
 NOTE_KEY, AS_OF_KEY, GENERATED_KEY = "market_note", "market_as_of", "market_generated_at"
 FX_SOURCE = "nbp"
+LISTING_KEY = "listing:"  # confirmed quotation of a listing: value "currency|price_unit"
 LIVE_FX_KEY = "fx_live:"  # current rates, kept apart from the NBP table: value "day|rate"
 
 
@@ -166,6 +167,23 @@ def store_fx(session: Session, currency: str, rates: dict[date, Decimal]) -> Non
 
 def store_live_fx(session: Session, currency: str, day: date, rate: Decimal) -> None:
     session.merge(MetaRow(key=LIVE_FX_KEY + currency, value=f"{day.isoformat()}|{rate}"))
+
+
+def store_listing(session: Session, symbol: str, currency: str, price_unit: str) -> None:
+    """Remember what currency and unit a listing is really quoted in, and apply it."""
+    session.merge(MetaRow(key=LISTING_KEY + symbol, value=f"{currency}|{price_unit}"))
+    row = session.get(InstrumentRow, symbol)
+    if row is not None:
+        row.currency, row.price_unit = currency, price_unit
+
+
+def load_listings(session: Session) -> dict[str, tuple[str, str]]:
+    """Confirmed listings: symbol -> (currency, price unit)."""
+    listings = {}
+    for row in session.scalars(select(MetaRow).where(MetaRow.key.startswith(LISTING_KEY))):
+        currency, price_unit = row.value.split("|")
+        listings[row.key.removeprefix(LISTING_KEY)] = (currency, price_unit)
+    return listings
 
 
 def set_market_meta(session: Session, as_of: date, note: str, generated_at: str) -> None:

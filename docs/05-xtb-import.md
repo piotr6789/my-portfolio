@@ -102,6 +102,11 @@ cent rounding on every account.
 - Instrument currency follows the ticker suffix: `PL` PLN, `US` USD, `DE`/`NL` EUR, **`UK` USD** (verified:
   the London-listed ETFs are quoted in dollars, a EUR account pays the EUR/USD rate, a USD account 1:1).
   ETF, ETC and ETN all map to the `etf` kind (Core by default).
+- **London is not always USD** (verified): some shares are quoted in pence. The statement does not name the
+  currency, so for every London listing the quote provider is asked once (`services/listing_currency.py`,
+  needs `YAHOO_HISTORY`). `GBp` sets currency GBP and price unit `minor`; NBP GBP rates are stored and the
+  statements in `data/imports` are read again, which rewrites the trades already stored. The answer is kept
+  in `meta` (`listing:<ticker>`). Without the provider the suffix guess (USD) stays.
 - Cash may dip slightly below zero within a day in the statement itself (late-booked deposits); only a
   shortfall above 1 unit at a day's end is an issue.
 
@@ -126,7 +131,6 @@ one) creates no duplicates; the position-level rows use `Position ID`.
 
 ## Still to document
 
-- [ ] London (`.UK`) quotation unit and the GBX/GBP handling on a real position.
 - [ ] A statement with futures.
 - [ ] How dividends in a foreign currency are booked on an account in another currency (amount is in
       the account currency in the samples; the original currency is only in the comment).
