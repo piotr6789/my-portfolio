@@ -245,9 +245,15 @@ class TestPositions:
 
 class TestSleevesAndSections:
     def test_sleeves_explain_what_their_figure_means(self, demo_client: TestClient) -> None:
-        html = demo_client.get("/").text
+        html = demo_client.get("/", params={"period": "ALL"}).text
         assert html.count("zysk od początku portfela") == 3  # Core, Satellite and Crypto
         assert html.count("ekspozycja") == 1  # futures show their notional instead
+
+    def test_a_period_switch_updates_the_sleeve_cards_too(self, demo_client: TestClient) -> None:
+        assert demo_client.get("/").text.count("zysk: ostatni miesiąc") == 3
+        html = demo_client.get("/partials/dashboard", params={"period": "1W"}).text
+        assert 'id="sleeve-cards" hx-swap-oob="true"' in html
+        assert html.count("zysk: ostatni tydzień") == 3
 
     def test_futures_without_a_cost_basis_show_a_dash_instead_of_a_return(
         self, demo_client: TestClient

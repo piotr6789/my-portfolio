@@ -12,8 +12,9 @@ Semantics shown on screen:
   ``domain/performance.py``, are shown only on request;
 * a holding is one instrument across all accounts; its row shows what it earned in the period
   chosen on that card (``domain/holding_results.py``), its donut slice the result since purchase;
-* a sleeve's figures cover the whole life of the portfolio, including what has been sold
-  (``domain/lifetime.py``; no percentage for futures, which have no cost basis).
+* a sleeve's result follows the period chosen on the value card, including what was sold in it;
+  for the whole period it is the lifetime result (``domain/lifetime.py``; no percentage for
+  futures, which have no cost basis).
 """
 
 from collections.abc import Mapping, Sequence
@@ -132,6 +133,8 @@ class SleeveRow:
     gap: TargetGap | None = None  # versus the owner's target, when one is set
     lifetime_pl_pln: Decimal = ZERO
     lifetime_return_pct: Decimal | None = None
+    period_pl_pln: Decimal = ZERO  # over the period chosen on the value card
+    period_return_pct: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -240,6 +243,32 @@ def build_holdings_data(ctx: PortfolioContext, period: str) -> HoldingsData:
             HoldingResultRow(h, results[h.symbol].gain, results[h.symbol].return_pct) for h in now
         ),
     )
+
+
+def _sleeve_periods(
+    ctx: PortfolioContext, start: date, opening: PortfolioValuation, closing: PortfolioValuation
+) -> dict[Sleeve, tuple[Decimal, Decimal | None]]:
+    """Each sleeve's result and return after ``start``, instruments sold meanwhile included."""
+    before = {h.symbol: h.value_pln for h in _holdings(opening)}
+    after = {h.symbol: h.value_pln for h in _holdings(closing)}
+    named = {getattr(e, "symbol", None) for e in ctx.entries if e.on <= ctx.as_of}
+    traded = [symbol for symbol in ctx.instruments if symbol in named]
+    results = results_by_symbol(
+        ctx.entries,
+        ctx.fx,
+        before,
+        {symbol: after.get(symbol, ZERO) for symbol in traded},
+        start,
+        ctx.as_of,
+    )
+    periods = {}
+    for sleeve in Sleeve:
+        mine = [r for s, r in results.items() if ctx.instruments[s].sleeve is sleeve]
+        gain = sum((r.gain for r in mine), ZERO)
+        at_work = sum((r.at_work for r in mine), ZERO)
+        percent = gain / at_work * 100 if at_work > 0 and sleeve is not Sleeve.CONTRACTS else None
+        periods[sleeve] = (gain, percent)
+    return periods
 
 
 def sleeve_gap(
@@ -386,6 +415,10 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
 
     total = now.total_value_pln
     lifetime = lifetime_by_sleeve(now, ctx.entries, ctx.instruments, ctx.fx)
+    if period == "ALL":  # the same figures as the Portfele screen
+        periods = {s: (r.result_pln, r.return_pct) for s, r in lifetime.items()}
+    else:
+        periods = _sleeve_periods(ctx, start, valuation(start), now)
     sleeves = []
     for sleeve, (name, caption, tone) in SLEEVE_META.items():
         summary = now.by_sleeve[sleeve]
@@ -404,6 +437,7 @@ def build_dashboard_data(ctx: PortfolioContext, period: str) -> DashboardData:
                 sleeve_gap(ctx.targets, sleeve, now.by_sleeve),
                 lifetime[sleeve].result_pln,
                 lifetime[sleeve].return_pct,
+                *periods[sleeve],
             )
         )
     names = {a.id: a.name for a in ctx.accounts}

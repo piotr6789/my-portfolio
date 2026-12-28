@@ -81,7 +81,7 @@ class SleeveView:
     tone: int
     value: Money
     weight: Decimal  # percent
-    change: Money  # result since the portfolio began, sales and dividends included
+    change: Money  # result over the chosen period, sales and dividends included
     return_pct: Decimal | None
     note: str
     gap: TargetGap | None = None
@@ -135,10 +135,12 @@ def _history_note(symbols: tuple[str, ...]) -> str:
     return f"Wykres jest częściowo szacowany (brak pełnych notowań: {named}{more})."
 
 
-def _sleeve_note(row: SleeveRow) -> str:
+def _sleeve_note(row: SleeveRow, period: str) -> str:
     if row.exposure_pln is not None:
         return f"ekspozycja {format_money(_pln(row.exposure_pln))}"
-    return "zysk od początku portfela"
+    if period == "ALL":
+        return "zysk od początku portfela"
+    return f"zysk: {PERIOD_LABELS[period]}"
 
 
 def build_dashboard_view(data: DashboardData) -> DashboardView:
@@ -177,9 +179,9 @@ def build_dashboard_view(data: DashboardData) -> DashboardView:
                 s.tone,
                 _pln(s.value_pln),
                 s.weight * HUNDRED,
-                _pln(s.lifetime_pl_pln),
-                s.lifetime_return_pct,
-                _sleeve_note(s),
+                _pln(s.period_pl_pln),
+                s.period_return_pct,
+                _sleeve_note(s, data.period),
                 s.gap,
             )
             for s in data.sleeves

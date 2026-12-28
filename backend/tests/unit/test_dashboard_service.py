@@ -8,8 +8,17 @@ from myportfolio.demo.ledger import DemoLedger, build_demo_ledger
 from myportfolio.demo.snapshot import load_snapshot
 from myportfolio.domain.fx import rate_before
 from myportfolio.domain.income import dividend_summary
-from myportfolio.domain.ledger import Buy, Deposit, Withdrawal
-from myportfolio.domain.portfolio import Sleeve
+from myportfolio.domain.ledger import (
+    Account,
+    AccountKind,
+    AnyEntry,
+    Buy,
+    Deposit,
+    Sell,
+    Withdrawal,
+)
+from myportfolio.domain.money import Currency, Money
+from myportfolio.domain.portfolio import InstrumentInfo, Sleeve
 from myportfolio.services.dashboard import (
     PERIOD_DAYS,
     PERIOD_KEYS,
@@ -209,3 +218,62 @@ class TestBreakdowns:
         )
         assert data.dividends_net_12m_pln == expected
         assert data.margin_pln > 0
+
+
+class TestSleeveResultForThePeriod:
+    def test_the_whole_period_is_the_lifetime_result(self, ctx: PortfolioContext) -> None:
+        for row in build_dashboard_data(ctx, "ALL").sleeves:
+            assert row.period_pl_pln == row.lifetime_pl_pln
+            assert row.period_return_pct == row.lifetime_return_pct
+
+    @pytest.mark.parametrize("period", ["1W", "1M", "1Y"])
+    def test_a_period_counts_value_moves_trades_and_dividends(self, period: str) -> None:
+        start = AS_OF - timedelta(days=PERIOD_DAYS[period])
+        entries: list[AnyEntry] = [
+            _trade(Buy, "HELD", date(2024, 1, 2), 10, 100),
+            _trade(Buy, "GONE", date(2024, 1, 2), 1, 50),
+            _trade(Sell, "GONE", AS_OF, 1, 80),  # sold inside every period: +30 still counts
+        ]
+        prices = _StepPrices(start, before={"HELD": D(100), "GONE": D(50)}, after=D(120))
+        ctx = PortfolioContext(
+            entries,
+            (Account("a", "A", "xtb", AccountKind.TAXABLE, Currency.PLN),),
+            {
+                s: InstrumentInfo(s, s, "stock", currency=Currency.PLN, sleeve=Sleeve.SATELLITE)
+                for s in ("HELD", "GONE")
+            },
+            prices,
+            _OneFx(),
+            AS_OF,
+        )
+        satellite = build_dashboard_data(ctx, period).sleeves[1]
+        assert satellite.period_pl_pln == D(230)  # 10 x 20 held, 30 on the sale
+        assert satellite.period_return_pct == D(230) / D(1050) * 100
+
+
+def _trade(
+    kind: type[Buy] | type[Sell], symbol: str, on: date, quantity: int, price: int
+) -> AnyEntry:
+    return kind(
+        "a",
+        on,
+        f"{kind.__name__}:{symbol}",
+        symbol,
+        D(quantity),
+        D(price),
+        Currency.PLN,
+        Money(D(0), Currency.PLN),
+    )
+
+
+class _StepPrices:
+    def __init__(self, start: date, before: dict[str, Decimal], after: Decimal) -> None:
+        self.start, self.before, self.after = start, before, after
+
+    def price(self, symbol: str, day: date) -> Decimal:
+        return self.before[symbol] if day <= self.start else self.after
+
+
+class _OneFx:
+    def rate_on_or_before(self, currency: Currency, day: date) -> Decimal:
+        return D(1)

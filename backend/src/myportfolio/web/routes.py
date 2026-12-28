@@ -149,12 +149,12 @@ async def dashboard(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> H
 
 @router.get("/partials/dashboard", response_class=HTMLResponse)
 async def dashboard_partial(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> HTMLResponse:
-    """The value card for htmx period switches (with a simulated latency in demo mode)."""
+    """The value and sleeve cards for htmx period switches (simulated latency in demo mode)."""
     settings = request.app.state.settings
     if settings.demo_mode:
         await asyncio.sleep(settings.demo_latency_ms / 1000)
     view = _dashboard_view(request, period)
-    template = "partials/hero.html" if view else "partials/dashboard_empty.html"
+    template = "partials/hero_update.html" if view else "partials/dashboard_empty.html"
     return _render(request, template, view=view, periods=PERIODS_OPTIONS)
 
 
