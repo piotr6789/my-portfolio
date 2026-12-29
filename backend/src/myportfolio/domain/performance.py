@@ -148,3 +148,34 @@ def benchmark_returns(
         return tuple((value(day) / base - 1) * HUNDRED for day in days)
     except KeyError:  # no exchange rate for the index's currency
         return None
+
+
+def net_capital(
+    start_value: Decimal, flows: Sequence[tuple[date, Decimal]], days: Sequence[date]
+) -> tuple[Decimal, ...]:
+    """The owner's money at work on each day: what was there on the first one plus deposits less
+    withdrawals since, with no gains or losses."""
+    return tuple(
+        start_value + sum((a for on, a in flows if days[0] < on <= day), ZERO) for day in days
+    )
+
+
+def same_money_in(
+    levels: Mapping[date, Decimal],
+    start_value: Decimal,
+    flows: Sequence[tuple[date, Decimal]],
+    days: Sequence[date],
+) -> tuple[Decimal, ...]:
+    """What the net capital would be worth in an index: the starting value buys it on the first day,
+    every deposit buys more and every withdrawal sells some at that day's level.
+
+    ``levels`` is the index on every day in ``days`` and every day money moved."""
+    units = start_value / levels[days[0]]
+    waiting = sorted((on, a) for on, a in flows if days[0] < on <= days[-1])
+    worth = []
+    for day in days:
+        while waiting and waiting[0][0] <= day:
+            on, amount = waiting.pop(0)
+            units += amount / levels[on]
+        worth.append(units * levels[day])
+    return tuple(worth)

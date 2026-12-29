@@ -13,6 +13,8 @@ from myportfolio.domain.performance import (
     benchmark_returns,
     cut_days,
     money_weighted_return,
+    net_capital,
+    same_money_in,
     time_weighted_return,
     time_weighted_series,
 )
@@ -148,3 +150,18 @@ class TestIndexLine:
     def test_no_exchange_rate_gives_no_line(self) -> None:
         benchmark = index({DAYS[0]: "1", DAYS[3]: "2"}, Currency.USD)
         assert benchmark_returns(benchmark, DAYS, Fx()) is None
+
+
+def test_net_capital_follows_deposits_and_withdrawals_only() -> None:
+    days = [date(2026, 1, 1), date(2026, 1, 5), date(2026, 1, 9)]
+    flows = [(date(2026, 1, 1), D(7)), (date(2026, 1, 3), D(50)), (date(2026, 1, 9), D(-30))]
+    # money moved on the first day is already in the starting value
+    assert net_capital(D(100), flows, days) == (D(100), D(150), D(120))
+
+
+def test_the_same_money_in_an_index_buys_and_sells_at_the_days_level() -> None:
+    days = [date(2026, 1, 1), date(2026, 1, 9)]
+    levels = {days[0]: D(1), date(2026, 1, 3): D(2), date(2026, 1, 5): D(4), days[1]: D(3)}
+    flows = [(date(2026, 1, 5), D(-40)), (date(2026, 1, 3), D(50))]
+    # 100 units, 25 more at 2, 10 sold at 4: 115 units worth 3 each
+    assert same_money_in(levels, D(100), flows, days) == (D(100), D(345))

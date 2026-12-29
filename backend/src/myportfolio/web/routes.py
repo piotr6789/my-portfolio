@@ -117,6 +117,14 @@ def _holdings_view(request: Request, period: str) -> HoldingsView | None:
     return view
 
 
+UNIT_COOKIE = "compare_unit"  # the comparison chart: percentages or money
+UnitQuery = Annotated[str | None, Query(pattern="^(pct|money)$")]
+
+
+def _unit(request: Request) -> str:
+    return "money" if request.cookies.get(UNIT_COOKIE) == "money" else "pct"
+
+
 PerformanceQuery = Annotated[str, Query(pattern="^(1M|3M|6M|1Y|YTD|ALL)$")]
 
 
@@ -144,6 +152,7 @@ async def dashboard(request: Request, period: PeriodQuery = DEFAULT_PERIOD) -> H
         holdings=_holdings_view(request, DEFAULT_HOLDINGS_PERIOD),
         performance=_performance_view(request, DEFAULT_PERFORMANCE_PERIOD),
         performance_periods=PERFORMANCE_OPTIONS,
+        unit=_unit(request),
     )
 
 
@@ -189,18 +198,24 @@ async def holdings_partial(
 
 @router.get("/partials/performance", response_class=HTMLResponse)
 async def performance_partial(
-    request: Request, period: PerformanceQuery = DEFAULT_PERFORMANCE_PERIOD
+    request: Request,
+    period: PerformanceQuery = DEFAULT_PERFORMANCE_PERIOD,
+    unit: UnitQuery = None,
 ) -> HTMLResponse:
-    """The result-over-time card for its own period switch."""
+    """The result-over-time card for its own period and unit switches."""
     view = _performance_view(request, period)
     if view is None:
         return _render(request, "partials/dashboard_empty.html")
-    return _render(
+    response = _render(
         request,
         "partials/performance.html",
         performance=view,
         performance_periods=PERFORMANCE_OPTIONS,
+        unit=unit or _unit(request),
     )
+    if unit:
+        response.set_cookie(UNIT_COOKIE, unit, max_age=MAX_AGE, samesite="lax")
+    return response
 
 
 @router.get("/sleeves", response_class=HTMLResponse)

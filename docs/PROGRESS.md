@@ -27,6 +27,9 @@ The focus is polishing the web app.
 
 1. Polish the web app from the owner's feedback while using it.
 
+Done 2026-12-29: the comparison chart can be shown in money: value, net capital and the same money in the
+indices.
+
 Done 2026-12-28: the holdings list counts the current position only (a complete sale starts it over), with
 the same percentage rule as the sleeves.
 

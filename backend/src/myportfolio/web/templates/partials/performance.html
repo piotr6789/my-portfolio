@@ -6,8 +6,14 @@
       <h2 id="h-performance">Zysk i strata w czasie</h2>
       <p class="muted">Cały portfel: <span class="num text-{{ performance.gain_sign|signclass }}">{{ performance.gain }}</span> w wybranym okresie</p>
     </div>
+    <div class="segmented" role="group" aria-label="Jednostka wykresu">
+      {% for key, text in [("pct", "%"), ("money", performance.currency)] %}
+      <button type="button" aria-pressed="{{ 'true' if key == unit else 'false' }}" hx-get="/partials/performance?period={{ performance.period }}&amp;unit={{ key }}" hx-target="#performance-content" hx-swap="innerHTML" hx-indicator="#performance" hx-sync="#performance-content:replace">{{ text }}</button>
+      {% endfor %}
+    </div>
     {{ segmented("Okres porównania", performance_periods, performance.period, hx_url="/partials/performance", hx_target="#performance-content", hx_indicator="#performance") }}
   </div>
+  {% if unit != "money" %}
   <ul class="compare-legend" role="list">
     {% for item in performance.legend %}
     <li><span class="compare-key compare-key--{{ item.key }}" aria-hidden="true"></span>{{ item.name }}
@@ -15,6 +21,18 @@
     {% endfor %}
   </ul>
   {{ compare_chart(performance.chart, performance.keys, performance.series, performance.aria) }}
+  {% else %}
+  <ul class="compare-legend" role="list">
+    {% for item in performance.amounts.legend %}
+    <li><span class="compare-key compare-key--{{ item.key }}" aria-hidden="true"></span>{{ item.name }} <b class="num">{{ item.amount }}</b></li>
+    {% endfor %}
+  </ul>
+  {{ compare_chart(performance.amounts.chart, performance.amounts.keys, performance.amounts.series, performance.amounts.aria, performance.amounts.ticks) }}
+  {% endif %}
   <div class="compare-days" aria-hidden="true"><span>{{ performance.first_day }}</span><span>{{ performance.last_day }}</span></div>
+  {% if unit == "money" %}
+  <p class="muted hero-foot">Kapitał netto to wpłaty minus wypłaty, bez zysków i strat (w krótszym okresie: wartość portfela na początku plus późniejsze wpłaty). Linie indeksów pokazują, ile byłyby warte te same pieniądze wpłacone w indeks w tych samych dniach.{% if performance.missing %} Brak notowań dla tego okresu: {{ performance.missing|join(", ") }}.{% endif %}</p>
+  {% else %}
   <p class="muted hero-foot">Portfel to „Wynik portfela” (TWR): wpłaty i wypłaty nie mają na niego wpływu, dlatego można go porównać z indeksami. Indeksy są przeliczone na walutę widoku po kursie z każdego dnia; S&amp;P 500 nie zawiera dywidend, WIG je zawiera.{% if performance.missing %} Brak notowań dla tego okresu: {{ performance.missing|join(", ") }}.{% endif %}</p>
+  {% endif %}
 </section>

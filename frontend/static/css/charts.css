@@ -97,6 +97,9 @@
 .compare-line--portfolio, .compare-key--portfolio { --line: var(--primary); }
 .compare-line--sp500, .compare-key--sp500 { --line: var(--s3); }
 .compare-line--wig, .compare-key--wig { --line: var(--s2); }
+.compare-line--capital, .compare-key--capital { --line: var(--text-muted); }
+.compare-line--capital { stroke-dasharray: none; }
+.compare-key--capital { border-top-style: solid; }
 .compare .chart-tooltip { white-space: pre; text-align: left; z-index: 2; }
 .compare-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5);
   margin-bottom: var(--space-3); font-size: var(--text-sm); }
