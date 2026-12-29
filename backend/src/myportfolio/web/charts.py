@@ -253,15 +253,18 @@ def line_chart(
     width: float = 640.0,
     height: float = 220.0,
     pad: float = 12.0,
+    include_zero: bool = True,
 ) -> LineGeometry:
-    """Several percentage series on one scale that always includes zero."""
+    """Several series on one scale, by default one that includes zero (percentages)."""
     if not series or len(series[0]) < 2 or any(len(s) != len(series[0]) for s in series):
         raise ValueError("a line chart needs series of equal length, at least two points")
     data = [[_f(v) for v in s] for s in series]
-    lo = min(0.0, *(min(s) for s in data))
-    hi = max(0.0, *(max(s) for s in data))
+    lo = min(min(s) for s in data)
+    hi = max(max(s) for s in data)
+    if include_zero:
+        lo, hi = min(lo, 0.0), max(hi, 0.0)
     if hi - lo < 1e-9:
-        lo, hi = -1.0, 1.0
+        lo, hi = lo - 1.0, hi + 1.0
 
     def y_of(value: float) -> float:
         return pad + (hi - value) / (hi - lo) * (height - 2 * pad)

@@ -40,12 +40,12 @@
 </div>
 {%- endmacro %}
 
-{% macro compare_chart(geo, keys, series, aria_label) -%}
-{# The first line is the portfolio (solid), the others are indices (dashed). Shares the hover
-   readout of the area chart. #}
+{% macro compare_chart(geo, keys, series, aria_label, tick_labels=none) -%}
+{# The first line is the portfolio (solid), the others are indices (dashed) or the net capital.
+   Shares the hover readout of the area chart. Gridlines read as percentages unless labelled. #}
 <div class="compare">
   <div class="compare-ticks" aria-hidden="true">
-    {% for value, y in geo.ticks %}<span style="top: {{ (y / geo.height * 100)|round(2) }}%">{{ value|pct(0 if value == value|int else 1) }}</span>{% endfor %}
+    {% for value, y in geo.ticks %}<span style="top: {{ (y / geo.height * 100)|round(2) }}%">{{ tick_labels[loop.index0] if tick_labels else value|pct(0 if value == value|int else 1) }}</span>{% endfor %}
   </div>
   <div class="area" role="img" aria-label="{{ aria_label }}" data-width="{{ geo.width }}" data-height="{{ geo.height }}" data-series='{{ series|tojson }}'>
     <svg viewBox="0 0 {{ geo.width }} {{ geo.height }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">

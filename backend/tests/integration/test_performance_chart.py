@@ -96,3 +96,26 @@ def test_the_value_card_offers_both_returns_behind_switches(demo_client: TestCli
 def test_short_periods_offer_no_switches(demo_client: TestClient, period: str) -> None:
     html = demo_client.get("/partials/dashboard", params={"period": period}).text
     assert "data-show=" not in html
+
+
+def test_in_money_the_chart_adds_the_net_capital(demo_client: TestClient) -> None:
+    assert "compare-line--capital" not in demo_client.get("/").text
+    chosen = demo_client.get("/partials/performance", params={"period": "ALL", "unit": "money"})
+    assert "compare-line--capital" in chosen.text
+    assert "Kapitał netto" in chosen.text
+    assert " tys.</span>" in chosen.text
+    # the choice is remembered, for another period and for the whole page
+    assert "compare-line--capital" in demo_client.get("/partials/performance").text
+    assert "compare-line--capital" in demo_client.get("/").text
+    back = demo_client.get("/partials/performance", params={"unit": "pct"}).text
+    assert "compare-line--capital" not in back
+
+
+@pytest.mark.parametrize("period", PERFORMANCE_PERIODS)
+def test_value_less_capital_is_the_gain(demo_client: TestClient, period: str) -> None:
+    data = build_performance(demo_client.app.state.portfolio, period)  # type: ignore[attr-defined]
+    for point, value, capital in zip(data.points, data.values, data.capital, strict=True):
+        assert abs(value - capital - point.gain) < Decimal("0.000001")
+    for line in data.benchmarks:
+        assert line.worth is not None
+        assert abs(line.worth[0] - data.values[0]) < Decimal("0.000001")

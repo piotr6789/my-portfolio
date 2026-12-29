@@ -1,5 +1,6 @@
-"""The "result over time" block of the dashboard: the portfolio's time-weighted return next to
-the change of market indices."""
+"""The "result over time" block of the dashboard, in two units: the portfolio's time-weighted
+return next to the change of market indices, and its value next to the net capital and what the same
+money would be worth in those indices."""
 
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -9,6 +10,8 @@ from myportfolio.domain.performance import (
     PerformancePoint,
     benchmark_returns,
     cut_days,
+    net_capital,
+    same_money_in,
     time_weighted_series,
 )
 from myportfolio.domain.portfolio import value_portfolio
@@ -26,6 +29,7 @@ class BenchmarkLine:
     key: str
     name: str
     returns: tuple[Decimal, ...] | None  # one per portfolio point; None: not enough prices
+    worth: tuple[Decimal, ...] | None = None  # the same money in this index, one per point
 
 
 @dataclass(frozen=True)
@@ -33,6 +37,8 @@ class PerformanceData:
     period: str
     points: tuple[PerformancePoint, ...]
     benchmarks: tuple[BenchmarkLine, ...]
+    values: tuple[Decimal, ...] = ()  # the portfolio's value, one per point
+    capital: tuple[Decimal, ...] = ()  # net money put in, one per point
 
 
 def _sample_days(start: date, end: date) -> list[date]:
@@ -67,9 +73,30 @@ def build_performance(ctx: PortfolioContext, period: str) -> PerformanceData:
     shown = set(drawn)
     points = tuple(p for p in time_weighted_series(values, flows) if p.day in shown)
     days = [p.day for p in points]
+    valued = dict(values)
+    start_value = valued[start]
+    # an index is also needed on the days money moved, to buy or sell it then
+    priced = sorted({*days, *(on for on, _ in flows)})
     lines = []
     for key, name in BENCHMARKS:
         benchmark = ctx.benchmarks.get(key)
-        returns = benchmark_returns(benchmark, days, ctx.fx) if benchmark else None
-        lines.append(BenchmarkLine(key, name, returns))
-    return PerformanceData(period, points, tuple(lines))
+        returns = benchmark_returns(benchmark, priced, ctx.fx) if benchmark else None
+        if returns is None:
+            lines.append(BenchmarkLine(key, name, None))
+            continue
+        levels = {day: 1 + change / 100 for day, change in zip(priced, returns, strict=True)}
+        lines.append(
+            BenchmarkLine(
+                key,
+                name,
+                tuple((levels[day] - 1) * 100 for day in days),
+                same_money_in(levels, start_value, flows, days),
+            )
+        )
+    return PerformanceData(
+        period,
+        points,
+        tuple(lines),
+        tuple(valued[day] for day in days),
+        net_capital(start_value, flows, days),
+    )

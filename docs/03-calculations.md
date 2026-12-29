@@ -209,3 +209,10 @@ The list of holdings and the donut tips count the current position only: everyth
 last bought after a complete sale (quantity summed over accounts), including partial sales and net dividends
 since then. The percentage is `result / (value now - result)`, as for sleeves. Sleeve cards keep the whole
 history, sold positions included.
+
+## Comparison chart in money
+
+Net capital is deposits less withdrawals from outside (moves between own accounts excluded); in a shorter
+period it starts from the portfolio's value on the first day. An index line answers "what would the same
+money be worth there": the starting value buys the index on the first day and every later payment buys or
+sells it at that day's level, in the viewing currency.
