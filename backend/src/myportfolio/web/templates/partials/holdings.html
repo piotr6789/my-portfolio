@@ -4,7 +4,7 @@
     <h2 id="h-holdings">Pozycje <span class="muted">{{ holdings.positions|length }}</span></h2>
     {{ segmented("Okres wyniku pozycji", periods, holdings.period, hx_url="/partials/holdings", hx_target="#holdings-content", hx_indicator="#holdings") }}
   </div>
-  <p class="muted holdings-note">Zysk lub strata: {{ holdings.period_label }}, ze sprzedażami i dywidendami</p>
+  <p class="muted holdings-note">Zysk lub strata: {{ holdings.period_label }}, obecne pozycje z dywidendami</p>
   <div class="rows-fill">
   <div class="rows rows--scroll" tabindex="0" role="region" aria-label="Lista wszystkich pozycji, przewijana">
     {% for p in holdings.positions %}

@@ -2,8 +2,11 @@
 
 Result = value at the end - value at the start - money paid for purchases (commissions included)
 + money received from sales (net of commissions) and net dividends. The percentage is that result
-over the money put to work: the starting value plus the purchases, the same plain measure the
-portfolio's headline uses. Futures have no cost basis, so they get an amount only.
+over the owner's money put in (``return_on_money_put_in``). Futures have no cost basis, so they get
+an amount only.
+
+In the list of holdings only the current position counts (``results_of_current_positions``): once an
+instrument has been sold completely, buying it again starts from nothing.
 """
 
 from collections import defaultdict
@@ -14,7 +17,16 @@ from decimal import Decimal
 
 from myportfolio.domain.futures import replay_futures
 from myportfolio.domain.fx import FxRates, rate_before
-from myportfolio.domain.ledger import AnyEntry, Buy, Dividend, FutureTrade, Receipt, Sell
+from myportfolio.domain.ledger import (
+    AnyEntry,
+    Buy,
+    Dividend,
+    FutureTrade,
+    Receipt,
+    Sell,
+    StockSplit,
+)
+from myportfolio.domain.lifetime import return_on_money_put_in
 
 ZERO = Decimal(0)
 
@@ -72,7 +84,58 @@ def results_by_symbol(
     for symbol, value in closing.items():
         before = opening.get(symbol, ZERO)
         gain = value - before - paid[symbol] + received[symbol]
-        at_work = before + paid[symbol]
-        percent = gain / at_work * 100 if at_work > 0 and symbol not in futures else None
+        percent = None if symbol in futures else return_on_money_put_in(gain, value)
         results[symbol] = PeriodResult(gain, percent)
     return results
+
+
+def results_of_current_positions(
+    entries: Iterable[AnyEntry],
+    fx: FxRates,
+    opening: Mapping[str, Decimal],
+    closing: Mapping[str, Decimal],
+    start: date,
+    end: date,
+) -> dict[str, PeriodResult]:
+    """``results_by_symbol`` without what happened before an instrument was last sold completely."""
+    ledger = sorted((e for e in entries if e.on <= end), key=lambda e: e.on)  # stable within a day
+    restarted = _restarts(ledger)
+    current = [
+        e for index, e in enumerate(ledger) if index >= restarted.get(getattr(e, "symbol", ""), 0)
+    ]
+    # bought back after the start: what was held at the start belongs to the earlier position
+    opening = {
+        symbol: value
+        for symbol, value in opening.items()
+        if symbol not in restarted or ledger[restarted[symbol]].on <= start
+    }
+    return results_by_symbol(current, fx, opening, closing, start, end)
+
+
+def _restarts(ledger: list[AnyEntry]) -> dict[str, int]:
+    """Where each instrument bought again after a complete sale starts over (index in ``ledger``).
+    Quantities are summed over accounts."""
+    held: dict[str, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+    closed: set[str] = set()
+    restarts: dict[str, int] = {}
+    for index, entry in enumerate(ledger):
+        match entry:
+            case Buy():  # receipts too
+                symbol, change = entry.symbol, entry.quantity
+            case Sell():
+                symbol, change = entry.symbol, -entry.quantity
+            case FutureTrade():
+                symbol = entry.symbol
+                change = Decimal(entry.contracts if entry.side == "open" else -entry.contracts)
+            case StockSplit():
+                held[entry.symbol][entry.account_id] *= entry.factor
+                continue
+            case _:
+                continue
+        if symbol in closed and change > 0:
+            restarts[symbol] = index
+            closed.discard(symbol)
+        held[symbol][entry.account_id] += change
+        if not any(held[symbol].values()):
+            closed.add(symbol)
+    return restarts

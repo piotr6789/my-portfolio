@@ -7,8 +7,20 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from myportfolio.domain.fx import StaticFx
-from myportfolio.domain.holding_results import PeriodResult, results_by_symbol
-from myportfolio.domain.ledger import AnyEntry, Buy, Dividend, FutureTrade, Receipt, Sell
+from myportfolio.domain.holding_results import (
+    PeriodResult,
+    results_by_symbol,
+    results_of_current_positions,
+)
+from myportfolio.domain.ledger import (
+    AnyEntry,
+    Buy,
+    Dividend,
+    FutureTrade,
+    Receipt,
+    Sell,
+    StockSplit,
+)
 from myportfolio.domain.money import Currency, Money
 
 D = Decimal
@@ -51,8 +63,8 @@ def test_sales_and_net_dividends_count_towards_the_result() -> None:
         sell(date(2026, 2, 10), "5", "120", fee="10"),  # 590 received
         Dividend("a", date(2026, 3, 1), "d", "AAA", pln("50"), pln("10")),  # 40 net
     ]
-    # 550 - 1000 + 590 + 40 = 180
-    assert result(entries, "1000", "550") == PeriodResult(D(180), D(18))
+    # 550 - 1000 + 590 + 40 = 180, on the 370 of own money still in it
+    assert result(entries, "1000", "550") == PeriodResult(D(180), D(180) / D(370) * 100)
 
 
 def test_the_first_day_of_the_period_belongs_to_the_opening_value() -> None:
@@ -104,3 +116,60 @@ def test_the_gain_is_the_change_in_value_beyond_what_was_paid(
     entries: list[AnyEntry] = [buy(date(2026, 2, 10), "1", str(bought))]
     got = results_by_symbol(entries, FX, {"AAA": opening}, {"AAA": closing}, START, END)["AAA"]
     assert got.gain == closing - opening - bought
+
+
+def current(entries: list[AnyEntry], opening: str, closing: str) -> PeriodResult:
+    return results_of_current_positions(
+        entries, FX, {"AAA": D(opening)}, {"AAA": D(closing)}, START, END
+    )["AAA"]
+
+
+def dividend(on: date) -> Dividend:
+    return Dividend("a", on, f"d{on}", "AAA", pln("50"), pln("10"))
+
+
+def test_after_a_complete_sale_only_what_was_bought_again_counts() -> None:
+    entries: list[AnyEntry] = [
+        buy(date(2026, 1, 5), "10", "50"),
+        sell(date(2026, 2, 5), "10", "200"),  # a large gain on the old position
+        dividend(date(2026, 2, 6)),  # and its late dividend
+        buy(date(2026, 2, 10), "4", "100"),
+    ]
+    # held at the start, but that was the earlier position: 360 - 400
+    assert current(entries, "600", "360") == PeriodResult(D(-40), D(-10))
+
+
+def test_a_partial_sale_and_dividends_stay_with_the_position() -> None:
+    entries: list[AnyEntry] = [
+        buy(date(2026, 2, 2), "10", "100"),
+        sell(date(2026, 2, 10), "5", "120"),
+        dividend(date(2026, 3, 1)),
+    ]
+    # 550 - 1000 + 600 + 40 = 190, on 360 of own money
+    assert current(entries, "0", "550") == PeriodResult(D(190), D(190) / D(360) * 100)
+
+
+def test_a_position_reopened_before_the_period_keeps_its_opening_value() -> None:
+    entries: list[AnyEntry] = [
+        buy(date(2026, 1, 2), "1", "10"),
+        sell(date(2026, 1, 3), "1", "90"),
+        buy(date(2026, 1, 20), "10", "100"),
+    ]
+    assert current(entries, "1000", "1100") == PeriodResult(D(100), D(10))
+
+
+def test_splits_and_contracts_are_followed_to_a_complete_exit() -> None:
+    entries: list[AnyEntry] = [
+        buy(date(2026, 1, 5), "1", "100"),
+        StockSplit("a", date(2026, 1, 6), "split", "AAA", D(2)),
+        sell(date(2026, 1, 7), "2", "80"),
+        buy(date(2026, 2, 10), "1", "100"),
+        future(date(2026, 1, 5), "open", 1, "100"),
+        future(date(2026, 1, 6), "close", 1, "200"),
+        future(date(2026, 2, 10), "open", 1, "100"),
+    ]
+    got = results_of_current_positions(
+        entries, FX, {}, {"AAA": D(100), "FUT": D(0)}, date(2026, 1, 1), END
+    )
+    assert got["AAA"].gain == 0
+    assert got["FUT"].gain == -5  # the new contract's commission only
